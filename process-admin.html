@@ -247,6 +247,11 @@ tbody tr:last-child td { border-bottom: none; }
 .sf-row { margin-bottom: 14px; }
 .sf-label { font-size: 12.5px; color: #334155; margin-bottom: 6px; }
 .sf-label .req { color: #b42318; }
+.sf-readonly {
+  height: 32px; box-sizing: border-box; border: 1px solid #eef0f3; border-radius: 3px;
+  background: #f8fafc; display: flex; align-items: center; padding: 0 10px;
+  font-size: 12.5px; color: #94a3b8;
+}
 .sf-ph {
   height: 32px; width: 100%; box-sizing: border-box; border: 1px dashed #d5dae2;
   border-radius: 3px; background: #fbfcfe; display: flex; align-items: center;
@@ -1762,9 +1767,44 @@ function offlineModel(id) {
 
 /* ===== 流程发起 ===== */
 var _startModelId = null;
+var _startFields = null;
 
 function startableModels() {
-  return MODELS.filter(function (m) { return m.state === '已发布'; });
+  return MODELS.filter(function (m) {
+    return m.state === '已发布' && scopeAllowsStart(formNameOf(m));
+  });
+}
+
+/* 当前登录人（原型固定）：用于校验表单使用范围 */
+var CURRENT_USER = { name: '张建国', dept: '市场部', deptPath: ['营销中心', '市场部'], roles: ['流程管理员', '部门负责人'] };
+
+/* 表单使用范围：未配置或「全员」时放行；指定部门 / 人员 / 角色命中即放行，排除对象优先 */
+function scopeAllowsStart(formName) {
+  var f = FORMS.filter(function (x) { return x.name === formName; })[0];
+  if (!f) return true;
+  var p = FORM_PERM[f.name];
+  if (!p || !p.scope || p.scope.mode !== '指定') return true;
+  var s = p.scope;
+  var inDept = s.sub
+    ? CURRENT_USER.deptPath.some(function (d) { return s.depts.indexOf(d) > -1; })
+    : s.depts.indexOf(CURRENT_USER.dept) > -1;
+  var inExDept = s.sub
+    ? CURRENT_USER.deptPath.some(function (d) { return s.exDepts.indexOf(d) > -1; })
+    : s.exDepts.indexOf(CURRENT_USER.dept) > -1;
+  if (s.exPersons.indexOf(CURRENT_USER.name) > -1 || inExDept) return false;
+  if (s.persons.indexOf(CURRENT_USER.name) > -1) return true;
+  if (inDept) return true;
+  if (CURRENT_USER.roles.some(function (r) { return s.roles.indexOf(r) > -1; })) return true;
+  return false;
+}
+
+/* 字段权限：按环节取字段级别，未配置时发起可编辑（必填项为必填）、审批只读 */
+function fieldPermFor(formName, stage, f) {
+  var p = FORM_PERM[formName];
+  var st = p && p.field && p.field.__default && p.field.__default[stage];
+  if (st && st[f.id]) return st[f.id];
+  if (stage === '发起') return f.required ? '必填' : (f.type === 'note' ? '隐藏' : '可编辑');
+  return '只读';
 }
 
 function formNameOf(m) {
@@ -1828,10 +1868,13 @@ function renderStartPage() {
 
   var wrap = document.getElementById('startGrid');
   if (!rows.length) {
+    var hiddenScope = MODELS.filter(function (m) {
+      return m.state === '已发布' && !scopeAllowsStart(formNameOf(m));
+    }).length;
     wrap.innerHTML = '<div class="nf-empty"><div class="empty">' +
       (nfTab === 'fav'
         ? '还没有收藏的流程，<span style="color:#2f6fe4;cursor:pointer" onclick="switchNfTab(\'all\')">去全部流程收藏</span>'
-        : '没有匹配的流程') +
+        : (hiddenScope && !kw ? '你当前没有可发起的流程（表单使用范围未包含你）' : '没有匹配的流程')) +
       '</div></div>';
     return;
   }
@@ -1879,6 +1922,11 @@ function startCtrl(f, i, forceFull) {
   }
   if (f.type === 'group') {
     return '<div class="sf-row sf-full" style="margin:18px 0 10px"><div class="fd-group-name">' + esc(f.label) + '</div></div>';
+  }
+  if (f._readonly) {
+    return '<div class="sf-row' + ((forceFull || SF_FULL[f.type]) ? ' sf-full' : '') + '">' +
+      '<div class="sf-label">' + esc(f.label) + '</div>' +
+      '<div class="sf-readonly">—</div></div>';
   }
   var id = 'sf_' + i;
   var lab = '<div class="sf-label">' + (f.required ? '<span class="req">*</span>' : '') + esc(f.label) + '</div>';
@@ -1970,7 +2018,9 @@ function openStartFlow(id) {
   var m = MODELS.find(function (x) { return x.id === id; });
   if (!m) return;
   if (m.state !== '已发布') { toast('该流程当前为「' + m.state + '」，不可新建'); return; }
+  if (!scopeAllowsStart(formNameOf(m))) { toast('你不在该表单的使用范围内，无法发起'); return; }
   _startModelId = id;
+  _startFields = null;
   var isUrl = /URL/.test(m.form || '');
   var fs = isUrl ? [] : startFieldsOf(m);
   document.getElementById('ndTitle').textContent = m.name;
@@ -1990,10 +2040,24 @@ function openStartFlow(id) {
   } else if (!fs.length) {
     body = '<div class="start-form-tip">该流程暂未配置表单字段，提交后将直接进入第一个审批环节。</div>';
   } else {
-    body = '<div class="start-form-tip">带 <span class="req">*</span> 为必填项；人员、部门、附件、签名等控件点击即可选择或上传。</div>' +
-      '<div class="nd-form">' + layoutStartFields(fs).map(function (it) {
-        return startCtrl(fs[it.i], it.i, it.full);
-      }).join('') + '</div>';
+    var fname = formNameOf(m);
+    var fs2 = fs.map(function (f) {
+      return { f: f, lv: fieldPermFor(fname, '发起', f) };
+    }).filter(function (x) { return x.lv !== '隐藏'; }).map(function (x) {
+      var f = JSON.parse(JSON.stringify(x.f));
+      f._readonly = x.lv === '只读';
+      f.required = x.lv === '必填';
+      return f;
+    });
+    _startFields = fs2;
+    if (!fs2.length) {
+      body = '<div class="start-form-tip">该表单在发起环节的字段均为隐藏，提交后将直接进入第一个审批环节。</div>';
+    } else {
+      body = '<div class="start-form-tip">带 <span class="req">*</span> 为必填项；人员、部门、附件、签名等控件点击即可选择或上传。</div>' +
+        '<div class="nd-form">' + layoutStartFields(fs2).map(function (it) {
+          return startCtrl(fs2[it.i], it.i, it.full);
+        }).join('') + '</div>';
+    }
   }
   body += '<div class="nd-foot"><button class="btn" onclick="backToStart()">取消</button>' +
     '<button class="btn btn-primary" onclick="submitStartFlow()">提交</button></div>';
@@ -2038,10 +2102,11 @@ function submitStartFlow() {
   var m = MODELS.find(function (x) { return x.id === _startModelId; });
   if (!m) return;
   var isUrl = /URL/.test(m.form || '');
-  var fs = isUrl ? [] : startFieldsOf(m);
+  var fs = isUrl ? [] : (Array.isArray(_startFields) ? _startFields : startFieldsOf(m));
   var NO_VALUE = { person: 1, dept: 1, members: 1, depts: 1, attachment: 1, image: 1, signature: 1, table: 1 };
   for (var i = 0; i < fs.length; i++) {
     var f = fs[i];
+    if (f._readonly) continue;
     if (!f.required || f.type === 'note' || f.type === 'group') continue;
     if (NO_VALUE[f.type]) continue;
     if (f.type === 'radio' || f.type === 'checkbox') {
