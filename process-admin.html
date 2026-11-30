@@ -1771,8 +1771,25 @@ var _startFields = null;
 
 function startableModels() {
   return MODELS.filter(function (m) {
-    return m.state === '已发布' && scopeAllowsStart(formNameOf(m));
+    return m.state === '已发布' && defAllowsStart(m) && scopeAllowsStart(formNameOf(m));
   });
+}
+
+function defOfModel(m) {
+  return DEFS.filter(function (d) { return d.key === m.key || d.name === m.name; })[0];
+}
+
+/* 定义未部署时按可发起兼容；已部署则必须是「启用」状态 */
+function defAllowsStart(m) {
+  var d = defOfModel(m);
+  return !d || d.state === '启用';
+}
+
+function adjustDefRunning(defName, delta) {
+  var d = DEFS.filter(function (x) { return x.name === defName; })[0];
+  if (!d) return;
+  d.running = Math.max(0, (d.running || 0) + delta);
+  renderDefinition();
 }
 
 /* 当前登录人（原型固定）：用于校验表单使用范围 */
@@ -1868,13 +1885,13 @@ function renderStartPage() {
 
   var wrap = document.getElementById('startGrid');
   if (!rows.length) {
-    var hiddenScope = MODELS.filter(function (m) {
-      return m.state === '已发布' && !scopeAllowsStart(formNameOf(m));
+    var hiddenAny = MODELS.filter(function (m) {
+      return m.state === '已发布' && (!defAllowsStart(m) || !scopeAllowsStart(formNameOf(m)));
     }).length;
     wrap.innerHTML = '<div class="nf-empty"><div class="empty">' +
       (nfTab === 'fav'
         ? '还没有收藏的流程，<span style="color:#2f6fe4;cursor:pointer" onclick="switchNfTab(\'all\')">去全部流程收藏</span>'
-        : (hiddenScope && !kw ? '你当前没有可发起的流程（表单使用范围未包含你）' : '没有匹配的流程')) +
+        : (hiddenAny && !kw ? '没有可发起的流程（定义已挂起 / 停用，或不在表单使用范围）' : '没有匹配的流程')) +
       '</div></div>';
     return;
   }
@@ -2018,6 +2035,8 @@ function openStartFlow(id) {
   var m = MODELS.find(function (x) { return x.id === id; });
   if (!m) return;
   if (m.state !== '已发布') { toast('该流程当前为「' + m.state + '」，不可新建'); return; }
+  var mdef = defOfModel(m);
+  if (mdef && mdef.state !== '启用') { toast('该流程定义已' + mdef.state + '，暂不可发起'); return; }
   if (!scopeAllowsStart(formNameOf(m))) { toast('你不在该表单的使用范围内，无法发起'); return; }
   _startModelId = id;
   _startFields = null;
@@ -2130,6 +2149,13 @@ function submitStartFlow() {
     id: 'PI-20261130-' + seq, def: m.name, ver: m.ver, biz: 'SQ-' + seq,
     starter: '张建国', node: nodeName, handler: '李娜', start: '11-30 15:20', state: '运行中'
   });
+  /* 回写流程定义的实例数 / 运行中 */
+  var d = defOfModel(m);
+  if (d) {
+    d.insts = (d.insts || 0) + 1;
+    d.running = (d.running || 0) + 1;
+    renderDefinition();
+  }
   switchPage('overview', '运行监控');
   gotoPage('instance', 1);
   toast('已新建「' + m.name + '」单据 SQ-' + seq + '，当前进入' + nodeName + '，可在下方实例清单查看');
@@ -2190,6 +2216,7 @@ function confirmInstanceAction() {
   if (st.act === 'terminate') {
     var reason = (document.getElementById('instReason').value || '').trim();
     if (!reason) return toast('请填写终止原因');
+    if (i.state === '运行中') adjustDefRunning(i.def, -1);
     i.state = '已终止';
     i.node = '—';
     i.handler = '—';
@@ -2209,6 +2236,7 @@ function confirmInstanceAction() {
     return;
   }
   if (st.act === 'suspend') {
+    if (i.state === '运行中') adjustDefRunning(i.def, -1);
     i.state = '已挂起';
     closeDrawer();
     renderInstance();
@@ -2216,6 +2244,7 @@ function confirmInstanceAction() {
     return;
   }
   if (st.act === 'resume') {
+    if (i.state === '已挂起') adjustDefRunning(i.def, 1);
     i.state = '运行中';
     closeDrawer();
     renderInstance();
