@@ -627,13 +627,6 @@ tbody tr:hover td { background: #fafbfc; }
 .toast { background: #1f2329; border-radius: 3px; font-size: 12.5px; }
 
 /* 自定义规则 */
-/* 中台流程台账 Tab */
-.ap-tabs { display: flex; gap: 28px; padding: 0 16px; background: #fff; border: 1px solid #e5e7eb; border-radius: 3px; margin-bottom: 12px; }
-.ap-tab { display: flex; align-items: center; gap: 6px; padding: 11px 0; font-size: 13.5px; color: #5b6472; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
-.ap-tab:hover { color: #2f6fe4; }
-.ap-tab.active { color: #2f6fe4; font-weight: 500; border-bottom-color: #2f6fe4; }
-.ap-count { font-size: 12px; color: #9aa1ab; font-weight: 400; }
-.ap-tab.active .ap-count { color: #2f6fe4; }
 
 /* 拖拽交互 */
 .fd-left-tip { font-size: 11px; color: #9aa1ab; padding: 0 8px 8px; line-height: 1.5; }
@@ -657,7 +650,7 @@ tbody tr:hover td { background: #fafbfc; }
 .page-title { font-size: 17px; font-weight: 600; letter-spacing: -.1px; }
 .page-desc { font-size: 12px; line-height: 1.6; }
 
-.card, .stat, .table-wrap, .mini-table, .ap-tabs, .search-box, .select { border-radius: 3px; }
+.card, .stat, .table-wrap, .mini-table, .search-box, .select { border-radius: 3px; }
 .card-pad { padding: 14px 16px; }
 
 .section-title {
@@ -806,7 +799,6 @@ tbody tr:hover td { background: #fafbfc; }
     <div class="side-item" data-page="overview" onclick="switchPage('overview','运行监控')">
       运行监控 <span class="side-badge">18</span>
     </div>
-    <div class="side-item" data-page="task" onclick="switchPage('task','中台流程台账')">中台流程台账</div>
 
     <div class="side-group" onclick="toggleSideGroup(this)">配置管理</div>
     <div class="side-item active" data-page="model" onclick="switchPage('model','流程建模')">流程建模</div>
@@ -855,33 +847,6 @@ tbody tr:hover td { background: #fafbfc; }
           <tbody id="instanceBody"></tbody>
         </table>
         <div class="pager" id="instancePager"></div>
-      </div>
-    </section>
-
-    <!-- 中台流程台账 -->
-    <section class="page" id="page-task">
-      <div class="page-head">
-        <div>
-          <div class="page-title">中台流程台账</div>
-          <div class="page-desc">中台自建流程的发起与办理记录，用于查询进度与留痕；日常待办统一在「我的待办」处理，台账不再作为待办入口</div>
-        </div>
-      </div>
-      <div class="ap-tabs">
-        <div class="ap-tab active" data-task-tab="mine" onclick="switchTaskTab('mine')">我发起的中台流程 <span class="ap-count" id="taskCntMine">3</span></div>
-        <div class="ap-tab" data-task-tab="done" onclick="switchTaskTab('done')">已办记录 <span class="ap-count" id="taskCntDone">4</span></div>
-      </div>
-      <div class="toolbar">
-        <div class="search-box"><span>⌕</span><input id="taskKw" placeholder="单据 / 流程 / 处理人" oninput="renderTask()"></div>
-        <select class="select" id="taskState" onchange="renderTask()">
-          <option value="all">全部状态</option><option value="进行中">进行中</option><option value="已通过">已通过</option><option value="已驳回">已驳回</option><option value="已撤销">已撤销</option>
-        </select>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead id="taskHead"></thead>
-          <tbody id="taskBody"></tbody>
-        </table>
-        <div class="pager" id="taskPager"></div>
       </div>
     </section>
 
@@ -1442,12 +1407,6 @@ var TASKS = [
   { id: 'T-20261125-0221', biz: 'CG-2026-0112', def: '中台-采购订单审批', node: '采购复核', handler: '王强', starter: '王强', arrive: '11-25 10:40', due: '11-27 10:40', state: '已办', tab: 'done', result: '已转办', handled: '11-25 14:22', docState: '审批中' }
 ];
 
-var MY_INSTANCES = [
-  { id: 'I-20261127-0088', biz: '合同评审-HT2026-0891', def: '中台-合同评审', node: '法务会签', handler: '陈曦', submit: '11-27 09:20', dur: '2h 10m', state: '进行中' },
-  { id: 'I-20261126-0086', biz: 'FY-2026-0451', def: '中台-费用预支', node: '财务审核', handler: '张建国', submit: '11-26 09:00', dur: '6h 40m', state: '进行中' },
-  { id: 'I-20261124-0079', biz: 'YY-2026-0234', def: '中台-用印申请', node: '已完成', handler: '—', submit: '11-24 14:10', dur: '1d 3h', state: '已通过' }
-];
-
 var FORMS = [
   { name: '合同评审申请表', key: 'contract_review_form', type: '在线设计', fields: 8, proc: '中台-合同评审', ver: 'v3', state: '启用' },
   { name: '合同评审-法务会签页', key: 'contract_review_legal', type: '在线设计', fields: 5, proc: '中台-合同评审', ver: 'v1', state: '启用' },
@@ -1703,96 +1662,6 @@ function renderInstance() {
       '</td></tr>';
   }).join('');
   paginate('instanceBody', 'instancePager', 'instance', 5);
-}
-
-var taskTab = 'mine';
-var TASK_STATUS = {
-  mine: [['all', '全部状态'], ['进行中', '进行中'], ['已通过', '已通过'], ['已驳回', '已驳回'], ['已撤销', '已撤销']],
-  done: [['all', '全部状态'], ['已同意', '已同意'], ['已驳回', '已驳回'], ['已退回', '已退回'], ['已转办', '已转办']]
-};
-
-function switchTaskTab(tab) {
-  taskTab = tab;
-  document.querySelectorAll('.ap-tab').forEach(function (el) {
-    el.classList.toggle('active', el.dataset.taskTab === tab);
-  });
-  var sel = document.getElementById('taskState');
-  sel.innerHTML = TASK_STATUS[tab].map(function (p) {
-    return '<option value="' + p[0] + '">' + p[1] + '</option>';
-  }).join('');
-  renderTask();
-}
-
-function taskCounts() {
-  var done = TASKS.filter(function (t) { return t.tab === 'done'; }).length;
-  var m = document.getElementById('taskCntMine');
-  var d = document.getElementById('taskCntDone');
-  if (m) m.textContent = MY_INSTANCES.length;
-  if (d) d.textContent = done;
-}
-
-function renderTask() {
-  var kw = (document.getElementById('taskKw').value || '').trim().toLowerCase();
-  var st = document.getElementById('taskState').value;
-  var head = document.getElementById('taskHead');
-  var body = document.getElementById('taskBody');
-  taskCounts();
-
-  if (taskTab === 'mine') {
-    head.innerHTML = '<tr><th style="width:24%">业务单据</th><th>当前环节</th><th>当前处理人</th><th>提交时间</th><th>耗时</th><th>状态</th><th style="width:190px">操作</th></tr>';
-    var ins = MY_INSTANCES.filter(function (t) {
-      if (kw && t.biz.toLowerCase().indexOf(kw) === -1 && t.def.toLowerCase().indexOf(kw) === -1 && t.handler.toLowerCase().indexOf(kw) === -1) return false;
-      if (st !== 'all' && t.state !== st) return false;
-      return true;
-    });
-    if (!ins.length) {
-      body.innerHTML = '<tr><td colspan="7" class="empty">未找到匹配的单据</td></tr>';
-      paginate('taskBody', 'taskPager', 'task', 5);
-      return;
-    }
-    body.innerHTML = ins.map(function (t) {
-      var ops = '<button class="btn-link" onclick="toast(\'查看进度：' + t.biz + '（原型占位）\')">查看进度</button>';
-      if (t.state === '进行中') {
-        ops += '<button class="btn-link" onclick="toast(\'已催办当前处理人\')">催办</button>' +
-          '<button class="btn-link danger" onclick="toast(\'撤回需发起人权限（原型占位）\')">撤回</button>';
-      }
-      return '<tr>' +
-        '<td><div class="t-name">' + t.biz + '</div><div class="t-sub">' + t.def + ' · ' + t.id + '</div></td>' +
-        '<td>' + t.node + '</td>' +
-        '<td>' + t.handler + '</td>' +
-        '<td class="muted">' + t.submit + '</td>' +
-        '<td class="muted">' + t.dur + '</td>' +
-        '<td><span class="pill ' + pill(t.state) + '">' + t.state + '</span></td>' +
-        '<td>' + ops + '</td></tr>';
-    }).join('');
-    paginate('taskBody', 'taskPager', 'task', 5);
-    return;
-  }
-
-  if (taskTab === 'done') {
-    head.innerHTML = '<tr><th style="width:26%">业务单据</th><th>环节</th><th>处理结果</th><th>处理时间</th><th>单据状态</th><th style="width:130px">操作</th></tr>';
-    var doneRows = TASKS.filter(function (t) { return t.tab === 'done'; }).filter(function (t) {
-      if (kw && t.biz.toLowerCase().indexOf(kw) === -1 && t.def.toLowerCase().indexOf(kw) === -1 && t.handler.toLowerCase().indexOf(kw) === -1) return false;
-      if (st !== 'all' && t.result !== st) return false;
-      return true;
-    });
-    if (!doneRows.length) {
-      body.innerHTML = '<tr><td colspan="6" class="empty">未找到匹配的记录</td></tr>';
-      paginate('taskBody', 'taskPager', 'task', 5);
-      return;
-    }
-    body.innerHTML = doneRows.map(function (t) {
-      return '<tr>' +
-        '<td><div class="t-name">' + t.biz + '</div><div class="t-sub">' + t.def + ' · ' + t.id + '</div></td>' +
-        '<td>' + t.node + '</td>' +
-        '<td><span class="pill ' + pill(t.result) + '">' + t.result + '</span></td>' +
-        '<td class="muted">' + t.handled + '</td>' +
-        '<td><span class="pill ' + pill(t.docState) + '">' + t.docState + '</span></td>' +
-        '<td><button class="btn-link" onclick="openApprove(\'' + t.id + '\')">查看记录</button></td></tr>';
-    }).join('');
-    paginate('taskBody', 'taskPager', 'task', 5);
-    return;
-  }
 }
 
 function renderForm() {
@@ -4151,7 +4020,6 @@ function approveAction(kind) {
   curTask.result = kind === '同意' ? '已同意' : kind === '驳回' ? '已驳回' : kind === '退回' ? '已退回' : '已转办';
   curTask.handled = '11-27 16:40';
   curTask.docState = '审批中';
-  renderTask();
   closeApprove();
   toast('审批已提交：' + kind + (c ? ' · ' + c : ''));
 }
@@ -4466,7 +4334,6 @@ function setPagerSize(key, size) {
   });
   renderModel();
   renderInstance();
-  renderTask();
   renderForm();
   renderDefinition();
   renderMigrate();
