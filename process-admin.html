@@ -64,9 +64,6 @@ input, select, textarea { outline: none; font-family: inherit; }
 }
 .side-item:hover { background: #f1f5f9; color: #1e293b; }
 .side-item.active { background: #eff6ff; color: #2f6fe4; font-weight: 500; }
-.side-item .side-badge {
-  font-size: 11px; background: #fee2e2; color: #b42318; padding: 0 6px; border-radius: 8px;
-}
 
 .main { margin-left: 210px; padding: 16px 20px 32px; flex: 1; min-width: 0; }
 .crumb { font-size: 12px; color: #9aa1ab; margin-bottom: 10px; }
@@ -591,7 +588,6 @@ body { background: #f4f5f7; color: #1f2329; font-size: 13px; }
 }
 .side-item:hover { background: #f3f4f6; color: #1f2329; }
 .side-item.active { background: #eef3fb; color: #2f6fe4; font-weight: 500; box-shadow: none; border-left-color: #2f6fe4; }
-.side-item .side-badge { background: #fdecec; color: #b42318; border-radius: 3px; }
 
 .page-title { font-size: 17px; color: #1f2329; }
 .page-desc { color: #6b7280; }
@@ -871,9 +867,7 @@ tbody tr:hover td { background: #fafbfc; }
   <aside class="side">
     <div class="side-group" onclick="toggleSideGroup(this)">流程管理</div>
     <div class="side-item active" data-page="start" onclick="switchPage('start','新建流程')">新建流程</div>
-    <div class="side-item" data-page="overview" onclick="switchPage('overview','运行监控')">
-      运行监控 <span class="side-badge">18</span>
-    </div>
+    <div class="side-item" data-page="overview" onclick="switchPage('overview','运行监控')">运行监控</div>
 
     <div class="side-group" onclick="toggleSideGroup(this)">配置管理</div>
     <div class="side-item" data-page="model" onclick="switchPage('model','流程建模')">流程建模</div>
