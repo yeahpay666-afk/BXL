@@ -663,6 +663,8 @@ tbody tr:hover td { background: #fafbfc; }
 .req { color: #b42318; font-style: normal; }
 .prop-input[readonly] { background: #f7f8fa; color: #8b939e; cursor: not-allowed; }
 .cat-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; padding-top: 14px; border-top: 1px solid #eef2f7; }
+.dz-name[contenteditable="true"] { cursor: text; }
+.dz-name[contenteditable="true"]:focus { outline: none; border-bottom: 1px dashed #c9dbfa; }
 </style>
 </head>
 <body>
@@ -733,7 +735,7 @@ tbody tr:hover td { background: #fafbfc; }
         </div>
         <div class="page-actions">
           <button class="btn" onclick="switchPage('migrate','迁移与归档')">查看迁移进度</button>
-          <button class="btn btn-primary" onclick="openDesigner()">+ 新建流程</button>
+          <button class="btn btn-primary" onclick="openCreateFlow()">+ 新建流程</button>
         </div>
       </div>
       <div class="toolbar">
@@ -793,8 +795,7 @@ tbody tr:hover td { background: #fafbfc; }
         </div>
         <div class="page-actions">
           <button class="btn" onclick="openCategoryManage()">分类管理</button>
-          <button class="btn" onclick="toast('从模板创建：人事 / 财务 / 采购 / 法务（原型占位）')">从模板创建</button>
-          <button class="btn btn-primary" onclick="openDesigner()">+ 新建流程</button>
+          <button class="btn btn-primary" onclick="openCreateFlow()">+ 新建流程</button>
         </div>
       </div>
       <div class="toolbar">
@@ -1128,7 +1129,7 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="drawer-sub" id="dSub">—</div>
     </div>
     <div style="display:flex;gap:6px;align-items:center">
-      <button class="btn btn-sm" id="dEditFlow" onclick="openDesigner()">编辑流程</button>
+      <button class="btn btn-sm" id="dEditFlow" onclick="openDesigner(window._drawerModelId)">编辑流程</button>
       <button class="drawer-close" onclick="closeDrawer()">×</button>
     </div>
   </div>
@@ -1157,7 +1158,7 @@ tbody tr:hover td { background: #fafbfc; }
   <div class="dz-head">
     <div class="dz-back" onclick="closeDesigner()">‹ 返回列表</div>
     <div>
-      <div class="dz-name" id="dzName">新建流程</div>
+      <div class="dz-name" id="dzName" contenteditable="true" title="点击可直接修改流程名称">新建流程</div>
       <div class="dz-meta" id="dzMeta">草稿 · 未发布 · 流程 Key：contract_review</div>
     </div>
     <div class="sp"></div>
@@ -1835,6 +1836,7 @@ function nodesFor(m) {
 
 function openDrawer(id) {
   var m = MODELS.find(function (x) { return x.id === id; });
+  window._drawerModelId = id;
   document.querySelector('#drawer .drawer-tabs').style.display = 'flex';
   document.getElementById('dEditFlow').style.display = '';
   document.getElementById('dTitle').textContent = m.name;
@@ -1983,13 +1985,66 @@ var NODES = [
 ];
 var curNode = -1;
 var editModelId = null;
+var newFlowDraft = null;
+
+/* 新建流程第 1 步：基础信息（参考飞书审批的创建流程） */
+function openCreateFlow() {
+  newFlowDraft = null;
+  var options = CATS.filter(function (c) { return c.state === '启用'; }).map(function (c) {
+    return '<option value="' + c.code + '">' + c.name + '</option>';
+  }).join('');
+  var key = 'flow_' + String(Date.now()).slice(-6);
+  simpleDrawer('新建流程', '第 1 步 / 共 2 步 · 填写基础信息，下一步进入表单与流程设计',
+    '<div class="cat-grid">' +
+      '<div class="prop-row"><div class="prop-label">流程名称 <i class="req">*</i></div><input class="prop-input" id="nfName" maxlength="30" placeholder="如：合同评审流程"></div>' +
+      '<div class="prop-row"><div class="prop-label">业务分类 <i class="req">*</i></div><select class="prop-select" id="nfCat">' + options + '</select></div>' +
+      '<div class="prop-row"><div class="prop-label">流程 Key</div><input class="prop-input" id="nfKey" value="' + key + '" readonly></div>' +
+      '<div class="prop-row"><div class="prop-label">流程管理员 <i class="req">*</i></div><input class="prop-input" id="nfOwner" maxlength="20" placeholder="如：张建国"></div>' +
+      '<div class="prop-row"><div class="prop-label">谁可以发起 <i class="req">*</i></div><select class="prop-select" id="nfScope" onchange="toggleScopeInput()"><option>全公司</option><option>指定部门</option><option>指定人员</option></select></div>' +
+      '<div class="prop-row" id="nfScopeRow" style="display:none"><div class="prop-label">适用范围</div><input class="prop-input" id="nfScopeVal" placeholder="如：财务部、法务部"></div>' +
+    '</div>' +
+    '<div class="prop-row"><div class="prop-label">流程说明</div><textarea class="prop-area" id="nfDesc" maxlength="100" placeholder="选填，说明该流程的适用场景"></textarea></div>' +
+    '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">取消</button><button class="btn btn-primary" onclick="createFlowNext()">下一步：设计流程</button></div>');
+}
+
+function toggleScopeInput() {
+  var scope = document.getElementById('nfScope').value;
+  document.getElementById('nfScopeRow').style.display = scope === '全公司' ? 'none' : '';
+}
+
+function createFlowNext() {
+  var name = document.getElementById('nfName').value.trim();
+  var catSel = document.getElementById('nfCat');
+  var catName = catSel.options[catSel.selectedIndex] ? catSel.options[catSel.selectedIndex].text : '';
+  var owner = document.getElementById('nfOwner').value.trim();
+  var scope = document.getElementById('nfScope').value;
+  var scopeVal = document.getElementById('nfScopeVal') ? document.getElementById('nfScopeVal').value.trim() : '';
+  if (!name) return toast('请填写流程名称');
+  if (MODELS.some(function (m) { return m.name === name; })) return toast('流程名称「' + name + '」已存在');
+  if (!owner) return toast('请填写流程管理员');
+  if (scope !== '全公司' && !scopeVal) return toast('请填写' + (scope === '指定部门' ? '适用部门' : '适用人员'));
+  newFlowDraft = {
+    name: name,
+    cat: catName,
+    key: document.getElementById('nfKey').value,
+    owner: owner,
+    scope: scope === '全公司' ? '全公司' : scope + '：' + scopeVal,
+    desc: document.getElementById('nfDesc').value.trim()
+  };
+  closeDrawer();
+  openDesigner();
+  toast('基础信息已保存，请继续设计表单与审批流程');
+}
 var TYPE_LABEL = { start: '开始', approval: '审批', condition: '条件', countersign: '会签', cc: '抄送', end: '结束' };
 
 function openDesigner(id) {
   editModelId = id || null;
   var m = id ? MODELS.find(function (x) { return x.id === id; }) : null;
-  document.getElementById('dzName').textContent = m ? m.name : '新建流程';
-  document.getElementById('dzMeta').textContent = (m ? m.state + ' · ' + m.ver : '草稿 · 未发布') + ' · 流程 Key：' + (m ? m.key : 'new_process');
+  var nf = (!id && newFlowDraft) ? newFlowDraft : null;
+  document.getElementById('dzName').textContent = m ? m.name : (nf ? nf.name : '新建流程');
+  document.getElementById('dzMeta').textContent = m
+    ? m.state + ' · ' + m.ver + ' · 流程 Key：' + m.key
+    : '草稿 · 未发布 · 流程 Key：' + (nf ? nf.key : 'new_process') + (nf ? ' · ' + nf.cat : '');
   if (m) {
     var ns = nodesFor(m);
     var APPROVER = {
@@ -2009,6 +2064,12 @@ function openDesigner(id) {
         back: !isStart && !isEnd
       };
     });
+  } else {
+    NODES = [
+      { type: 'start', name: '发起申请', approver: '发起人', rule: '', form: '默认表单', sla: '', back: false },
+      { type: 'approval', name: '直属上级审批', approver: '发起人直属上级', rule: '或签', form: '默认表单', sla: '24', back: true },
+      { type: 'end', name: '结束', approver: '', rule: '', form: '', sla: '', back: false }
+    ];
   }
   curNode = -1;
   renderCanvas();
@@ -2193,23 +2254,47 @@ function setProp(k, v) {
 }
 
 function saveDesign(kind) {
-  var name = document.getElementById('dzName').textContent;
+  var name = document.getElementById('dzName').textContent.trim();
+  var nf = newFlowDraft;
+  if (!name || name === '新建流程') { toast('请在「基础信息」中填写流程名称'); return; }
+  var hasApproval = NODES.some(function (n) { return n.type === 'approval' || n.type === 'countersign'; });
+  if (kind === '发布' && !hasApproval) { toast('请至少添加一个审批节点后再发布'); return; }
   if (kind === '发布') {
     if (editModelId) {
       var m = MODELS.find(function (x) { return x.id === editModelId; });
+      m.name = name;
       m.state = '已发布';
       m.nodes = NODES.length;
-      m.updated = '11-27 10:20';
+      m.updated = '11-30 10:20';
       m.ver = 'v' + (parseInt(m.ver.replace('v', ''), 10) + 1);
       renderModel();
       toast('已发布 ' + m.ver + '，在途实例继续按旧版本流转');
     } else {
-      MODELS.unshift({ id: Date.now(), name: name, key: 'new_process', cat: '业务类', ver: 'v1', nodes: NODES.length, form: '继承全局表单', scope: '全公司', state: '已发布', updated: '11-27 10:20', owner: '张建国', desc: '新建流程' });
+      MODELS.unshift({
+        id: Date.now(), name: name, key: nf ? nf.key : 'new_process', cat: nf ? nf.cat : '业务类',
+        ver: 'v1', nodes: NODES.length, form: '默认表单', scope: nf ? nf.scope : '全公司',
+        state: '已发布', updated: '11-30 10:20', owner: nf ? nf.owner : '张建国', desc: nf ? nf.desc : ''
+      });
       renderModel();
-      toast('流程已发布，可在「流程定义与部署」查看');
+      toast('流程已发布 ' + name + ' · v1，可在「流程定义与部署」查看');
     }
+    newFlowDraft = null;
     closeDesigner();
   } else {
+    if (editModelId) {
+      var d = MODELS.find(function (x) { return x.id === editModelId; });
+      if (d) { d.name = name; d.nodes = NODES.length; d.updated = '11-30 10:20'; }
+      renderModel();
+    } else {
+      var draft = {
+        id: Date.now(), name: name, key: nf ? nf.key : 'new_process', cat: nf ? nf.cat : '业务类',
+        ver: 'v0.1', nodes: NODES.length, form: '默认表单', scope: nf ? nf.scope : '全公司',
+        state: '草稿', updated: '11-30 10:20', owner: nf ? nf.owner : '张建国', desc: nf ? nf.desc : ''
+      };
+      MODELS.unshift(draft);
+      editModelId = draft.id;
+      renderModel();
+    }
     toast('草稿已保存，可稍后继续编辑');
   }
 }
