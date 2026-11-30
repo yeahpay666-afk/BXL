@@ -1620,11 +1620,24 @@ function pill(state) {
   return 'off';
 }
 
-/* 流程版本：每个模型的已发布版本 + 草稿版本，按版本号倒序 */
-var VER_MOCK = { 1: { insts: 46, running: 3, note: '首次发布' }, 2: { insts: 64, running: 6, note: '调整会签规则' }, 3: { insts: 18, running: 2, note: '新增条件分支' } };
+/* 流程版本：每个模型的已发布版本 + 草稿版本，按版本号倒序；实例数由运行监控实时汇总 */
+var VER_NOTE = { 1: '首次发布', 2: '调整会签规则', 3: '新增条件分支' };
+
+function versionStats(m, ver) {
+  var list = INSTANCES.filter(function (i) { return i.def === m.name && i.ver === ver; });
+  return { insts: list.length, running: list.filter(function (i) { return i.state === '运行中'; }).length };
+}
+
+function refreshVersionCounts(m) {
+  (m.versions || []).forEach(function (v) {
+    var s = versionStats(m, v.ver);
+    v.insts = s.insts;
+    v.running = s.running;
+  });
+}
 
 function ensureVersions(m) {
-  if (m.versions) return m.versions;
+  if (m.versions) { refreshVersionCounts(m); return m.versions; }
   var n = parseInt(String(m.ver).replace('v', ''), 10) || 0;
   if (n < 1) {
     m.versions = [{ ver: m.ver, status: 'draft', at: m.updated, by: m.owner, insts: 0, running: 0, note: '草稿，未发布' }];
@@ -1632,16 +1645,15 @@ function ensureVersions(m) {
   }
   var arr = [];
   for (var i = n; i >= 1; i--) {
-    var cur = i === n;
-    var mm = VER_MOCK[i] || { insts: 0, running: 0, note: '版本发布' };
+    var st = versionStats(m, 'v' + i);
     arr.push({
       ver: 'v' + i,
-      status: cur ? 'current' : 'history',
-      at: cur ? m.updated : ('10-' + (10 + i) + ' 15:20'),
+      status: i === n ? 'current' : 'history',
+      at: i === n ? m.updated : ('10-' + (10 + i) + ' 15:20'),
       by: m.owner,
-      insts: mm.insts,
-      running: cur ? mm.running : 0,
-      note: mm.note
+      insts: st.insts,
+      running: st.running,
+      note: VER_NOTE[i] || '版本发布'
     });
   }
   m.versions = arr;
@@ -1706,6 +1718,36 @@ function renderModel() {
   paginate('modelBody', 'modelPager', 'model', 5);
 }
 
+/* 发布部署：写入/更新流程定义、监控筛选项、表单关联与发起列表 */
+function deployModel(m) {
+  var d = DEFS.filter(function (x) { return x.key === m.key; })[0];
+  if (!d) {
+    DEFS.unshift({ name: m.name, key: m.key, ver: m.ver, insts: 0, running: 0, at: '11-30 15:20', state: '启用' });
+  } else {
+    d.name = m.name;
+    d.ver = m.ver;
+    d.state = '启用';
+    d.at = '11-30 15:20';
+  }
+  var defSel = document.getElementById('insDef');
+  if (defSel && !Array.prototype.some.call(defSel.options, function (o) { return o.value === m.name; })) {
+    var op = document.createElement('option');
+    op.value = m.name;
+    op.textContent = m.name;
+    defSel.appendChild(op);
+  }
+  var fmName = String(m.form || '').replace(/[（(]URL[)）]/g, '').trim();
+  var fm = FORMS.filter(function (f) { return f.name === fmName; })[0];
+  if (fm) {
+    if (!fm.proc || fm.proc === '—') fm.proc = m.name;
+    else if (fm.proc.indexOf(m.name) === -1) fm.proc += ' / ' + m.name;
+    renderForm();
+  }
+  syncDefCounts();
+  renderDefinition();
+  renderStartPage();
+}
+
 function publishModel(id) {
   var m = MODELS.find(function (x) { return x.id === id; });
   if (!m) return;
@@ -1726,7 +1768,7 @@ function publishModel(id) {
   m.ver = target;
   m.state = '已发布';
   m.updated = '11-30 15:20';
-  syncDefState(m, '启用');
+  deployModel(m);
   renderModel();
   renderDefinition();
   toast('「' + m.name + '」已发布 ' + m.ver + '，生成定义 ' + m.key);
@@ -1785,11 +1827,13 @@ function defAllowsStart(m) {
   return !d || d.state === '启用';
 }
 
-function adjustDefRunning(defName, delta) {
-  var d = DEFS.filter(function (x) { return x.name === defName; })[0];
-  if (!d) return;
-  d.running = Math.max(0, (d.running || 0) + delta);
-  renderDefinition();
+/* 定义计数 = 运行监控中该流程的实例汇总 */
+function syncDefCounts() {
+  DEFS.forEach(function (d) {
+    var list = INSTANCES.filter(function (i) { return i.def === d.name; });
+    d.insts = list.length;
+    d.running = list.filter(function (i) { return i.state === '运行中'; }).length;
+  });
 }
 
 /* 当前登录人（原型固定）：用于校验表单使用范围 */
@@ -2149,13 +2193,9 @@ function submitStartFlow() {
     id: 'PI-20261130-' + seq, def: m.name, ver: m.ver, biz: 'SQ-' + seq,
     starter: '张建国', node: nodeName, handler: '李娜', start: '11-30 15:20', state: '运行中'
   });
-  /* 回写流程定义的实例数 / 运行中 */
-  var d = defOfModel(m);
-  if (d) {
-    d.insts = (d.insts || 0) + 1;
-    d.running = (d.running || 0) + 1;
-    renderDefinition();
-  }
+  /* 定义计数由实例汇总回写 */
+  syncDefCounts();
+  renderDefinition();
   switchPage('overview', '运行监控');
   gotoPage('instance', 1);
   toast('已新建「' + m.name + '」单据 SQ-' + seq + '，当前进入' + nodeName + '，可在下方实例清单查看');
@@ -2216,10 +2256,11 @@ function confirmInstanceAction() {
   if (st.act === 'terminate') {
     var reason = (document.getElementById('instReason').value || '').trim();
     if (!reason) return toast('请填写终止原因');
-    if (i.state === '运行中') adjustDefRunning(i.def, -1);
     i.state = '已终止';
     i.node = '—';
     i.handler = '—';
+    syncDefCounts();
+    renderDefinition();
     closeDrawer();
     renderInstance();
     toast('实例 ' + i.id + ' 已终止：' + reason);
@@ -2236,16 +2277,18 @@ function confirmInstanceAction() {
     return;
   }
   if (st.act === 'suspend') {
-    if (i.state === '运行中') adjustDefRunning(i.def, -1);
     i.state = '已挂起';
+    syncDefCounts();
+    renderDefinition();
     closeDrawer();
     renderInstance();
     toast('实例 ' + i.id + ' 已挂起，可随时恢复');
     return;
   }
   if (st.act === 'resume') {
-    if (i.state === '已挂起') adjustDefRunning(i.def, 1);
     i.state = '运行中';
+    syncDefCounts();
+    renderDefinition();
     closeDrawer();
     renderInstance();
     toast('实例 ' + i.id + ' 已恢复，继续流转');
@@ -2512,8 +2555,18 @@ function startDefDebug() {
   if (!d) return;
   var biz = document.getElementById('dfBiz').value.trim();
   if (!biz) return toast('请填写业务单据号');
+  var starter = (document.getElementById('dfStarter').value || '').split('-')[0] || '张建国';
   closeDrawer();
-  toast('已发起调试实例 ' + biz + '（' + d.name + ' ' + d.ver + '），可在运行监控查看');
+  var seq = String(Date.now()).slice(-6);
+  INSTANCES.unshift({
+    id: 'PI-20261130-' + seq, def: d.name, ver: d.ver, biz: biz,
+    starter: starter, node: '部门审核', handler: '李娜', start: '11-30 15:20', state: '运行中'
+  });
+  syncDefCounts();
+  renderDefinition();
+  switchPage('overview', '运行监控');
+  gotoPage('instance', 1);
+  toast('已发起调试实例 ' + biz + '（' + d.name + ' ' + d.ver + '），可在下方实例清单查看');
 }
 
 function openDefExport(key) {
@@ -3897,6 +3950,7 @@ function saveDesign(kind) {
   if (kind === '发布') {
     if (editModelId) {
       var m = MODELS.find(function (x) { return x.id === editModelId; });
+      var oldName = m.name;
       m.name = name;
       m.state = '已发布';
       m.nodes = NODES.length;
@@ -3936,6 +3990,21 @@ function saveDesign(kind) {
         op.value = m.name;
         op.textContent = m.name;
         defSel.appendChild(op);
+      }
+      /* 改名时同步迁移实例与筛选项，避免实例与定义失联 */
+      if (oldName !== m.name) {
+        INSTANCES.forEach(function (i) { if (i.def === oldName) i.def = m.name; });
+        FORMS.forEach(function (f) {
+          if (f.proc && f.proc.indexOf(oldName) > -1) f.proc = f.proc.split(oldName).join(m.name);
+        });
+        if (defSel) {
+          Array.prototype.slice.call(defSel.options).forEach(function (o) {
+            if (o.value === oldName) { o.value = m.name; o.textContent = m.name; }
+          });
+        }
+        syncDefCounts();
+        renderInstance();
+        renderForm();
       }
       renderModel();
       renderDefinition();
@@ -5784,6 +5853,7 @@ function setPagerSize(key, size) {
     o.value = n; o.textContent = n;
     defSel.appendChild(o);
   });
+  syncDefCounts();
   renderStartPage();
   renderModel();
   renderInstance();
