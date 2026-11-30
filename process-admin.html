@@ -944,7 +944,7 @@ tbody tr:hover td { background: #fafbfc; }
           <thead>
             <tr>
               <th style="width:16%">实例编号</th><th style="width:20%">流程名称</th><th>业务单据</th>
-              <th>发起人</th><th>当前节点</th><th>当前处理人</th><th>开始时间</th><th>状态</th><th style="width:150px">操作</th>
+              <th>发起人</th><th>当前节点</th><th>当前处理人</th><th>开始时间</th><th>状态</th><th style="width:200px">操作</th>
             </tr>
           </thead>
           <tbody id="instanceBody"></tbody>
@@ -1387,8 +1387,8 @@ tbody tr:hover td { background: #fafbfc; }
           <div class="fd-form-desc" id="fdFormDesc">请如实填写合同信息，带 * 为必填项</div>
           <div id="fdCanvas" ondragover="fdCanvasDragOver(event)" ondrop="fdCanvasDrop(event)"></div>
           <div class="fd-submit">
-            <button class="btn" onclick="toast('预览：已暂存')">暂存</button>
-            <button class="btn btn-primary" onclick="toast('预览：已提交')">提交</button>
+            <button class="btn" onclick="toast('预览模式：暂存不写入数据')">暂存</button>
+            <button class="btn btn-primary" onclick="toast('预览模式：提交不生成单据')">提交</button>
           </div>
         </div>
       </div>
@@ -1997,6 +1997,94 @@ function submitStartFlow() {
   toast('已新建「' + m.name + '」单据 SQ-' + seq + '，当前进入部门审核，可在运行监控查看');
 }
 
+/* 运行监控：实例干预（转办 / 挂起 / 恢复 / 终止） */
+var INST_ACT = {
+  transfer: { title: '转办实例', btn: '确认转办', tip: '转办后当前节点由新处理人办理，原处理人保留查看权限。' },
+  suspend: { title: '挂起实例', btn: '确认挂起', tip: '挂起后实例暂停流转，已产生的待办保留；可随时恢复。' },
+  resume: { title: '恢复实例', btn: '确认恢复', tip: '恢复后实例继续按当前节点流转。' },
+  terminate: { title: '终止实例', btn: '确认终止', tip: '终止后实例不可恢复，在途任务全部取消，需填写终止原因。' }
+};
+
+function openInstanceAction(id, act) {
+  var i = INSTANCES.find(function (x) { return x.id === id; });
+  if (!i) return;
+  var cfg = INST_ACT[act];
+  if (!cfg) return;
+  window._instAct = { id: id, act: act };
+  var extra = '';
+  if (act === 'terminate') {
+    extra = '<div class="prop-row"><div class="prop-label">终止原因 <i class="req">*</i></div>' +
+      '<textarea class="prop-area" id="instReason" rows="3" maxlength="100" placeholder="如：业务已取消，无需继续审批"></textarea></div>';
+  }
+  if (act === 'transfer') {
+    extra = '<div class="prop-row"><div class="prop-label">转办给 <i class="req">*</i></div>' +
+      '<div class="pick-field"><div class="pick-chips" id="instTransferChips"><span class="pick-empty">未选择处理人</span></div>' +
+      '<button type="button" class="pick-add" onclick="pickTransferHandler()">+ 选择</button></div></div>';
+  }
+  simpleDrawer(cfg.title, i.id + ' · ' + i.def + ' · ' + i.biz,
+    '<dl class="kv">' +
+      '<dt>当前节点</dt><dd>' + i.node + '</dd>' +
+      '<dt>当前处理人</dt><dd>' + i.handler + '</dd>' +
+      '<dt>状态</dt><dd><span class="pill ' + pill(i.state) + '">' + i.state + '</span></dd>' +
+    '</dl>' +
+    '<p class="hint" style="margin:12px 0">' + cfg.tip + '</p>' +
+    extra +
+    '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">取消</button>' +
+    '<button class="btn ' + (act === 'terminate' ? 'btn-primary' : 'btn-primary') + '" onclick="confirmInstanceAction()">' + cfg.btn + '</button></div>');
+}
+
+function pickTransferHandler() {
+  openPick('person', '选择转办处理人', '展示格式：姓名-部门-职位', window._transferSel || [], function (sel) {
+    window._transferSel = sel;
+    var box = document.getElementById('instTransferChips');
+    if (!box) return;
+    box.innerHTML = sel.length
+      ? sel.map(function (o) { return '<span class="pick-chip">' + esc(o) + '</span>'; }).join('')
+      : '<span class="pick-empty">未选择处理人</span>';
+  });
+}
+
+function confirmInstanceAction() {
+  var st = window._instAct;
+  if (!st) return;
+  var i = INSTANCES.find(function (x) { return x.id === st.id; });
+  if (!i) return;
+  if (st.act === 'terminate') {
+    var reason = (document.getElementById('instReason').value || '').trim();
+    if (!reason) return toast('请填写终止原因');
+    i.state = '已终止';
+    i.node = '—';
+    i.handler = '—';
+    closeDrawer();
+    renderInstance();
+    toast('实例 ' + i.id + ' 已终止：' + reason);
+    return;
+  }
+  if (st.act === 'transfer') {
+    var sel = window._transferSel || [];
+    if (!sel.length) return toast('请选择转办处理人');
+    i.handler = sel[0].split('-')[0];
+    window._transferSel = [];
+    closeDrawer();
+    renderInstance();
+    toast('实例 ' + i.id + ' 已转办给 ' + sel[0]);
+    return;
+  }
+  if (st.act === 'suspend') {
+    i.state = '已挂起';
+    closeDrawer();
+    renderInstance();
+    toast('实例 ' + i.id + ' 已挂起，可随时恢复');
+    return;
+  }
+  if (st.act === 'resume') {
+    i.state = '运行中';
+    closeDrawer();
+    renderInstance();
+    toast('实例 ' + i.id + ' 已恢复，继续流转');
+  }
+}
+
 function renderInstance() {
   var kw = (document.getElementById('insKw').value || '').trim().toLowerCase();
   var def = document.getElementById('insDef').value;
@@ -2024,10 +2112,11 @@ function renderInstance() {
       '<td class="muted">' + i.start + '</td>' +
       '<td><span class="pill ' + pill(i.state) + '">' + i.state + '</span>' +
       (i.timeout ? ' <span class="pill danger">超时</span>' : '') + '</td>' +
-      '<td><button class="btn-link" onclick="showTrace(\'' + i.id + '\')">跟踪</button>' +
-      (i.state === '运行中' ? '<button class="btn-link" onclick="toast(\'实例已挂起\')">挂起</button>' +
-        '<button class="btn-link danger" onclick="toast(\'已终止实例，需填写终止原因\')">终止</button>' : '') +
-      (i.state === '已挂起' ? '<button class="btn-link" onclick="toast(\'实例已恢复\')">恢复</button>' : '') +
+      '<td style="white-space:nowrap"><button class="btn-link" onclick="showTrace(\'' + i.id + '\')">跟踪</button>' +
+      (i.state === '运行中' ? '<button class="btn-link" onclick="openInstanceAction(\'' + i.id + '\',\'transfer\')">转办</button>' +
+        '<button class="btn-link" onclick="openInstanceAction(\'' + i.id + '\',\'suspend\')">挂起</button>' +
+        '<button class="btn-link danger" onclick="openInstanceAction(\'' + i.id + '\',\'terminate\')">终止</button>' : '') +
+      (i.state === '已挂起' ? '<button class="btn-link" onclick="openInstanceAction(\'' + i.id + '\',\'resume\')">恢复</button>' : '') +
       '</td></tr>';
   }).join('');
   paginate('instanceBody', 'instancePager', 'instance', 5);
@@ -4916,9 +5005,88 @@ var MIG_PROC = ['费用报销单', '付款申请单', '合同评审单', '用印
 var migBatch = 'B-2026-03';
 var MIG_TASK_STORE = {};
 
+/* 通用二次确认抽屉 */
+function confirmDrawer(title, sub, tip, btn, fn, arg) {
+  window._confirmFn = { fn: fn, arg: arg };
+  simpleDrawer(title, sub,
+    '<p class="hint" style="line-height:1.8">' + tip + '</p>' +
+    '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">取消</button>' +
+    '<button class="btn btn-primary" onclick="runConfirm()">' + btn + '</button></div>');
+}
+
+function runConfirm() {
+  var c = window._confirmFn;
+  window._confirmFn = null;
+  if (!c || typeof window[c.fn] !== 'function') return;
+  window[c.fn](c.arg);
+}
+
+/* 迁移：暂停 / 恢复批次与任务 */
+function pauseMigrate(batch) {
+  var b = MIGRATES.filter(function (x) { return x.batch === batch; })[0];
+  if (!b) return;
+  confirmDrawer('暂停批次 · ' + batch, b.scope,
+    '暂停后不再领取新任务，运行中的任务会执行完当前单据后停止；已迁移数据保留，可随时恢复。',
+    '确认暂停', 'doPauseMigrate', batch);
+}
+
+function doPauseMigrate(batch) {
+  var b = MIGRATES.filter(function (x) { return x.batch === batch; })[0];
+  if (!b) return;
+  b.state = '已暂停';
+  closeDrawer();
+  renderMigrate();
+  renderMigBoard();
+  toast('批次 ' + batch + ' 已暂停，可随时恢复');
+}
+
+function startMigrate(batch) {
+  var b = MIGRATES.filter(function (x) { return x.batch === batch; })[0];
+  if (!b) return;
+  b.state = '迁移中';
+  renderMigrate();
+  renderMigBoard();
+  toast('批次 ' + batch + ' 已启动，进入试迁移阶段');
+}
+
+function startMigTask(id) {
+  var t = tasksOfBatch(migBatch).filter(function (x) { return x.id === id; })[0];
+  if (!t) return;
+  t.state = '运行中';
+  t.dur = '运行 0m';
+  renderMigTasks(tasksOfBatch(migBatch));
+  toast('任务 ' + id + ' 已加入队列');
+}
+
+function resumeMigrate(batch) {
+  var b = MIGRATES.filter(function (x) { return x.batch === batch; })[0];
+  if (!b) return;
+  b.state = '迁移中';
+  renderMigrate();
+  renderMigBoard();
+  toast('批次 ' + batch + ' 已恢复，继续按队列迁移');
+}
+
+function pauseMigTask(id) {
+  var t = tasksOfBatch(migBatch).filter(function (x) { return x.id === id; })[0];
+  if (!t) return;
+  confirmDrawer('暂停任务 · ' + id, t.name + ' · ' + t.type,
+    '暂停后该任务停止写入新数据，已写入部分保留；可在任务列表中重新开始。',
+    '确认暂停', 'doPauseMigTask', id);
+}
+
+function doPauseMigTask(id) {
+  var t = tasksOfBatch(migBatch).filter(function (x) { return x.id === id; })[0];
+  if (!t) return;
+  t.state = '已暂停';
+  closeDrawer();
+  renderMigTasks(tasksOfBatch(migBatch));
+  toast('任务 ' + id + ' 已暂停');
+}
+
 function migStepIndex(b) {
   if (b.pct === 100) return 6;
-  if (b.state === '迁移中') return 3;
+  if (b.state === '迁移中' || b.state === '已暂停') return 3;
   if (b.state === '待启动') return 1;
   return 0;
 }
@@ -4995,13 +5163,16 @@ function renderMigDetail() {
   if (idx >= 6) {
     acts = '<button class="btn" onclick="openMigrateDetail(\'' + b.batch + '\')">流程清单</button>' +
       '<button class="btn btn-primary" onclick="exportArchiveReport(\'' + b.batch + '\')">导出报告</button>';
+  } else if (b.state === '已暂停') {
+    acts = '<button class="btn btn-primary" onclick="resumeMigrate(\'' + b.batch + '\')">恢复批次</button>' +
+      '<button class="btn" onclick="retryMigFailed()">重试失败' + (fail ? '（' + fail + '）' : '') + '</button>';
   } else if (b.state === '迁移中') {
-    acts = '<button class="btn" onclick="toast(\'批次已暂停，运行中任务将执行完当前单据\')">暂停批次</button>' +
+    acts = '<button class="btn" onclick="pauseMigrate(\'' + b.batch + '\')">暂停批次</button>' +
       '<button class="btn" onclick="retryMigFailed()">重试失败' + (fail ? '（' + fail + '）' : '') + '</button>' +
       '<button class="btn btn-primary" onclick="runMigCheck()">发起校验</button>';
   } else if (b.state === '待启动') {
     acts = '<button class="btn" onclick="openMigMap(\'' + b.batch + '\')">配置映射</button>' +
-      '<button class="btn btn-primary" onclick="toast(\'批次已启动，进入试迁移\')">开始迁移</button>';
+      '<button class="btn btn-primary" onclick="startMigrate(\'' + b.batch + '\')">开始迁移</button>';
   } else {
     acts = '<button class="btn" onclick="toast(\'评估任务已提交，将扫描源系统流程清单\')">发起评估</button>' +
       '<button class="btn" onclick="openMigMap(\'' + b.batch + '\')">配置映射</button>';
@@ -5018,9 +5189,9 @@ function renderMigTasks(tasks) {
   var body = tasks.map(function (t) {
     var ops = '';
     if (t.state === '失败') ops = '<button class="btn-link danger" onclick="retryMigTask(\'' + t.id + '\')">重试</button>';
-    else if (t.state === '运行中') ops = '<button class="btn-link" onclick="toast(\'已暂停该任务\')">暂停</button>';
+    else if (t.state === '运行中') ops = '<button class="btn-link" onclick="pauseMigTask(\'' + t.id + '\')">暂停</button>';
     else if (t.state === '已完成') ops = '<button class="btn-link" onclick="openMigLog(\'' + t.name + '\')">日志</button>';
-    else ops = '<button class="btn-link" onclick="toast(\'任务已加入队列\')">开始</button>';
+    else ops = '<button class="btn-link" onclick="startMigTask(\'' + t.id + '\')">开始</button>';
     return '<tr><td class="mono">' + t.id + '</td><td class="t-name">' + t.name + '</td><td>' + t.type + '</td>' +
       '<td><span class="pill ' + pill(t.state) + '">' + t.state + '</span></td>' +
       '<td><div style="display:flex;align-items:center;gap:8px"><div class="progress"><i style="width:' + t.pct + '%"></i></div><span class="muted">' + t.pct + '%</span></div></td>' +
