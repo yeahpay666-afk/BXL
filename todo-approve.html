@@ -7,35 +7,46 @@
   <link rel="stylesheet" href="assets/css/common.css">
   <style>
     * { box-sizing: border-box; }
+    html, body { height: 100%; }
     body { margin: 0; background: #f0f2f5; color: #1f2329; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 13px; }
 
-    .ap-page { padding: 74px 20px 100px; }
-    .ap-crumb { font-size: 12px; color: #8c939d; margin-bottom: 10px; }
+    .ap-page { min-height: 100vh; padding: 70px 16px 76px; display: flex; flex-direction: column; }
+    .ap-crumb { font-size: 12px; color: #8c939d; margin-bottom: 10px; flex-shrink: 0; }
     .ap-crumb a { color: #8c939d; text-decoration: none; }
     .ap-crumb a:hover { color: #2f6fe4; }
 
-    .ap-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-    .ap-title { font-size: 17px; font-weight: 600; color: #1f2329; }
-    .ap-meta { font-size: 12px; color: #8c939d; margin-top: 5px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .ap-head {
+      background: #fff; border: 1px solid #e5e7eb; border-radius: 4px;
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+      padding: 14px 18px; margin-bottom: 12px; flex-shrink: 0;
+    }
+    .ap-title { font-size: 17px; font-weight: 600; color: #1f2329; line-height: 1.4; }
+    .ap-meta { font-size: 12px; color: #8c939d; margin-top: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .ap-meta .dot { color: #d0d5dd; }
 
-    .ap-layout { display: flex; gap: 12px; align-items: flex-start; }
-    .ap-left { flex: 1; min-width: 0; }
-    .ap-right { width: 344px; flex-shrink: 0; position: sticky; top: 74px; }
+    .ap-layout { display: flex; gap: 12px; align-items: stretch; flex: 1; min-height: 0; }
+    .ap-left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+    .ap-right { width: 360px; flex-shrink: 0; position: sticky; top: 70px; align-self: flex-start; }
 
-    .ap-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 4px; padding: 0 18px 16px; margin-bottom: 12px; }
+    .ap-card {
+      background: #fff; border: 1px solid #e5e7eb; border-radius: 4px;
+      padding: 0 18px 16px; display: flex; flex-direction: column; min-height: 0;
+    }
+    .ap-card.grow { flex: 1; }
     .ap-card-head {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       padding: 13px 0 11px; font-size: 13.5px; font-weight: 600; color: #1f2329;
-      border-bottom: 1px solid #f1f5f9; margin-bottom: 14px;
+      border-bottom: 1px solid #f1f5f9; margin-bottom: 14px; flex-shrink: 0;
     }
     .ap-card-head .cnt { font-size: 12px; color: #8c939d; font-weight: 400; margin-left: 4px; }
 
-    .ap-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; }
+    .ap-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 32px; }
     .ap-field.full { grid-column: 1 / -1; }
     .ap-label { font-size: 12px; color: #8c939d; margin-bottom: 4px; }
     .ap-value { font-size: 13px; color: #1f2329; line-height: 1.7; word-break: break-all; }
 
-    .ap-attach { display: flex; flex-direction: column; gap: 8px; }
+    .ap-attach { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+    .ap-card.grow .ap-attach { overflow-y: auto; }
     .ap-attach-item {
       display: flex; align-items: center; gap: 10px; padding: 9px 12px;
       background: #fafbfc; border: 1px solid #eef0f3; border-radius: 3px;
@@ -43,6 +54,9 @@
     .ap-attach-ico { width: 26px; height: 26px; border-radius: 4px; background: #eef4ff; color: #2f6fe4; display: flex; align-items: center; justify-content: center; font-size: 11px; flex-shrink: 0; }
     .ap-attach-name { flex: 1; min-width: 0; font-size: 12.5px; color: #1f2329; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ap-attach-meta { font-size: 11.5px; color: #9aa1ab; flex-shrink: 0; }
+    .ap-attach-ops { display: flex; align-items: center; gap: 10px; flex-shrink: 0; padding-left: 6px; }
+    .ap-link { font-size: 12.5px; color: #2f6fe4; cursor: pointer; }
+    .ap-link:hover { text-decoration: underline; }
     .ap-upload {
       display: inline-flex; align-items: center; height: 26px; padding: 0 10px;
       border: 1px solid #2f6fe4; border-radius: 3px; color: #2f6fe4; font-size: 12px;
@@ -57,16 +71,20 @@
       font-family: inherit; outline: none;
     }
     .ap-textarea:focus { border-color: #2f6fe4; }
+    .ap-card.grow .ap-textarea { flex: 1; resize: none; }
 
     /* 右栏：审批流程 / 修改记录 */
-    .ap-right-box { background: #fff; border: 1px solid #e5e7eb; border-radius: 4px; overflow: hidden; }
-    .ap-tabs { display: flex; border-bottom: 1px solid #f1f5f9; }
+    .ap-right-box {
+      background: #fff; border: 1px solid #e5e7eb; border-radius: 4px; overflow: hidden;
+      display: flex; flex-direction: column; height: calc(100vh - 172px); min-height: 320px;
+    }
+    .ap-tabs { display: flex; border-bottom: 1px solid #f1f5f9; flex-shrink: 0; }
     .ap-tab {
       flex: 1; text-align: center; padding: 12px 0; font-size: 13px; color: #6b7280;
       cursor: pointer; border-bottom: 2px solid transparent;
     }
     .ap-tab.active { color: #2f6fe4; font-weight: 500; border-bottom-color: #2f6fe4; }
-    .ap-panel { padding: 16px 16px 20px; max-height: calc(100vh - 270px); overflow-y: auto; }
+    .ap-panel { padding: 16px 16px 20px; flex: 1; overflow-y: auto; }
 
     .fl-item { position: relative; padding: 0 0 18px 34px; }
     .fl-item:last-child { padding-bottom: 0; }
@@ -101,8 +119,10 @@
     .ap-foot {
       position: fixed; left: 0; right: 0; bottom: 0; background: #fff;
       border-top: 1px solid #e5e7eb; padding: 12px 24px;
-      display: flex; justify-content: flex-end; gap: 8px; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; z-index: 100;
     }
+    .ap-foot-info { font-size: 12px; color: #8c939d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ap-foot-btns { display: flex; gap: 8px; flex-shrink: 0; }
     .btn-ghost {
       height: 30px; padding: 0 15px; border: 1px solid #dcdfe5; border-radius: 3px;
       background: #fff; color: #374151; font-size: 12.5px; cursor: pointer;
@@ -134,10 +154,57 @@
     .pk-row span { color: #9aa1ab; font-size: 12px; }
     .pk-foot { display: flex; justify-content: flex-end; margin-top: 12px; }
 
+    /* 撤回确认 */
+    .cf-mask { position: fixed; inset: 0; background: rgba(15,23,42,.35); z-index: 920; display: none; }
+    .cf-mask.show { display: block; }
+    .cf-box {
+      position: fixed; left: 50%; top: 38%; transform: translate(-50%,-50%);
+      width: 400px; max-width: 92vw; background: #fff; border-radius: 5px;
+      box-shadow: 0 12px 40px rgba(15,23,42,.2); z-index: 921; display: none;
+      padding: 20px 22px 16px;
+    }
+    .cf-box.show { display: block; }
+    .cf-title { font-size: 15px; font-weight: 600; color: #1f2329; }
+    .cf-text { font-size: 13px; color: #475569; line-height: 1.8; margin-top: 10px; }
+    .cf-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+
+    /* 附件预览 */
+    .pv-mask { position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 940; display: none; }
+    .pv-mask.show { display: block; }
+    .pv-box {
+      position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%);
+      width: 640px; max-width: 92vw; background: #fff; border-radius: 5px; z-index: 941;
+      display: none; flex-direction: column; max-height: 82vh; overflow: hidden;
+    }
+    .pv-box.show { display: flex; }
+    .pv-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 14px 18px; border-bottom: 1px solid #f1f5f9; flex-shrink: 0;
+    }
+    .pv-name { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pv-close { font-size: 18px; color: #8c939d; cursor: pointer; line-height: 1; }
+    .pv-close:hover { color: #1f2329; }
+    .pv-body { flex: 1; overflow-y: auto; background: #f7f8fa; padding: 22px; }
+    .pv-doc {
+      background: #fff; border: 1px solid #eef0f3; border-radius: 4px;
+      padding: 34px 40px; min-height: 320px; box-shadow: 0 2px 10px rgba(15,23,42,.05);
+    }
+    .pv-doc-ico {
+      width: 46px; height: 46px; border-radius: 8px; background: #eef4ff; color: #2f6fe4;
+      display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600;
+    }
+    .pv-doc-title { font-size: 15px; font-weight: 600; margin-top: 16px; }
+    .pv-doc-meta { font-size: 12px; color: #8c939d; margin-top: 6px; }
+    .pv-line { height: 9px; border-radius: 4px; background: #f1f3f6; margin-top: 12px; }
+    .pv-line.w70 { width: 70%; }
+    .pv-line.w90 { width: 90%; }
+    .pv-tip { margin-top: 22px; font-size: 12px; color: #9aa1ab; }
+    .pv-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid #f1f5f9; flex-shrink: 0; }
+
     .toast {
       position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%);
       background: rgba(30,41,59,.92); color: #fff; font-size: 13px; padding: 11px 20px;
-      border-radius: 6px; z-index: 950; display: none; max-width: 80vw; text-align: center;
+      border-radius: 6px; z-index: 950; display: none; max-width: 80vw; text-align: center; line-height: 1.6;
     }
     .pill { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 10px; font-size: 11.5px; }
     .pill.wait { background: #fff7ed; color: #b45309; }
@@ -145,6 +212,18 @@
     .pill.done { background: #dcfce7; color: #1f7a4d; }
     .pill.reject { background: #fef2f2; color: #b42318; }
     .pill.revoke { background: #f1f5f9; color: #64748b; }
+
+    @media (max-width: 1100px) {
+      .ap-layout { flex-direction: column; }
+      .ap-right { width: 100%; position: static; }
+      .ap-right-box { height: auto; min-height: 0; }
+      .ap-panel { max-height: 420px; }
+    }
+    @media (max-width: 720px) {
+      .ap-form { grid-template-columns: 1fr; }
+      .ap-foot { flex-direction: column; align-items: stretch; }
+      .ap-foot-btns { flex-wrap: wrap; justify-content: flex-end; }
+    }
   </style>
 </head>
 <body>
@@ -187,12 +266,12 @@
 
     <div class="ap-layout">
       <div class="ap-left">
-        <section class="ap-card">
+        <section class="ap-card" id="infoCard">
           <div class="ap-card-head">单据信息</div>
           <div class="ap-form" id="apForm"></div>
         </section>
 
-        <section class="ap-card">
+        <section class="ap-card" id="attachCard">
           <div class="ap-card-head">
             <span>附件<span class="cnt" id="apAttachCnt"></span></span>
             <label class="ap-upload" id="apUploadWrap" style="display:none">
@@ -231,6 +310,29 @@
     <div class="pk-foot"><button class="btn-ghost" onclick="closePick()">取消</button></div>
   </div>
 
+  <div class="cf-mask" id="cfMask" onclick="closeConfirm()"></div>
+  <div class="cf-box" id="cfBox">
+    <div class="cf-title" id="cfTitle">确认操作</div>
+    <div class="cf-text" id="cfText"></div>
+    <div class="cf-foot">
+      <button class="btn-ghost" onclick="closeConfirm()">取消</button>
+      <button class="btn-primary" id="cfOk" onclick="runConfirm()">确认</button>
+    </div>
+  </div>
+
+  <div class="pv-mask" id="pvMask" onclick="closePreview()"></div>
+  <div class="pv-box" id="pvBox">
+    <div class="pv-head">
+      <span class="pv-name" id="pvName">附件预览</span>
+      <span class="pv-close" onclick="closePreview()">×</span>
+    </div>
+    <div class="pv-body" id="pvBody"></div>
+    <div class="pv-foot">
+      <button class="btn-ghost" onclick="closePreview()">关闭</button>
+      <button class="btn-primary" onclick="downloadCurrent()">下载附件</button>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script src="todo-data.js"></script>
@@ -249,9 +351,11 @@
     };
     var params = new URLSearchParams(location.search);
     var itemId = params.get('id');
-    var mode = params.get('mode') || 'view';
     var item = null;
     var pickKind = '';
+    var activePanel = 'flow';
+    var currentAttach = -1;
+    var confirmCb = null;
 
     function esc(s) {
       return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -284,6 +388,7 @@
       if (!item) {
         document.getElementById('apTitle').textContent = '单据不存在';
         document.getElementById('apForm').innerHTML = '<div class="ap-empty">未找到该单据，可能已被处理，请返回列表刷新。</div>';
+        document.getElementById('apFoot').style.display = 'none';
         return;
       }
       window.todoEnsureDetail(item);
@@ -294,34 +399,41 @@
       document.getElementById('apCrumb').textContent = item.title;
       document.getElementById('apTitle').textContent = item.title;
       document.getElementById('apMeta').innerHTML =
-        '<span>' + esc(item.docNo) + '</span>' +
-        '<span>·</span><span>' + esc(item.sys === '中台' ? '中台 BPM' : item.sys) + '</span>' +
-        '<span>·</span><span>发起人 ' + esc(item.initiator || '—') + '</span>' +
+        '<span>' + esc(item.docNo) + '</span><span class="dot">·</span>' +
+        '<span>' + esc(item.sys === '中台' ? '中台 BPM' : item.sys) + '</span><span class="dot">·</span>' +
+        '<span>' + esc(item.type) + '</span><span class="dot">·</span>' +
+        '<span>发起人 ' + esc(item.initiator || '—') + '</span>' +
         '<span class="pill ' + (ST_CLS[item.status] || '') + '">' + esc(item.status) + '</span>';
       renderForm();
       renderAttach();
       renderFlow();
       renderModify();
       renderFoot();
+      applyPanel();
     }
 
     function renderForm() {
       document.getElementById('apForm').innerHTML = (item.form || []).map(function (f) {
-        return '<div class="ap-field"><div class="ap-label">' + esc(f.label) + '</div><div class="ap-value">' + esc(f.value) + '</div></div>';
+        var full = /申请事由|备注|说明/.test(f.label) ? ' full' : '';
+        return '<div class="ap-field' + full + '"><div class="ap-label">' + esc(f.label) + '</div><div class="ap-value">' + esc(f.value) + '</div></div>';
       }).join('') || '<div class="ap-empty">暂无表单信息</div>';
     }
 
     function renderAttach() {
       var list = item.attachments || [];
       document.getElementById('apAttachCnt').textContent = '（' + list.length + '）';
-      document.getElementById('apAttachList').innerHTML = list.length ? list.map(function (a) {
+      document.getElementById('apAttachList').innerHTML = list.length ? list.map(function (a, i) {
         return '<div class="ap-attach-item">' +
           '<div class="ap-attach-ico">附</div>' +
           '<div class="ap-attach-name">' + esc(a.name) + '</div>' +
           '<div class="ap-attach-meta">' + esc(a.size || '') + ' · ' + esc(a.by || '') + ' · ' + esc(a.time || '') + '</div>' +
+          '<div class="ap-attach-ops">' +
+            '<span class="ap-link" onclick="viewAttach(' + i + ')">查看</span>' +
+            '<span class="ap-link" onclick="downloadAttach(' + i + ')">下载</span>' +
+          '</div>' +
         '</div>';
       }).join('') : '<div class="ap-empty">暂无附件</div>';
-      var canUpload = (item.tab === 'mine' && item.status === '已驳回');
+      var canUpload = (item.tab === 'mine' && item.sys === '中台' && item.status === '已驳回');
       document.getElementById('apUploadWrap').style.display = canUpload ? '' : 'none';
     }
 
@@ -347,11 +459,19 @@
       }).join('') : '<div class="ap-empty">暂无修改记录</div>';
     }
 
+    /* 底部操作：按来源、Tab 与状态决定，中台单据的操作全部收敛到详情页 */
     function renderFoot() {
       var foot = document.getElementById('apFoot');
-      var canApprove = (mode === 'approve' && item.tab === 'pending' && item.sys === '中台');
-      var canResubmit = (item.tab === 'mine' && item.status === '已驳回');
+      var isMid = item.sys === '中台';
+      var canApprove = isMid && item.tab === 'pending' && item.status === '待我审批';
+      var canRead = isMid && item.tab === 'pending' && item.status === '待阅';
+      var canResubmit = isMid && item.tab === 'mine' && item.status === '已驳回';
+      var canUrge = isMid && item.tab === 'mine' && item.status === '审批中';
+
       document.getElementById('apCommentCard').style.display = canApprove ? '' : 'none';
+      document.getElementById('attachCard').classList.toggle('grow', !canApprove);
+      document.getElementById('apCommentCard').classList.toggle('grow', canApprove);
+
       var html = '';
       if (canApprove) {
         html = '<button class="btn-ghost" onclick="doAct(\'暂存\')">暂存</button>' +
@@ -363,17 +483,40 @@
       } else if (canResubmit) {
         html = '<button class="btn-ghost" onclick="back()">返回列表</button>' +
           '<button class="btn-primary" onclick="resubmit()">重新提交</button>';
+      } else if (canUrge) {
+        html = '<button class="btn-ghost" onclick="urge()">催办</button>' +
+          '<button class="btn-ghost danger" onclick="askWithdraw()">撤回</button>';
+      } else if (canRead) {
+        html = '<button class="btn-ghost" onclick="back()">返回列表</button>' +
+          '<button class="btn-primary" onclick="markRead()">标记已阅</button>';
       }
-      foot.innerHTML = html;
-      foot.style.display = html ? 'flex' : 'none';
+      if (html) {
+        foot.innerHTML = '<div class="ap-foot-info">单号 ' + esc(item.docNo) +
+          (item.person ? ' · 当前处理人 ' + esc(item.person) : '') + '</div>' +
+          '<div class="ap-foot-btns">' + html + '</div>';
+        foot.style.display = 'flex';
+      } else {
+        foot.innerHTML = '';
+        foot.style.display = 'none';
+      }
     }
 
     function switchPanel(key, el) {
+      activePanel = key;
+      applyPanel();
+      if (el) {
+        var tabs = document.querySelectorAll('.ap-tab');
+        for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('active');
+        el.classList.add('active');
+      }
+    }
+
+    function applyPanel() {
       var tabs = document.querySelectorAll('.ap-tab');
-      for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('active');
-      if (el) el.classList.add('active');
-      document.getElementById('panelFlow').style.display = key === 'flow' ? '' : 'none';
-      document.getElementById('panelModify').style.display = key === 'modify' ? '' : 'none';
+      if (tabs[0]) tabs[0].classList.toggle('active', activePanel === 'flow');
+      if (tabs[1]) tabs[1].classList.toggle('active', activePanel === 'modify');
+      document.getElementById('panelFlow').style.display = activePanel === 'flow' ? '' : 'none';
+      document.getElementById('panelModify').style.display = activePanel === 'modify' ? '' : 'none';
     }
 
     function onUpload(input) {
@@ -394,8 +537,8 @@
       if ((kind === '退回' || kind === '驳回') && !c) { toast('请填写' + kind + '原因'); return; }
       item.tab = 'done';
       item.status = kind === '同意' ? '已同意' : kind === '驳回' ? '已驳回' : '已退回';
-      item.docStatus = kind === '同意' ? '已通过' : '已驳回';
-      item.srcStatus = '已' + kind;
+      item.docStatus = kind === '同意' ? '已通过' : kind === '驳回' ? '已驳回' : '审批中';
+      item.srcStatus = kind === '同意' ? '已结束' : kind === '驳回' ? '已驳回' : '已退回上一节点';
       item.handleTime = nowStr();
       item.unread = false;
       item.flow = null;
@@ -404,6 +547,7 @@
         var last = item.flow[item.flow.length - 1];
         if (last) last.comment = c;
       }
+      if (item.modify) item.modify.unshift({ by: '张建国', time: nowStr(), field: '处理结果', from: '待我审批', to: item.status });
       window.TODO_SAVE_ITEM(item);
       toast('已' + kind + '，可在「已办事项」查看');
       setTimeout(function () { location.href = 'todo-list.html?tab=done'; }, 500);
@@ -434,6 +578,7 @@
         item.handleTime = nowStr();
         item.flow = null;
         window.todoEnsureDetail(item);
+        if (item.modify) item.modify.unshift({ by: '张建国', time: nowStr(), field: '转办', from: item.person || '—', to: name });
         window.TODO_SAVE_ITEM(item);
         toast('已转办给 ' + name);
         setTimeout(function () { location.href = 'todo-list.html?tab=done'; }, 500);
@@ -443,6 +588,50 @@
       window.TODO_SAVE_ITEM(item);
       render();
       toast('已加签给 ' + name + '，处理完成后回到当前节点');
+    }
+
+    function urge() {
+      var who = item.person || '当前处理人';
+      item.modify.unshift({ by: '张建国', time: nowStr(), field: '催办', from: '—', to: '已提醒 ' + who });
+      window.TODO_SAVE_ITEM(item);
+      render();
+      toast('已催办，已提醒 ' + who);
+    }
+
+    function askWithdraw() {
+      askConfirm('撤回单据', '撤回后「' + item.title + '」将退回发起人，需重新提交；在途审批将全部终止。', doWithdraw);
+    }
+
+    function doWithdraw() {
+      item.status = '已撤销';
+      item.node = '已撤回';
+      item.docStatus = '已撤销';
+      item.srcStatus = '已撤回';
+      item.person = '';
+      item.lastUpdate = nowStr();
+      item.unread = false;
+      item.flow = null;
+      window.todoEnsureDetail(item);
+      item.modify.unshift({ by: '张建国', time: nowStr(), field: '实例状态', from: '审批中', to: '已撤销' });
+      window.TODO_SAVE_ITEM(item);
+      closeConfirm();
+      render();
+      toast('已撤回该单据');
+    }
+
+    function markRead() {
+      item.tab = 'done';
+      item.status = '已阅';
+      item.docStatus = '审批中';
+      item.srcStatus = '已传阅';
+      item.handleTime = nowStr();
+      item.unread = false;
+      item.flow = null;
+      window.todoEnsureDetail(item);
+      item.modify.unshift({ by: '张建国', time: nowStr(), field: '阅办', from: '待阅', to: '已阅' });
+      window.TODO_SAVE_ITEM(item);
+      toast('已阅，可在「已办事项」查看');
+      setTimeout(function () { location.href = 'todo-list.html?tab=done'; }, 500);
     }
 
     function resubmit() {
@@ -462,6 +651,76 @@
       window.TODO_SAVE_ITEM(item);
       toast('已重新提交，单据进入审批中');
       setTimeout(function () { location.href = 'todo-list.html?tab=mine'; }, 600);
+    }
+
+    /* ===== 附件查看 / 下载 ===== */
+    function viewAttach(i) {
+      var a = (item.attachments || [])[i];
+      if (!a) return;
+      currentAttach = i;
+      document.getElementById('pvName').textContent = a.name;
+      document.getElementById('pvBody').innerHTML =
+        '<div class="pv-doc">' +
+          '<div class="pv-doc-ico">' + (/\.[a-zA-Z]+$/.test(a.name) ? esc(a.name.split('.').pop().toUpperCase().slice(0, 4)) : 'FILE') + '</div>' +
+          '<div class="pv-doc-title">' + esc(a.name) + '</div>' +
+          '<div class="pv-doc-meta">' + esc(a.size || '—') + ' · 上传人 ' + esc(a.by || '—') + ' · ' + esc(a.time || '—') + '</div>' +
+          '<div class="pv-line w90"></div><div class="pv-line"></div><div class="pv-line w70"></div>' +
+          '<div class="pv-line w90"></div><div class="pv-line"></div><div class="pv-line w70"></div>' +
+          '<div class="pv-tip">原型演示：实际环境将在此直接预览附件内容</div>' +
+        '</div>';
+      document.getElementById('pvMask').classList.add('show');
+      document.getElementById('pvBox').classList.add('show');
+    }
+
+    function closePreview() {
+      document.getElementById('pvMask').classList.remove('show');
+      document.getElementById('pvBox').classList.remove('show');
+    }
+
+    function downloadFile(name, text) {
+      var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 200);
+    }
+
+    function downloadAttach(i) {
+      var a = (item.attachments || [])[i];
+      if (!a) return;
+      downloadFile(a.name,
+        '柏星龙业务数字化中台 - 附件\n\n单据：' + item.title + '\n单号：' + item.docNo +
+        '\n附件：' + a.name + '\n大小：' + (a.size || '—') +
+        '\n上传人：' + (a.by || '—') + '\n上传时间：' + (a.time || '—') +
+        '\n\n（原型演示文件，无实际内容）');
+      toast('已下载：' + a.name);
+    }
+
+    function downloadCurrent() {
+      if (currentAttach > -1) downloadAttach(currentAttach);
+    }
+
+    /* ===== 确认弹层 ===== */
+    function askConfirm(title, text, cb) {
+      confirmCb = cb || null;
+      document.getElementById('cfTitle').textContent = title;
+      document.getElementById('cfText').textContent = text;
+      document.getElementById('cfMask').classList.add('show');
+      document.getElementById('cfBox').classList.add('show');
+    }
+
+    function closeConfirm() {
+      confirmCb = null;
+      document.getElementById('cfMask').classList.remove('show');
+      document.getElementById('cfBox').classList.remove('show');
+    }
+
+    function runConfirm() {
+      var cb = confirmCb;
+      if (cb) cb();
+      else closeConfirm();
     }
 
     init();

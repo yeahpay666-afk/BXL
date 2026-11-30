@@ -379,23 +379,6 @@
 
     .op-link { color: #2f6fe4; cursor: pointer; font-size: 13px; }
     .op-link.danger { color: #b42318; }
-
-    /* 通用确认弹层 */
-    .cf-mask {
-      position: fixed; inset: 0; background: rgba(15,23,42,.35);
-      z-index: 2400; display: none;
-    }
-    .cf-mask.show { display: block; }
-    .cf-box {
-      position: fixed; left: 50%; top: 38%; transform: translate(-50%,-50%);
-      width: 400px; max-width: 92vw; background: #fff; border-radius: 6px;
-      box-shadow: 0 12px 40px rgba(15,23,42,.2); z-index: 2401;
-      display: none; padding: 20px 22px 16px;
-    }
-    .cf-box.show { display: block; }
-    .cf-title { font-size: 15px; font-weight: 600; color: #1f2329; }
-    .cf-text { font-size: 13px; color: #475569; line-height: 1.8; margin-top: 10px; }
-    .cf-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
     .op-link:hover { text-decoration: underline; }
 
     .btn-reset {
@@ -793,17 +776,6 @@
     </div>
   </main>
 
-  <!-- 通用确认弹层 -->
-  <div class="cf-mask" id="cfMask" onclick="closeConfirm()"></div>
-  <div class="cf-box" id="cfBox">
-    <div class="cf-title" id="cfTitle">确认操作</div>
-    <div class="cf-text" id="cfText"></div>
-    <div class="cf-foot">
-      <button class="btn-reset" onclick="closeConfirm()">取消</button>
-      <button class="btn-primary" id="cfOk" onclick="runConfirm()">确认</button>
-    </div>
-  </div>
-
   <div id="toast" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(30,41,59,0.92);color:#fff;font-size:13px;padding:12px 22px;border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,0.22);display:none;z-index:3000;max-width:80vw;text-align:center;line-height:1.6;"></div>
 
   <script src="todo-data.js"></script>
@@ -1169,69 +1141,18 @@
       openBiz(item, 'view');
     }
 
-    /* 操作列：按来源系统与状态决定可执行动作，中台单据统一跳详情页 */
-    function openDoc(id, mode) {
-      location.href = 'todo-approve.html?id=' + id + '&mode=' + mode;
+    /* 操作列：统一「查看详情」，具体动作全部在详情页完成 */
+    function openDoc(id) {
+      var it = findItem(id);
+      if (it && it.unread) { it.unread = false; render(); }
+      location.href = 'todo-approve.html?id=' + id;
     }
 
     function opCell(item) {
-      if (item.sys !== '中台') {
-        return '<span class="op-link" onclick="viewDetail(\'' + item.id + '\')">查看详情</span>';
+      if (item.sys === '中台') {
+        return '<span class="op-link" onclick="openDoc(\'' + item.id + '\')">查看详情</span>';
       }
-      if (item.tab === 'pending') {
-        if (item.status === '待阅') {
-          return '<span class="op-link" onclick="openDoc(\'' + item.id + '\',\'view\')">查看</span>';
-        }
-        return '<span class="op-link" onclick="openDoc(\'' + item.id + '\',\'approve\')">办理</span>';
-      }
-      if (item.tab === 'mine' && item.status === '审批中') {
-        return '<span class="op-link" onclick="openDoc(\'' + item.id + '\',\'view\')">查看进度</span>' +
-          '<span class="op-link" onclick="remindItem(\'' + item.id + '\')">催办</span>' +
-          '<span class="op-link danger" onclick="withdrawItem(\'' + item.id + '\')">撤回</span>';
-      }
-      return '<span class="op-link" onclick="openDoc(\'' + item.id + '\',\'view\')">查看记录</span>';
-    }
-
-    function remindItem(id) {
-      var it = findItem(id);
-      if (!it) return;
-      showToast('已催办：' + (it.person || '当前处理人') + '，将收到待办提醒');
-    }
-
-    var confirmCb = null;
-
-    function askConfirm(title, text, cb) {
-      confirmCb = cb || null;
-      document.getElementById('cfTitle').textContent = title;
-      document.getElementById('cfText').textContent = text;
-      document.getElementById('cfMask').classList.add('show');
-      document.getElementById('cfBox').classList.add('show');
-    }
-
-    function closeConfirm() {
-      confirmCb = null;
-      document.getElementById('cfMask').classList.remove('show');
-      document.getElementById('cfBox').classList.remove('show');
-    }
-
-    function runConfirm() {
-      var cb = confirmCb;
-      closeConfirm();
-      if (cb) cb();
-    }
-
-    function withdrawItem(id) {
-      var it = findItem(id);
-      if (!it) return;
-      askConfirm('撤回单据', '撤回后「' + it.title + '」将退回发起人，需重新提交；在途审批将全部终止。', function () {
-        it.status = '已撤销';
-        it.node = '已撤回';
-        it.srcStatus = '已撤回';
-        it.lastUpdate = '11-30 15:20';
-        it.person = '';
-        render();
-        showToast('已撤回该单据');
-      });
+      return '<span class="op-link" onclick="viewDetail(\'' + item.id + '\')">查看详情</span>';
     }
 
     var toastTimer = null;
@@ -1259,8 +1180,7 @@
     if (target) {
       setTimeout(function () {
         if (target.sys === '中台') {
-          var m = (target.tab === 'pending' && target.status === '待我审批') ? 'approve' : 'view';
-          location.href = 'todo-approve.html?id=' + target.id + '&mode=' + m;
+          location.href = 'todo-approve.html?id=' + target.id;
         } else {
           viewDetail(target.id);
         }

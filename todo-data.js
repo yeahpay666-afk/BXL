@@ -17,6 +17,7 @@ window.TODO_DATA = (function () {
     { id: 'p13', tab: 'pending', title: '年度框架协议评审', docNo: 'HT-2026-11-0891', type: '合同评审', sys: '中台', node: '法务会签', person: '王强', dept: '法务部', initiator: '李娜', amount: '', sub: '11-27 09:20', waitText: '4 小时', waitMin: 240, waitLevel: 'normal', status: '待我审批' },
     { id: 'p14', tab: 'pending', title: '客户拜访差旅预支', docNo: 'FY-2026-0451', type: '费用预支', sys: '中台', node: '财务审核', person: '赵磊', dept: '财务部', initiator: '赵磊', amount: '15,000.00', sub: '11-27 08:40', waitText: '5 小时', waitMin: 300, waitLevel: 'normal', status: '待我审批' },
     { id: 'p15', tab: 'pending', title: '合同用印申请', docNo: 'YY-2026-0233', type: '用印申请', sys: '中台', node: '部门审核', person: '刘洋', dept: '商务部', initiator: '刘洋', amount: '', sub: '11-26 17:30', waitText: '20 小时', waitMin: 1200, waitLevel: 'near', status: '待我审批' },
+    { id: 'p16', tab: 'pending', title: '年度框架协议评审（传阅）', docNo: 'HT-2026-11-0892', type: '合同评审', sys: '中台', node: '法务会签', person: '王强', dept: '法务部', initiator: '李娜', amount: '', sub: '11-27 10:10', waitText: '3 小时', waitMin: 180, waitLevel: 'normal', status: '待阅' },
   
     // ---- 我提交的 ----
     { id: 'm1', tab: 'mine', title: '差旅报销单', docNo: 'MX-20261125-0011', type: '费用报销', sys: '每刻', node: '部门负责人审批', person: '张磊', dept: '市场部', initiator: '张建国', amount: '3,200.00', sub: '11-25 09:12', waitText: '—', waitMin: 0, waitLevel: 'normal', lastUpdate: '11-25 10:05', status: '审批中' },
