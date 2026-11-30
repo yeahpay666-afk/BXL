@@ -1558,7 +1558,8 @@ tbody tr:hover td { background: #fafbfc; }
 </div>
 <script>
 var MODELS = [
-  { id: 1, name: '中台-合同评审', key: 'contract_review', cat: '法务类', ver: 'v3', nodes: 6, form: '合同评审申请表', scope: '全公司', state: '已发布', updated: '11-27 09:20', owner: '叶佩', desc: '合同金额分级审批，法务会签' },
+  { id: 1, name: '中台-合同评审', key: 'contract_review', cat: '法务类', ver: 'v3', nodes: 6, form: '合同评审申请表', scope: '全公司', state: '已发布', updated: '11-27 09:20', owner: '叶佩', desc: '合同金额分级审批，法务会签',
+    flowVars: [{ key: 'amount', label: '合同金额', type: 'number', def: '' }, { key: 'contractType', label: '合同类型', type: 'text', def: '' }] },
   { id: 2, name: '中台-费用预支', key: 'expense_advance', cat: '财务类', ver: 'v2', nodes: 5, form: '费用预支申请单', scope: '全公司', state: '已发布', updated: '11-26 16:40', owner: '叶佩', desc: '预支金额与天数双条件分支' },
   { id: 3, name: '中台-供应商引入', key: 'supplier_onboard', cat: '采购类', ver: 'v1', nodes: 7, form: '供应商准入表', scope: '采购部 / 质量部', state: '已发布', updated: '11-25 14:10', owner: '叶佩', desc: '资质审核 + 现场评审' },
   { id: 4, name: '中台-印章借用', key: 'seal_borrow', cat: '行政类', ver: 'v2', nodes: 4, form: '印章借用申请（URL）', scope: '全公司', state: '已发布', updated: '11-24 10:05', owner: '叶佩', desc: '借用登记 + 归还确认' },
@@ -2265,6 +2266,7 @@ function openStartFlow(id) {
     '</div>';
   body = actions + body;
   document.getElementById('ndForm').innerHTML = body;
+  applyFieldDefaults(_startFields);
   switchPage('newdoc', '新建单据');
   window.scrollTo(0, 0);
 }
@@ -4500,7 +4502,7 @@ var FIELDS = [
     ds: { id: 'DS-0001', display: '客户名称', value: '客户编号', search: '客户名称/客户编号/统一社会信用代码', showDetail: true, maps: [] } },
   { id: 4, label: '合同金额', type: 'amount', required: true, placeholder: '请输入合同金额', desc: '超过 50 万元将进入总裁审批', options: [] },
   { id: 5, label: '合同类型', type: 'select', required: true, placeholder: '请选择合同类型', desc: '', options: ['销售合同', '采购合同', '框架协议'] },
-  { id: 6, label: '签约日期', type: 'date', required: true, placeholder: '请选择签约日期', desc: '', options: [] },
+  { id: 6, label: '签约日期', type: 'date', required: true, placeholder: '请选择签约日期', desc: '', options: [], def: { type: 'date', value: '' } },
   { id: 7, label: '经办人', type: 'person', required: false, placeholder: '请选择经办人', desc: '', options: [] },
   { id: 8, label: '合同附件', type: 'attachment', required: false, placeholder: '', desc: '', options: [] }
 ];
@@ -4921,6 +4923,36 @@ function renderProps() {
         '<button class="fd-add-opt" onclick="addDsMap()">+ 添加回填</button></div>';
     }
   }
+  if (defEnabled(f)) {
+    var dv = f.def || { type: 'none', value: '' };
+    html += '<div class="fd-prop"><div class="fd-prop-label">默认值</div>' +
+      '<select class="fd-prop-select" onchange="setDefProp(\'type\',this.value)">' +
+      '<option value="none"' + (dv.type === 'none' || !dv.type ? ' selected' : '') + '>无</option>' +
+      '<option value="const"' + (dv.type === 'const' ? ' selected' : '') + '>固定值</option>' +
+      '<option value="user"' + (dv.type === 'user' ? ' selected' : '') + '>当前用户</option>' +
+      '<option value="dept"' + (dv.type === 'dept' ? ' selected' : '') + '>当前部门</option>' +
+      '<option value="date"' + (dv.type === 'date' ? ' selected' : '') + '>当前日期</option>' +
+      '<option value="var"' + (dv.type === 'var' ? ' selected' : '') + '>流程变量</option>' +
+      '</select></div>';
+    if (dv.type === 'const') {
+      if (f.type === 'select' || f.type === 'radio') {
+        html += '<div class="fd-prop"><div class="fd-prop-label">默认选项</div><select class="fd-prop-select" onchange="setDefProp(\'value\',this.value)">' +
+          '<option value="">请选择</option>' +
+          (f.options || []).map(function (o) { return '<option' + (dv.value === o ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select></div>';
+      } else {
+        var defInputType = (f.type === 'number' || f.type === 'amount') ? 'number' : (f.type === 'date' ? 'date' : 'text');
+        html += '<div class="fd-prop"><div class="fd-prop-label">固定值</div><input class="fd-prop-input" type="' + defInputType + '" value="' + esc(dv.value || '') + '" onchange="setDefProp(\'value\',this.value)"></div>';
+      }
+    }
+    if (dv.type === 'var') {
+      var vars = formFlowVars(FORM_META.name);
+      html += '<div class="fd-prop"><div class="fd-prop-label">引用变量</div>' +
+        (vars.length
+          ? '<select class="fd-prop-select" onchange="setDefProp(\'value\',this.value)">' +
+          vars.map(function (v) { return '<option value="' + esc(v.key) + '"' + (dv.value === v.key ? ' selected' : '') + '>' + esc(v.label) + ' · ' + esc(v.key) + '</option>'; }).join('') + '</select>'
+          : '<div class="fd-key">当前流程未定义变量</div>') + '</div>';
+    }
+  }
   html += '<div class="fd-prop"><div class="fd-prop-label">字段 Key</div><div class="fd-key">field_' + f.id + '</div></div>' +
     '<button class="fd-del-field" onclick="delField(' + fdSel + ')">删除字段</button>';
   box.innerHTML = html;
@@ -5009,6 +5041,69 @@ function delDsMap(i) {
   if (!f || !f.ds || !f.ds.maps) return;
   f.ds.maps.splice(i, 1);
   renderProps();
+}
+
+/* 字段默认值：固定值 / 系统变量 / 流程变量 */
+function defEnabled(f) {
+  if (f.ds && f.ds.id) return false;
+  return ['text', 'textarea', 'number', 'amount', 'date', 'select', 'radio'].indexOf(f.type) > -1;
+}
+function formFlowVars(formName) {
+  var out = [];
+  MODELS.forEach(function (m) {
+    if (formNameOf(m) !== formName) return;
+    (m.flowVars || []).forEach(function (v) {
+      if (!out.some(function (x) { return x.key === v.key; })) out.push(v);
+    });
+  });
+  return out;
+}
+function setDefProp(k, v) {
+  var f = FIELDS[fdSel];
+  if (!f) return;
+  if (!f.def) f.def = { type: 'none', value: '' };
+  f.def[k] = v;
+  if (k === 'type') {
+    f.def.value = '';
+    if (v === 'var') {
+      var vs = formFlowVars(FORM_META.name);
+      if (vs.length) f.def.value = vs[0].key;
+    }
+  }
+  renderProps();
+}
+function fieldDefaultValue(f) {
+  var d = f.def;
+  if (!d || d.type === 'none') return '';
+  if (d.type === 'const') return d.value;
+  if (d.type === 'user') return CURRENT_USER.name;
+  if (d.type === 'dept') return CURRENT_USER.dept;
+  if (d.type === 'date') {
+    var n = new Date();
+    var mm = String(n.getMonth() + 1);
+    var dd = String(n.getDate());
+    return n.getFullYear() + '-' + (mm.length < 2 ? '0' + mm : mm) + '-' + (dd.length < 2 ? '0' + dd : dd);
+  }
+  if (d.type === 'var') {
+    var v = formFlowVars(FORM_META.name).filter(function (x) { return x.key === d.value; })[0];
+    return v ? (v.def || '') : '';
+  }
+  return '';
+}
+function applyFieldDefaults(fs) {
+  if (!Array.isArray(fs)) return;
+  fs.forEach(function (f, i) {
+    if (f._readonly || !f.def || f.def.type === 'none') return;
+    var v = fieldDefaultValue(f);
+    if (v === '' || v == null) return;
+    if (f.type === 'radio') {
+      var opts = document.querySelectorAll('input[name="sf_' + i + '"]');
+      for (var k = 0; k < opts.length; k++) if (opts[k].value === v) opts[k].checked = true;
+      return;
+    }
+    var el = document.getElementById('sf_' + i);
+    if (el && 'value' in el) el.value = v;
+  });
 }
 
 function setFormMeta(k, v) {
