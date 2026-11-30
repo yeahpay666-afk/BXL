@@ -1772,6 +1772,7 @@ function publishModel(id) {
   renderModel();
   renderDefinition();
   toast('「' + m.name + '」已发布 ' + m.ver + '，生成定义 ' + m.key);
+  showPublishResult(m);
 }
 
 function suspendModel(id) {
@@ -2529,7 +2530,40 @@ function openDefDetail(key) {
     '<p class="hint" style="margin-top:12px">此页状态与流程建模共用同一状态：在任一侧挂起 / 恢复，另一侧同步变更，不会出现两套状态。</p>' +
     '<div style="margin-top:14px;display:flex;gap:8px">' +
     (m ? '<button class="btn btn-sm" onclick="openDrawer(' + m.id + ')">查看流程模型</button>' : '') +
+    '<button class="btn btn-sm" onclick="openDefDebug(\'' + d.key + '\')">发起调试</button>' +
     '<button class="btn btn-sm" onclick="openDefExport(\'' + d.key + '\')">导出流程包</button></div>');
+}
+
+/* 发布结果：直接在同一上下文里调试，不用另开调试页面 */
+function showPublishResult(m) {
+  simpleDrawer('发布成功 · ' + m.name, m.ver + ' 已部署并启用，可直接调试验证',
+    '<dl class="kv">' +
+      '<dt>定义 Key</dt><dd class="mono">' + esc(m.key) + '</dd>' +
+      '<dt>当前版本</dt><dd class="mono">' + m.ver + '</dd>' +
+      '<dt>状态</dt><dd><span class="pill on">启用</span></dd>' +
+      '<dt>节点 / 表单</dt><dd>' + m.nodes + ' 个节点 · ' + esc(m.form || '默认表单') + '</dd>' +
+    '</dl>' +
+    '<p class="hint" style="margin-top:10px">调试会用当前版本生成一条真实实例，可在运行监控中跟踪、挂起或终止，不写回业务系统。</p>' +
+    '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">关闭</button>' +
+    '<button class="btn" onclick="viewDefFromPublish(\'' + esc(m.key) + '\')">查看定义</button>' +
+    '<button class="btn btn-primary" onclick="openDefDebug(\'' + esc(m.key) + '\')">立即调试</button></div>');
+}
+
+function viewDefFromPublish(key) {
+  closeDrawer();
+  switchPage('definition', '流程定义与部署');
+  openDefDetail(key);
+}
+
+function jumpToInstance(id) {
+  var i = INSTANCES.filter(function (x) { return x.id === id; })[0];
+  if (!i) return;
+  closeDrawer();
+  switchPage('overview', '运行监控');
+  var sel = document.getElementById('insDef');
+  if (sel) sel.value = i.def;
+  renderInstance();
+  gotoPage('instance', 1);
 }
 
 function openDefDebug(key) {
@@ -2556,17 +2590,27 @@ function startDefDebug() {
   var biz = document.getElementById('dfBiz').value.trim();
   if (!biz) return toast('请填写业务单据号');
   var starter = (document.getElementById('dfStarter').value || '').split('-')[0] || '张建国';
-  closeDrawer();
   var seq = String(Date.now()).slice(-6);
-  INSTANCES.unshift({
+  var inst = {
     id: 'PI-20261130-' + seq, def: d.name, ver: d.ver, biz: biz,
     starter: starter, node: '部门审核', handler: '李娜', start: '11-30 15:20', state: '运行中'
-  });
+  };
+  INSTANCES.unshift(inst);
   syncDefCounts();
   renderDefinition();
-  switchPage('overview', '运行监控');
+  renderInstance();
   gotoPage('instance', 1);
-  toast('已发起调试实例 ' + biz + '（' + d.name + ' ' + d.ver + '），可在下方实例清单查看');
+  simpleDrawer('调试实例已生成', d.name + ' ' + d.ver + ' · ' + biz,
+    '<dl class="kv">' +
+      '<dt>实例编号</dt><dd class="mono">' + inst.id + '</dd>' +
+      '<dt>业务单据</dt><dd>' + esc(biz) + '</dd>' +
+      '<dt>发起人</dt><dd>' + esc(starter) + '</dd>' +
+      '<dt>当前节点</dt><dd>' + inst.node + '</dd>' +
+      '<dt>状态</dt><dd><span class="pill ' + pill(inst.state) + '">' + inst.state + '</span></dd>' +
+    '</dl>' +
+    '<p class="hint" style="margin-top:10px">已与定义联动：实例数、运行中计数已更新；可在运行监控按该流程筛选跟踪。</p>' +
+    '<div class="cat-actions"><button class="btn" onclick="openDefDebug(\'' + d.key + '\')">继续调试</button>' +
+    '<button class="btn btn-primary" onclick="jumpToInstance(\'' + inst.id + '\')">查看实例</button></div>');
 }
 
 function openDefExport(key) {
@@ -3948,6 +3992,7 @@ function saveDesign(kind) {
   var hasApproval = NODES.some(function (n) { return n.type === 'approval' || n.type === 'countersign'; });
   if (kind === '发布' && !hasApproval) { toast('请至少添加一个审批节点后再发布'); return; }
   if (kind === '发布') {
+    var publishedModel = null;
     if (editModelId) {
       var m = MODELS.find(function (x) { return x.id === editModelId; });
       var oldName = m.name;
@@ -4010,6 +4055,7 @@ function saveDesign(kind) {
       renderDefinition();
       renderStartPage();
       toast('已发布 ' + m.ver + '，在途实例继续按旧版本流转');
+      publishedModel = m;
     } else {
       var nm = {
         id: Date.now(), name: name, key: nf ? nf.key : 'new_process', cat: nf ? nf.cat : '业务类',
@@ -4040,9 +4086,11 @@ function saveDesign(kind) {
       renderDefinition();
       renderStartPage();
       toast('流程已发布 ' + name + ' · v1，可在「流程定义与部署」查看');
+      publishedModel = nm;
     }
     newFlowDraft = null;
     closeDesigner();
+    if (publishedModel) showPublishResult(publishedModel);
   } else {
     if (editModelId) {
       var d = MODELS.find(function (x) { return x.id === editModelId; });
