@@ -382,6 +382,7 @@ tbody tr:last-child td { border-bottom: none; }
 }
 .node:hover .node-del, .node.selected .node-del { opacity: 1; }
 .node-del:hover { color: #b42318; background: #fef2f2; }
+.node-key { margin-top: 3px; font-size: 11px; color: #b6c2d2; font-family: ui-monospace, Menlo, monospace; }
 @media (hover: none) { .node-del { opacity: 1; } }
 .prop-del { margin-top: 16px; padding-top: 14px; border-top: 1px dashed #eef0f3; }
 .prop-del .btn { color: #b42318; border-color: #f3c7c3; }
@@ -1333,6 +1334,7 @@ tbody tr:hover td { background: #fafbfc; }
     <div class="d-tab active" data-d="base" onclick="switchDTab(this,'base')">概览</div>
     <div class="d-tab" data-d="nodes" onclick="switchDTab(this,'nodes')">节点编排</div>
     <div class="d-tab" data-d="form" onclick="switchDTab(this,'form')">表单</div>
+    <div class="d-tab" data-d="biz" onclick="switchDTab(this,'biz')">业务关联</div>
     <div class="d-tab" data-d="version" onclick="switchDTab(this,'version')">版本</div>
     <div class="d-tab" data-d="inst" onclick="switchDTab(this,'inst')">运行实例</div>
     <div class="d-tab" data-d="event" onclick="switchDTab(this,'event')">事件</div>
@@ -1342,6 +1344,7 @@ tbody tr:hover td { background: #fafbfc; }
     <div class="d-panel active" id="dp-base"></div>
     <div class="d-panel" id="dp-nodes"></div>
     <div class="d-panel" id="dp-form"></div>
+    <div class="d-panel" id="dp-biz"></div>
     <div class="d-panel" id="dp-version"></div>
     <div class="d-panel" id="dp-inst"></div>
     <div class="d-panel" id="dp-event"></div>
@@ -1358,6 +1361,7 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="dz-meta" id="dzMeta">草稿 · 未发布 · 流程 Key：contract_review</div>
     </div>
     <div class="sp"></div>
+    <button class="btn" onclick="openFlowVars()">流程变量</button>
     <button class="btn" onclick="openFlowPreview()">预览</button>
     <button class="btn" onclick="saveDesign('草稿')">保存草稿</button>
     <button class="btn btn-primary" onclick="saveDesign('发布')">发布流程</button>
@@ -3291,6 +3295,86 @@ function nodesFor(m) {
   ]);
 }
 
+/* 业务关联配置：业务对象 / 主键 / 单据号规则 / 回写方式与状态映射 */
+function defaultBizLink(m) {
+  return m.bizLink || {
+    object: m.cat === '财务类' ? '费用预支' : '合同',
+    key: 'business_no',
+    rule: m.key.slice(0, 2).toUpperCase() + '-{yyyy}-{seq}',
+    mode: '同步回写',
+    map: '审批中 → 待审批\n已通过 → 已生效\n已驳回 → 已驳回'
+  };
+}
+
+function renderBizPanel(m) {
+  var b = defaultBizLink(m);
+  return '<div class="cat-grid">' +
+    '<div class="prop-row"><div class="prop-label">业务对象</div><select class="prop-select" id="blObj">' +
+      ['合同', '费用预支', '供应商', '印章借用', '自定义'].map(function (o) { return '<option' + (o === b.object ? ' selected' : '') + '>' + o + '</option>'; }).join('') +
+    '</select></div>' +
+    '<div class="prop-row"><div class="prop-label">业务主键字段</div><input class="prop-input" id="blKey" value="' + esc(b.key) + '"></div>' +
+    '<div class="prop-row"><div class="prop-label">业务单据号规则</div><input class="prop-input" id="blRule" value="' + esc(b.rule) + '" placeholder="如 HT-{yyyy}-{seq}"></div>' +
+    '<div class="prop-row"><div class="prop-label">回写方式</div><select class="prop-select" id="blMode">' +
+      ['同步回写', '事件异步回写', '人工确认'].map(function (o) { return '<option' + (o === b.mode ? ' selected' : '') + '>' + o + '</option>'; }).join('') +
+    '</select></div></div>' +
+    '<div class="prop-row"><div class="prop-label">状态映射</div><textarea class="prop-area" id="blMap" rows="4" placeholder="流程状态 → 业务状态">' + esc(b.map) + '</textarea></div>' +
+    '<p class="hint">业务关联用于发起时生成业务单据号、流程结束后按映射回写业务状态；「增加后台代码」可在事件脚本中调用。</p>' +
+    '<div class="cat-actions"><button class="btn btn-primary" onclick="saveBizLink(' + m.id + ')">保存业务关联</button></div>';
+}
+
+function saveBizLink(id) {
+  var m = MODELS.find(function (x) { return x.id === id; });
+  if (!m) return;
+  m.bizLink = {
+    object: document.getElementById('blObj').value,
+    key: document.getElementById('blKey').value.trim(),
+    rule: document.getElementById('blRule').value.trim(),
+    mode: document.getElementById('blMode').value,
+    map: document.getElementById('blMap').value
+  };
+  toast('业务关联已保存');
+}
+
+/* 流程事件：按流程绑定事件与动作 */
+function defaultEvents(m) {
+  if (m.events) return m.events;
+  return [
+    { type: 'PROCESS_STARTED', name: '流程发起', action: '回写业务状态', enabled: true },
+    { type: 'TASK_COMPLETED', name: '节点完成', action: '记录审批日志', enabled: true },
+    { type: 'PROCESS_COMPLETED', name: '流程结束', action: '回写业务状态', enabled: true },
+    { type: 'PROCESS_REJECTED', name: '流程驳回', action: '回写业务状态', enabled: true },
+    { type: 'TASK_TIMEOUT', name: '节点超时', action: '发送通知', enabled: false }
+  ];
+}
+
+function renderEventPanel(m) {
+  var evs = defaultEvents(m);
+  var acts = ['回写业务状态', '记录审批日志', '发送通知', '调用脚本', '不处理'];
+  return '<table class="mini-table"><thead><tr><th>事件</th><th>类型</th><th>动作</th><th style="width:70px">启用</th></tr></thead><tbody>' +
+    evs.map(function (e, i) {
+      return '<tr><td class="t-name">' + esc(e.name) + '</td><td class="mono">' + e.type + '</td>' +
+        '<td><select class="prop-select" id="evAct_' + i + '" style="height:26px">' +
+          acts.map(function (o) { return '<option' + (o === e.action ? ' selected' : '') + '>' + o + '</option>'; }).join('') +
+        '</select></td>' +
+        '<td><input type="checkbox" id="evOn_' + i + '"' + (e.enabled ? ' checked' : '') + '></td></tr>';
+    }).join('') +
+    '</tbody></table>' +
+    '<p class="hint" style="margin-top:10px">事件按当前流程绑定：启用后由引擎在对应时机触发；选择「调用脚本」时可配合事件脚本执行后台代码。</p>' +
+    '<div class="cat-actions"><button class="btn btn-primary" onclick="saveModelEvents(' + m.id + ')">保存事件配置</button></div>';
+}
+
+function saveModelEvents(id) {
+  var m = MODELS.find(function (x) { return x.id === id; });
+  if (!m) return;
+  var evs = defaultEvents(m);
+  m.events = evs.map(function (e, i) {
+    var on = document.getElementById('evOn_' + i);
+    var act = document.getElementById('evAct_' + i);
+    return { type: e.type, name: e.name, action: act ? act.value : e.action, enabled: !!(on && on.checked) };
+  });
+  toast('流程事件已保存');
+}
+
 function openDrawer(id) {
   var m = MODELS.find(function (x) { return x.id === id; });
   window._drawerModelId = id;
@@ -3335,6 +3419,8 @@ function openDrawer(id) {
     '<tr><td>附件</td><td>可编辑</td><td>可上传</td></tr>' +
     '</tbody></table>';
 
+  document.getElementById('dp-biz').innerHTML = renderBizPanel(m);
+
   renderVersionPanel(m);
 
   var insts = INSTANCES.filter(function (i) { return i.def === m.name; });
@@ -3346,12 +3432,7 @@ function openDrawer(id) {
       }).join('') + '</tbody></table>'
     : '<div class="empty">暂无运行实例</div>';
 
-  document.getElementById('dp-event').innerHTML =
-    '<table class="mini-table"><thead><tr><th>事件</th><th>类型</th><th>动作</th><th>状态</th></tr></thead><tbody>' +
-    '<tr><td>回写业务状态</td><td class="mono">PROCESS_COMPLETED</td><td>业务单据置为「已通过」</td><td><span class="pill on">启用</span></td></tr>' +
-    '<tr><td>退回标记</td><td class="mono">TASK_CREATED</td><td>业务单据置为「已退回」</td><td><span class="pill on">启用</span></td></tr>' +
-    '<tr><td>抄送通知</td><td class="mono">PROCESS_COMPLETED</td><td>发送待阅消息</td><td><span class="pill on">启用</span></td></tr>' +
-    '</tbody></table>';
+  document.getElementById('dp-event').innerHTML = renderEventPanel(m);
 
   document.getElementById('dp-log').innerHTML =
     '<div class="timeline">' +
@@ -3511,6 +3592,25 @@ var NODES = [
 var curNode = -1;
 var editModelId = null;
 var newFlowDraft = null;
+var FLOW_VARS = [];
+
+/* 环节主键：缺失时自动生成，保证节点可被事件 / 条件 / 业务回写稳定引用 */
+function ensureNodeKeys(nodes) {
+  var used = [];
+  nodes.forEach(function (n) {
+    if (n.key && used.indexOf(n.key) === -1) { used.push(n.key); return; }
+    var base = n.type === 'start' ? 'node_start' : n.type === 'end' ? 'node_end' : 'node';
+    var k = base, i = 1;
+    if (base === 'node') { do { k = 'node_' + i; i++; } while (used.indexOf(k) > -1); }
+    n.key = k;
+    used.push(k);
+  });
+  return nodes;
+}
+
+function cloneVars() {
+  return FLOW_VARS.map(function (v) { return { key: v.key, label: v.label, type: v.type, def: v.def || '' }; });
+}
 
 /* 新建流程第 1 步：基础信息（参考飞书审批的创建流程） */
 function openCreateFlow() {
@@ -3754,6 +3854,13 @@ function openDesigner(id) {
       { type: 'end', name: '结束', approver: '', rule: '', form: '', sla: '', back: false }
     ];
   }
+  ensureNodeKeys(NODES);
+  FLOW_VARS = (m && m.flowVars && m.flowVars.length)
+    ? m.flowVars.map(function (v) { return { key: v.key, label: v.label, type: v.type, def: v.def || '' }; })
+    : (m ? [
+      { key: 'amount', label: '合同金额', type: 'number', def: '' },
+      { key: 'contractType', label: '合同类型', type: 'text', def: '' }
+    ] : []);
   curNode = -1;
   renderCanvas();
   document.getElementById('dzProps').innerHTML = '<div class="dz-empty">选择左侧节点查看属性</div>';
@@ -3775,6 +3882,7 @@ function renderCanvas() {
       ' onclick="selectNode(' + i + ')">' +
       '<div class="node-top"><span class="node-type">' + TYPE_LABEL[n.type] + '</span><span class="node-name">' + n.name + '</span></div>' +
       '<div class="node-desc">' + nodeDesc(n) + '</div>' +
+      '<div class="node-key">' + esc(n.key || '') + '</div>' +
       (i > 0 && n.type !== 'end' ? '<div class="node-del" title="删除节点" onclick="delNode(event,' + i + ')">×</div>' : '') +
       '</div>';
     return wrap + (i < NODES.length - 1 ? '<div class="connector"></div>' : '');
@@ -3784,7 +3892,7 @@ function renderCanvas() {
 function nodeDesc(n) {
   if (n.type === 'start') return '发起人：全体员工 · 表单：' + n.form;
   if (n.type === 'end') return '流程完成，回写业务状态并归档';
-  if (n.type === 'condition') return '条件分支：按字段值分流（可在「条件规则」中维护）';
+  if (n.type === 'condition') return '条件：' + (n.cond || '未配置，可在右侧引用流程变量');
   if (n.type === 'cc') return '抄送：' + (n.approver || '发起人直属上级');
   var s = '审批人：' + (n.approver || '未配置') + ' · ' + (n.rule || '或签');
   if (n.sla) s += ' · 超时 ' + n.sla + ' 小时';
@@ -3876,6 +3984,7 @@ function flowTypeLabel(type) {
 function addNode(type) {
   var label = type === 'approval' ? '审批节点' : type === 'condition' ? '条件分支' : type === 'countersign' ? '会签节点' : type === 'cc' ? '抄送节点' : '结束';
   NODES.splice(NODES.length - 1, 0, { type: type, name: label, approver: '', rule: '', form: '继承全局表单', sla: '', back: true });
+  ensureNodeKeys(NODES);
   curNode = NODES.length - 2;
   renderCanvas();
   renderFlowProps();
@@ -3908,6 +4017,7 @@ function renderFlowProps() {
   var box = document.getElementById('dzProps');
   if (!n) { box.innerHTML = '<div class="dz-empty">选择左侧节点查看属性</div>'; return; }
   var html = '<div class="prop-title">节点属性 <span class="pill blue">' + TYPE_LABEL[n.type] + '</span></div>';
+  html += '<div class="prop-row"><div class="prop-label">环节 Key</div><input class="prop-input" value="' + esc(n.key || '') + '" onchange="setNodeKey(\'' + esc(n.key || '') + '\',this.value)"><div class="hint" style="margin-top:4px">环节主键用于条件、事件与业务回写引用，需唯一</div></div>';
   html += '<div class="prop-row"><div class="prop-label">节点名称</div><input class="prop-input" value="' + n.name + '" oninput="setProp(\'name\',this.value)"></div>';
   if (n.type !== 'end' && n.type !== 'condition') {
     html += '<div class="prop-row"><div class="prop-label">审批人类型</div>' +
@@ -3933,7 +4043,10 @@ function renderFlowProps() {
     html += '<div class="prop-check"><input type="checkbox" checked> 相同处理人自动跳过</div>';
   }
   if (n.type === 'condition') {
-    html += '<div class="prop-row"><div class="prop-label">分支条件</div><textarea class="prop-area">amount &gt; 500000 → 总裁审批\n默认 → 法务会签</textarea></div>';
+    html += '<div class="prop-row"><div class="prop-label">分支条件</div><textarea class="prop-area" id="condExpr" oninput="setProp(\'cond\',this.value)" placeholder="如：amount > 500000 → 总裁审批">' + esc(n.cond || '') + '</textarea>' +
+      '<div class="hint" style="margin-top:4px">可用变量：' +
+      (FLOW_VARS.length ? FLOW_VARS.map(function (v) { return v.key + '（' + v.label + '）'; }).join('、') : '暂无，请先在顶部「流程变量」中配置') +
+      '</div></div>';
   }
   html += '<div class="prop-tip">退回无需画线：选择退回目标后，引擎按命令回退并记录轮次；退回后业务状态置为「已退回」。</div>';
   if (curNode > 0 && n.type !== 'end') {
@@ -3946,6 +4059,66 @@ function setProp(k, v) {
   if (!NODES[curNode]) return;
   NODES[curNode][k] = v;
   renderCanvas();
+}
+
+function setNodeKey(oldKey, val) {
+  var k = String(val || '').trim().toLowerCase();
+  if (!/^[a-z][a-z0-9_]{1,31}$/.test(k)) {
+    toast('环节 Key 需小写字母开头，可含数字与下划线');
+    renderFlowProps();
+    return;
+  }
+  if (NODES.some(function (n, i) { return i !== curNode && n.key === k; })) {
+    toast('环节 Key「' + k + '」已被占用');
+    renderFlowProps();
+    return;
+  }
+  var n = NODES[curNode];
+  if (!n) return;
+  n.key = k;
+  renderCanvas();
+  toast('环节主键已更新为 ' + k);
+}
+
+/* 流程变量：供条件分支、办理人与业务回写引用 */
+function openFlowVars() {
+  var rows = FLOW_VARS.length ? FLOW_VARS.map(function (v, i) {
+    return '<tr><td class="t-name">' + esc(v.label) + '</td><td class="mono">' + esc(v.key) + '</td>' +
+      '<td>' + esc(v.type) + '</td><td class="muted">' + esc(v.def || '—') + '</td>' +
+      '<td><button class="btn-link danger" onclick="removeFlowVar(' + i + ')">删除</button></td></tr>';
+  }).join('') : '<tr><td colspan="5" class="empty">暂无变量</td></tr>';
+  simpleDrawer('流程变量 · ' + (document.getElementById('dzName').textContent || '').trim(),
+    '变量用于条件分支、审批人与业务回写，Key 建议与表单字段 Key 对应',
+    '<table class="mini-table"><thead><tr><th>变量名称</th><th>变量 Key</th><th>类型</th><th>默认值</th><th style="width:60px">操作</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+    '<div class="section-title">新增变量</div>' +
+    '<div class="cat-grid">' +
+      '<div class="prop-row"><div class="prop-label">变量名称 <i class="req">*</i></div><input class="prop-input" id="fvLabel" placeholder="如：合同金额"></div>' +
+      '<div class="prop-row"><div class="prop-label">变量 Key <i class="req">*</i></div><input class="prop-input" id="fvKey" placeholder="如：amount"></div>' +
+      '<div class="prop-row"><div class="prop-label">类型</div><select class="prop-select" id="fvType"><option value="text">文本</option><option value="number">数值</option><option value="date">日期</option><option value="bool">布尔</option></select></div>' +
+      '<div class="prop-row"><div class="prop-label">默认值</div><input class="prop-input" id="fvDef" placeholder="选填"></div>' +
+    '</div>' +
+    '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">关闭</button>' +
+    '<button class="btn btn-primary" onclick="addFlowVar()">添加变量</button></div>');
+}
+
+function addFlowVar() {
+  var label = document.getElementById('fvLabel').value.trim();
+  var key = document.getElementById('fvKey').value.trim();
+  var type = document.getElementById('fvType').value;
+  var def = document.getElementById('fvDef').value.trim();
+  if (!label) return toast('请填写变量名称');
+  if (!/^[a-zA-Z][a-zA-Z0-9_]{1,31}$/.test(key)) return toast('变量 Key 需字母开头，可含数字与下划线');
+  if (FLOW_VARS.some(function (v) { return v.key === key; })) return toast('变量 Key「' + key + '」已存在');
+  FLOW_VARS.push({ key: key, label: label, type: type, def: def });
+  openFlowVars();
+  toast('已添加变量 ' + key);
+}
+
+function removeFlowVar(i) {
+  var v = FLOW_VARS[i];
+  FLOW_VARS.splice(i, 1);
+  openFlowVars();
+  toast('已删除变量 ' + (v ? v.key : ''));
 }
 
 /* 设计器：发起人视角预览 */
@@ -3982,6 +4155,7 @@ function openFlowPreview() {
 }
 
 function cloneNodes() {
+  ensureNodeKeys(NODES);
   return NODES.map(function (n) { return JSON.parse(JSON.stringify(n)); });
 }
 
@@ -4000,6 +4174,7 @@ function saveDesign(kind) {
       m.state = '已发布';
       m.nodes = NODES.length;
       m.nodeList = cloneNodes();
+      m.flowVars = cloneVars();
       m.updated = '11-30 10:20';
       var vs = ensureVersions(m);
       var draft = draftVerOf(m);
@@ -4059,7 +4234,7 @@ function saveDesign(kind) {
     } else {
       var nm = {
         id: Date.now(), name: name, key: nf ? nf.key : 'new_process', cat: nf ? nf.cat : '业务类',
-        ver: 'v1', nodes: NODES.length, nodeList: cloneNodes(), form: (nf && nf.form) || '默认表单', scope: nf ? nf.scope : '全公司',
+        ver: 'v1', nodes: NODES.length, nodeList: cloneNodes(), flowVars: cloneVars(), form: (nf && nf.form) || '默认表单', scope: nf ? nf.scope : '全公司',
         state: '已发布', updated: '11-30 10:20', owner: nf ? nf.owner : '叶佩', desc: nf ? nf.desc : ''
       };
       MODELS.unshift(nm);
@@ -4094,12 +4269,12 @@ function saveDesign(kind) {
   } else {
     if (editModelId) {
       var d = MODELS.find(function (x) { return x.id === editModelId; });
-      if (d) { d.name = name; d.nodes = NODES.length; d.nodeList = cloneNodes(); d.updated = '11-30 10:20'; }
+      if (d) { d.name = name; d.nodes = NODES.length; d.nodeList = cloneNodes(); d.flowVars = cloneVars(); d.updated = '11-30 10:20'; }
       renderModel();
     } else {
       var draft = {
         id: Date.now(), name: name, key: nf ? nf.key : 'new_process', cat: nf ? nf.cat : '业务类',
-        ver: 'v0.1', nodes: NODES.length, nodeList: cloneNodes(), form: (nf && nf.form) || '默认表单', scope: nf ? nf.scope : '全公司',
+        ver: 'v0.1', nodes: NODES.length, nodeList: cloneNodes(), flowVars: cloneVars(), form: (nf && nf.form) || '默认表单', scope: nf ? nf.scope : '全公司',
         state: '草稿', updated: '11-30 10:20', owner: nf ? nf.owner : '叶佩', desc: nf ? nf.desc : ''
       };
       MODELS.unshift(draft);
