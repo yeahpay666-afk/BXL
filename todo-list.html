@@ -633,36 +633,6 @@
     .wait-text.near { color: #b45309; }
 
     /* ===== 中台单据办理抽屉 ===== */
-    .apv-mask {
-      position: fixed; inset: 0; background: rgba(15,23,42,.35); opacity: 0; pointer-events: none;
-      transition: opacity .2s; z-index: 2000;
-    }
-    .apv-mask.show { opacity: 1; pointer-events: auto; }
-    .apv {
-      position: fixed; top: 0; right: 0; bottom: 0; width: 480px; max-width: 96vw; background: #fff;
-      display: flex; flex-direction: column; transform: translateX(100%); transition: transform .22s ease;
-      box-shadow: -8px 0 24px rgba(15,23,42,.12); z-index: 2001;
-    }
-    .apv.show { transform: none; }
-    .apv-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid #e5e7eb; }
-    .apv-title { font-size: 15px; font-weight: 600; color: #1f2329; }
-    .apv-sub { font-size: 12px; color: #9aa1ab; margin-top: 4px; }
-    .apv-close { background: none; border: none; font-size: 20px; line-height: 1; color: #9aa1ab; cursor: pointer; }
-    .apv-close:hover { color: #1f2329; }
-    .apv-body { flex: 1; overflow-y: auto; padding: 16px 20px; }
-    .apv-sec { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #1f2329; margin: 16px 0 8px; }
-    .apv-sec:first-child { margin-top: 0; }
-    .apv-sec::before { content: ''; width: 3px; height: 13px; border-radius: 1px; background: #2f6fe4; }
-    .apv-kv { display: grid; grid-template-columns: 96px 1fr; gap: 9px 12px; font-size: 12.5px; }
-    .apv-kv span { color: #6b7280; }
-    .apv-kv b { font-weight: 500; color: #1f2329; }
-    .apv-opinion {
-      width: 100%; min-height: 96px; padding: 8px 10px; border: 1px solid #dcdfe5; border-radius: 3px;
-      font-size: 12.5px; line-height: 1.6; resize: vertical; box-sizing: border-box; font-family: inherit;
-    }
-    .apv-opinion:focus { border-color: #2f6fe4; outline: none; }
-    .apv-result { margin-top: 12px; padding: 10px 12px; background: #f7f8fa; border: 1px solid #e5e7eb; border-radius: 3px; font-size: 12.5px; color: #1f2329; }
-    .apv-foot { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid #e5e7eb; }
     .btn-primary {
       height: 30px; padding: 0 16px; border: 1px solid #2f6fe4; border-radius: 3px;
       background: #2f6fe4; color: #fff; font-size: 12.5px; cursor: pointer;
@@ -812,25 +782,6 @@
       <div class="pager" id="todoPager"></div>
     </div>
   </main>
-
-  <!-- 中台单据办理抽屉 -->
-  <div class="apv-mask" id="apvMask" onclick="closeApproveDrawer()"></div>
-  <div class="apv" id="apvBox">
-    <div class="apv-head">
-      <div>
-        <div class="apv-title" id="apvTitle"></div>
-        <div class="apv-sub" id="apvSub"></div>
-      </div>
-      <button class="apv-close" onclick="closeApproveDrawer()">×</button>
-    </div>
-    <div class="apv-body" id="apvBody"></div>
-    <div class="apv-foot" id="apvFoot">
-      <button class="btn-reset" onclick="apvAction('暂存')">暂存</button>
-      <button class="btn-reset" onclick="apvAction('退回')">退回</button>
-      <button class="btn-reset" onclick="apvAction('驳回')">驳回</button>
-      <button class="btn-primary" onclick="apvAction('同意')">同意</button>
-    </div>
-  </div>
 
   <!-- 通用确认弹层 -->
   <div class="cf-mask" id="cfMask" onclick="closeConfirm()"></div>
@@ -1208,23 +1159,27 @@
       openBiz(item, 'view');
     }
 
-    /* 操作列：按来源系统与状态决定可执行动作 */
+    /* 操作列：按来源系统与状态决定可执行动作，中台单据统一跳详情页 */
+    function openDoc(id, mode) {
+      location.href = 'todo-approve.html?id=' + id + '&mode=' + mode;
+    }
+
     function opCell(item) {
-      if (item.tab === 'pending' && item.sys === '中台') {
-        if (item.status === '待阅') {
-          return '<span class="op-link" onclick="openApproveDrawer(\'' + item.id + '\')">查看</span>';
-        }
-        return '<span class="op-btn" onclick="openApproveDrawer(\'' + item.id + '\')">办理</span>';
+      if (item.sys !== '中台') {
+        return '<span class="op-link" onclick="viewDetail(\'' + item.id + '\')">查看详情</span>';
       }
-      if (item.tab === 'mine' && item.sys === '中台' && item.status === '审批中') {
-        return '<span class="op-link" onclick="openApproveDrawer(\'' + item.id + '\')">查看进度</span>' +
+      if (item.tab === 'pending') {
+        if (item.status === '待阅') {
+          return '<span class="op-link" onclick="openDoc(\'' + item.id + '\',\'view\')">查看</span>';
+        }
+        return '<span class="op-btn" onclick="openDoc(\'' + item.id + '\',\'approve\')">办理</span>';
+      }
+      if (item.tab === 'mine' && item.status === '审批中') {
+        return '<span class="op-link" onclick="openDoc(\'' + item.id + '\',\'view\')">查看进度</span>' +
           '<span class="op-link" onclick="remindItem(\'' + item.id + '\')">催办</span>' +
           '<span class="op-link danger" onclick="withdrawItem(\'' + item.id + '\')">撤回</span>';
       }
-      if (item.sys === '中台') {
-        return '<span class="op-link" onclick="openApproveDrawer(\'' + item.id + '\')">查看记录</span>';
-      }
-      return '<span class="op-link" onclick="viewDetail(\'' + item.id + '\')">查看详情</span>';
+      return '<span class="op-link" onclick="openDoc(\'' + item.id + '\',\'view\')">查看记录</span>';
     }
 
     function remindItem(id) {
@@ -1279,60 +1234,6 @@
     }
 
     // ===== 中台单据：就地办理（不再跳转流程中心）=====
-    var apvId = null;
-
-    function openApproveDrawer(id) {
-      var it = findItem(id);
-      if (!it) return;
-      apvId = id;
-      var readOnly = it.tab !== 'pending';
-      document.getElementById('apvTitle').textContent = it.title;
-      document.getElementById('apvSub').textContent = it.docNo + ' · 中台 BPM · ' + it.node;
-      var rows = [
-        ['流程名称', it.type],
-        ['申请人 / 部门', (it.initiator || '—') + (it.dept ? ' / ' + it.dept : '')],
-        ['提交时间', it.sub],
-        ['当前处理人', it.person || '—'],
-        ['金额', it.amount || '—']
-      ].map(function (r) { return '<span>' + r[0] + '</span><b>' + r[1] + '</b>'; }).join('');
-      var html = '<div class="apv-sec">单据信息</div><div class="apv-kv">' + rows + '</div>';
-      if (readOnly) {
-        html += '<div class="apv-result">处理结果：' + it.status + (it.handleTime ? ' · ' + it.handleTime : '') + '</div>';
-      } else {
-        html += '<div class="apv-sec">审批意见</div><textarea class="apv-opinion" id="apvOpinion" placeholder="请输入审批意见，退回 / 驳回时必填"></textarea>';
-      }
-      document.getElementById('apvBody').innerHTML = html;
-      document.getElementById('apvFoot').style.display = readOnly ? 'none' : 'flex';
-      document.getElementById('apvMask').classList.add('show');
-      document.getElementById('apvBox').classList.add('show');
-    }
-
-    function closeApproveDrawer() {
-      document.getElementById('apvMask').classList.remove('show');
-      document.getElementById('apvBox').classList.remove('show');
-      apvId = null;
-    }
-
-    function apvAction(action) {
-      var it = findItem(apvId);
-      if (!it) return;
-      if (action === '暂存') { showToast('已暂存，稍后可继续办理'); return; }
-      var op = document.getElementById('apvOpinion');
-      if (action !== '同意' && !(op && op.value.trim())) {
-        showToast('退回 / 驳回需填写审批意见');
-        return;
-      }
-      it.tab = 'done';
-      it.status = { '同意': '已同意', '退回': '已退回', '驳回': '已驳回' }[action];
-      it.docStatus = action === '同意' ? '已通过' : '已驳回';
-      it.srcStatus = '已' + action;
-      it.handleTime = '11-27 10:20';
-      it.unread = false;
-      closeApproveDrawer();
-      render();
-      showToast('已' + action + '，单据已转入「已办事项」');
-    }
-
     var params = new URLSearchParams(location.search);
     var initTab = params.get('tab');
     var initId = params.get('id');
@@ -1344,11 +1245,12 @@
     } else {
       render();
     }
-    // 从首页概览带单据 ID 进入时，自动打开对应操作
+    // 从首页概览带单据 ID 进入时，直接打开对应单据
     if (target) {
       setTimeout(function () {
         if (target.sys === '中台') {
-          openApproveDrawer(target.id);
+          var m = (target.tab === 'pending' && target.status === '待我审批') ? 'approve' : 'view';
+          location.href = 'todo-approve.html?id=' + target.id + '&mode=' + m;
         } else {
           viewDetail(target.id);
         }

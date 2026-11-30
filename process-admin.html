@@ -286,6 +286,18 @@ tbody tr:last-child td { border-bottom: none; }
 .tl-title { font-size: 13px; color: #1e293b; font-weight: 500; }
 .tl-desc { font-size: 12px; color: #9aa1ab; margin-top: 2px; }
 
+/* 实例详情：审批流程 / 修改记录 */
+.trace-tabs { display: flex; gap: 4px; margin: 16px 0 12px; border-bottom: 1px solid #eef2f7; }
+.trace-tab { padding: 8px 12px; font-size: 13px; color: #64748b; cursor: pointer; border-bottom: 2px solid transparent; }
+.trace-tab.active { color: #2f6fe4; font-weight: 500; border-bottom-color: #2f6fe4; }
+.mod-item { padding: 9px 0; border-bottom: 1px dashed #eef2f7; font-size: 12.5px; }
+.mod-item:last-child { border-bottom: none; }
+.mod-top { color: #64748b; font-size: 12px; }
+.mod-change { margin-top: 3px; color: #1e293b; }
+.mod-field { color: #2f6fe4; margin-right: 6px; }
+.mod-old { color: #9aa1ab; text-decoration: line-through; margin-right: 6px; }
+.mod-new { color: #1f7a4d; }
+
 .mini-table th, .mini-table td { padding: 8px 10px; font-size: 12px; }
 .mini-table { border: 1px solid #eef2f7; border-radius: 6px; overflow: hidden; }
 
@@ -3153,6 +3165,14 @@ function exportTrace(id) {
   toast('已导出实例跟踪记录');
 }
 
+function switchTraceTab(key, el) {
+  var tabs = document.querySelectorAll('.trace-tab');
+  for (var t = 0; t < tabs.length; t++) tabs[t].classList.remove('active');
+  if (el) el.classList.add('active');
+  document.getElementById('traceFlow').style.display = key === 'flow' ? '' : 'none';
+  document.getElementById('traceModify').style.display = key === 'modify' ? '' : 'none';
+}
+
 function showTrace(id) {
   var i = INSTANCES.find(function (x) { return x.id === id; });
   document.querySelector('#drawer .drawer-tabs').style.display = 'flex';
@@ -3170,8 +3190,12 @@ function showTrace(id) {
     '<dt>当前节点</dt><dd>' + i.node + '</dd>' +
     '<dt>当前处理人</dt><dd>' + i.handler + '</dd>' +
     '<dt>状态</dt><dd><span class="pill ' + pill(i.state) + '">' + i.state + '</span></dd>' +
-    '</dl>';
-  document.getElementById('dp-nodes').innerHTML =
+    '</dl>' +
+    '<div class="trace-tabs">' +
+    '<div class="trace-tab active" onclick="switchTraceTab(\'flow\', this)">审批流程</div>' +
+    '<div class="trace-tab" onclick="switchTraceTab(\'modify\', this)">修改记录</div>' +
+    '</div>' +
+    '<div id="traceFlow">' +
     '<div class="trace-strip">' +
     '<span class="ts-node done">发起申请</span><span class="ts-arrow">→</span>' +
     '<span class="ts-node done">部门审核</span><span class="ts-arrow">→</span>' +
@@ -3187,7 +3211,18 @@ function showTrace(id) {
     (i.node === '—' ? '' : '<div class="tl-item"><div class="tl-title">抄送归档 <span class="pill gray">待到达</span></div><div class="tl-desc">—</div></div>') +
     '</div>' +
     '<div style="margin-top:14px;display:flex;gap:8px"><button class="btn btn-sm" onclick="openDrawer(1)">查看流程定义</button>' +
-    '<button class="btn btn-sm" onclick="exportTrace(\'' + i.id + '\')">导出跟踪记录</button></div>';
+    '<button class="btn btn-sm" onclick="exportTrace(\'' + i.id + '\')">导出跟踪记录</button></div>' +
+    '</div>' +
+    '<div id="traceModify" style="display:none">' +
+    '<div class="mod-item"><div class="mod-top">' + i.starter + ' · ' + i.start + '</div>' +
+    '<div class="mod-change"><span class="mod-field">发起</span><span class="mod-old">—</span>→ <span class="mod-new">提交单据</span></div></div>' +
+    '<div class="mod-item"><div class="mod-top">' + i.handler + ' · 11-27 08:20</div>' +
+    '<div class="mod-change"><span class="mod-field">当前节点</span><span class="mod-old">部门审核</span>→ <span class="mod-new">' + i.node + '</span></div></div>' +
+    '<div class="mod-item"><div class="mod-top">系统 · ' + i.start + '</div>' +
+    '<div class="mod-change"><span class="mod-field">实例状态</span><span class="mod-old">—</span>→ <span class="mod-new">' + i.state + '</span></div></div>' +
+    '</div>';
+  document.getElementById('dp-nodes').innerHTML =
+    '<div class="empty">实例按发起时的节点快照流转，节点定义可在「版本」中查看</div>';
   document.getElementById('dp-form').innerHTML = '<div class="empty">实例表单数据请在业务单据中查看</div>';
   document.getElementById('dp-version').innerHTML = '<div class="empty">实例固定使用发起时的 ' + i.ver + '</div>';
   document.getElementById('dp-inst').innerHTML = '<div class="empty">当前为实例视图，请返回列表查看全部实例</div>';
@@ -3196,7 +3231,7 @@ function showTrace(id) {
   document.getElementById('mask').classList.add('show');
   document.getElementById('drawer').classList.add('show');
   var tabs = document.querySelectorAll('#drawer .d-tab');
-  switchDTab(tabs[1], 'nodes');
+  switchDTab(tabs[0], 'base');
 }
 
 function closeDrawer() {

@@ -79,3 +79,111 @@ window.todoSorted = function (tab) {
   });
   return rows;
 };
+
+/* ===== 中台 BPM：我发起 / 已办补充各状态单据，保证流程闭环 ===== */
+(function () {
+  var extra = [
+    { id: 'm13', tab: 'mine', title: '客户拜访差旅预支', docNo: 'FY-2026-0462', type: '费用预支', sys: '中台', node: '财务审核', person: '张建国', dept: '财务部', initiator: '张建国', amount: '12,600.00', sub: '11-25 14:10', waitText: '—', waitMin: 0, waitLevel: 'normal', lastUpdate: '11-26 09:30', status: '已驳回', docStatus: '已驳回', srcStatus: '被驳回' },
+    { id: 'm14', tab: 'mine', title: '销售合同用印申请', docNo: 'YY-2026-0241', type: '用印申请', sys: '中台', node: '已完成', person: '', dept: '', initiator: '张建国', amount: '', sub: '11-24 09:20', waitText: '—', waitMin: 0, waitLevel: 'normal', lastUpdate: '11-25 16:40', status: '已通过', docStatus: '已通过', srcStatus: '已结束' },
+    { id: 'm15', tab: 'mine', title: '印章借用登记', docNo: 'JY-2026-0115', type: '印章借用', sys: '中台', node: '已撤回', person: '', dept: '', initiator: '张建国', amount: '', sub: '11-21 13:30', waitText: '—', waitMin: 0, waitLevel: 'normal', lastUpdate: '11-21 15:10', status: '已撤销', docStatus: '已撤销', srcStatus: '已撤回' },
+    { id: 'd10', tab: 'done', title: '年度框架协议评审', docNo: 'HT-2026-11-0880', type: '合同评审', sys: '中台', node: '法务会签', person: '', dept: '', initiator: '李娜', amount: '', sub: '11-20 10:00', handleTime: '11-21 11:20', status: '已驳回', docStatus: '已驳回', srcStatus: '已驳回' },
+    { id: 'd11', tab: 'done', title: '供应商准入资料补充', docNo: 'GY-2026-11-0081', type: '供应商准入', sys: '中台', node: '质量部审核', person: '', dept: '', initiator: '王强', amount: '', sub: '11-19 09:40', handleTime: '11-20 14:05', status: '已退回', docStatus: '审批中', srcStatus: '已退回上一节点' },
+    { id: 'd12', tab: 'done', title: '合同用印申请', docNo: 'YY-2026-0229', type: '用印申请', sys: '中台', node: '部门审核', person: '', dept: '', initiator: '刘洋', amount: '', sub: '11-18 15:10', handleTime: '11-18 17:30', status: '已转办', docStatus: '审批中', srcStatus: '已转办给陈曦' },
+    { id: 'd13', tab: 'done', title: '部门团建费用预支', docNo: 'FY-2026-0448', type: '费用预支', sys: '中台', node: '财务审核', person: '', dept: '', initiator: '孙悦', amount: '6,800.00', sub: '11-17 11:00', handleTime: '11-17 15:20', status: '已阅', docStatus: '审批中', srcStatus: '已传阅' }
+  ];
+  extra.forEach(function (it) {
+    it.bizNo = it.docNo;
+    window.TODO_DATA.push(it);
+  });
+})();
+
+/* ===== 中台 BPM：详情数据（表单字段 / 审批流程 / 修改记录 / 附件） ===== */
+function todoBuildFlow(it) {
+  var who = it.initiator || '发起人';
+  var nodes = [{ name: '发起审批', by: who, avatar: String(who).slice(0, 1), action: '提交单据', state: 'done', time: it.sub || '' }];
+  var st = it.status;
+  if (st === '已撤销') {
+    nodes.push({ name: '发起人撤销', by: who, avatar: String(who).slice(0, 1), action: '撤销单据', state: 'revoke', time: it.lastUpdate || '' });
+    return nodes;
+  }
+  var cur = it.node || '审批';
+  var running = (st === '审批中' || st === '待我审批' || st === '待阅');
+  if (running) {
+    nodes.push({ name: '部门负责人审批', by: '李娜', avatar: '李', action: '审批通过', state: 'done', time: '11-26 10:20' });
+    nodes.push({
+      name: cur,
+      by: it.person || '待处理',
+      avatar: String(it.person || '待').slice(0, 1),
+      action: st === '待我审批' ? '待我审批' : (st === '待阅' ? '待阅' : '审批中'),
+      state: 'current',
+      time: ''
+    });
+    nodes.push({ name: '抄送归档', by: '', avatar: '', action: '待到达', state: 'wait', time: '' });
+    return nodes;
+  }
+  var bad = (st === '已驳回' || st === '已退回');
+  nodes.push({ name: '部门负责人审批', by: '李娜', avatar: '李', action: '审批通过', state: 'done', time: '11-26 10:20' });
+  nodes.push({
+    name: cur === '已完成' ? '法务会签' : cur,
+    by: it.person || '陈曦',
+    avatar: String(it.person || '陈').slice(0, 1),
+    action: st,
+    state: bad ? 'back' : 'done',
+    time: it.handleTime || ''
+  });
+  if (st === '已通过' || st === '已同意' || st === '已阅') {
+    nodes.push({ name: '抄送归档', by: '', avatar: '', action: '已归档', state: 'done', time: it.handleTime || '' });
+  }
+  return nodes;
+}
+
+function todoBuildModify(it) {
+  var st = it.status;
+  if (st !== '已驳回' && st !== '已退回' && st !== '审批中') return [];
+  return [
+    { by: it.initiator || '发起人', time: it.sub || '', field: '申请金额', from: '10,000.00', to: it.amount || '12,600.00' },
+    { by: it.initiator || '发起人', time: it.sub || '', field: '附件', from: '—', to: '业务说明.pdf' }
+  ];
+}
+
+window.todoEnsureDetail = function (it) {
+  if (!it || it.sys !== '中台') return it;
+  if (!it.form) {
+    it.form = [
+      { label: '申请事由', value: it.title },
+      { label: '业务单号', value: it.docNo },
+      { label: '申请金额', value: it.amount ? '¥ ' + it.amount : '—' },
+      { label: '所属部门', value: it.dept || '—' },
+      { label: '期望完成时间', value: '2026-11-30' },
+      { label: '备注', value: '按业务需要提交，请审批。' }
+    ];
+  }
+  if (!it.flow) it.flow = todoBuildFlow(it);
+  if (!it.modify) it.modify = todoBuildModify(it);
+  if (!it.attachments) {
+    it.attachments = [{ name: '业务说明.pdf', size: '245 KB', by: it.initiator || '发起人', time: it.sub || '' }];
+  }
+  return it;
+};
+
+/* ===== 本地变更：办理 / 撤回 / 重新提交后跨页面同步 ===== */
+(function () {
+  var KEY = 'bxl_todo_changes_v2';
+  var map = {};
+  try { map = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { map = {}; }
+  window.TODO_DATA.forEach(function (it) {
+    if (!map[it.id]) return;
+    Object.keys(map[it.id]).forEach(function (k) { it[k] = map[it.id][k]; });
+  });
+  window.TODO_SAVE_ITEM = function (it) {
+    try {
+      var all = JSON.parse(localStorage.getItem(KEY) || '{}');
+      all[it.id] = it;
+      localStorage.setItem(KEY, JSON.stringify(all));
+    } catch (e) {}
+  };
+  window.TODO_RESET = function () {
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    location.reload();
+  };
+})();
