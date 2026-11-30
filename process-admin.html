@@ -168,7 +168,45 @@ tbody tr:last-child td { border-bottom: none; }
   color: #475569; font-size: 12px; background: #fff;
 }
 
-/* 流程发起 */
+/* 新建流程 */
+.nf-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.nf-tabs { display: flex; gap: 22px; }
+.nf-tab {
+  font-size: 13.5px; color: #64748b; cursor: pointer; padding: 6px 0 8px;
+  border-bottom: 2px solid transparent;
+}
+.nf-tab:hover { color: #2f6fe4; }
+.nf-tab.active { color: #2f6fe4; font-weight: 500; border-bottom-color: #2f6fe4; }
+.nf-right { display: flex; align-items: center; gap: 12px; }
+.nf-total { font-size: 12px; color: #9aa1ab; }
+.nf-total b { color: #475569; font-weight: 600; }
+.nf-wrap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; align-items: start; }
+.nf-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 3px; overflow: hidden; }
+.nf-card-head {
+  display: flex; align-items: center; gap: 8px; padding: 13px 14px 11px;
+  border-bottom: 1px solid #f1f5f9; position: relative;
+}
+.nf-card-head::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--nf-c, #2f6fe4);
+}
+.nf-ico {
+  width: 20px; height: 20px; border-radius: 4px; display: flex; align-items: center;
+  justify-content: center; font-size: 11px; font-weight: 600; flex-shrink: 0;
+}
+.nf-card-title { font-size: 13px; font-weight: 600; color: #1f2329; }
+.nf-count { color: #9aa1ab; font-weight: 400; margin-left: 2px; }
+.nf-list { padding: 4px 0 8px; }
+.nf-item {
+  display: flex; align-items: center; gap: 8px; padding: 7px 14px;
+  font-size: 12.5px; color: #475569; cursor: pointer;
+}
+.nf-item:hover { background: #f5f9ff; color: #2f6fe4; }
+.nf-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nf-fav { font-style: normal; color: #cbd5e1; font-size: 13px; opacity: 0; flex-shrink: 0; }
+.nf-item:hover .nf-fav { opacity: 1; }
+.nf-fav.on { opacity: 1; color: #f5a623; }
+.nf-empty { grid-column: 1 / -1; background: #fff; border: 1px solid #e5e7eb; border-radius: 3px; }
+
 .start-form-tip {
   font-size: 12px; color: #64748b; background: #f8fafc; border: 1px solid #eef0f3;
   border-radius: 3px; padding: 8px 10px; margin-bottom: 12px; line-height: 1.7;
@@ -814,7 +852,7 @@ tbody tr:hover td { background: #fafbfc; }
   <!-- 左侧二级菜单 -->
   <aside class="side">
     <div class="side-group" onclick="toggleSideGroup(this)">流程管理</div>
-    <div class="side-item active" data-page="start" onclick="switchPage('start','流程发起')">流程发起</div>
+    <div class="side-item active" data-page="start" onclick="switchPage('start','新建流程')">新建流程</div>
     <div class="side-item" data-page="overview" onclick="switchPage('overview','运行监控')">
       运行监控 <span class="side-badge">18</span>
     </div>
@@ -832,33 +870,27 @@ tbody tr:hover td { background: #fafbfc; }
   </aside>
 
   <main class="main">
-    <div class="crumb"><a href="index.html">首页</a> <b>›</b> 流程中心 <b>›</b> <span id="crumbPage">流程发起</span></div>
+    <div class="crumb"><a href="index.html">首页</a> <b>›</b> 流程中心 <b>›</b> <span id="crumbPage">新建流程</span></div>
 
-    <!-- 流程发起 -->
+    <!-- 新建流程 -->
     <section class="page active" id="page-start">
       <div class="page-head">
         <div>
-          <div class="page-title">流程发起</div>
-          <div class="page-desc">选择已发布的流程发起申请；草稿、已挂起、已停用的流程不在此展示，存量 OA / HR 流程仍在原业务系统发起</div>
+          <div class="page-title">新建流程</div>
+          <div class="page-desc">按分类选择已发布的流程，填写表单后新建一条流程单据；草稿、已挂起、已停用的流程不在此展示，存量 OA / HR 流程仍在原业务系统发起</div>
         </div>
       </div>
-      <div class="toolbar">
-        <div class="search-box"><span>⌕</span><input id="stKw" placeholder="搜索流程名称 / 分类" oninput="renderStartPage()"></div>
-        <select class="select" id="stCat" onchange="renderStartPage()"><option value="all">全部分类</option></select>
-        <div class="toolbar-right"><span class="hint">共 <b id="stCount">0</b> 个可发起流程</span></div>
+      <div class="nf-bar">
+        <div class="nf-tabs">
+          <span class="nf-tab active" data-nf-tab="all" onclick="switchNfTab('all')">全部流程</span>
+          <span class="nf-tab" data-nf-tab="fav" onclick="switchNfTab('fav')">我的收藏</span>
+        </div>
+        <div class="nf-right">
+          <span class="nf-total">共 <b id="stCount">0</b> 个流程</span>
+          <div class="search-box"><span>⌕</span><input id="stKw" placeholder="搜索流程名称 / 分类" oninput="renderStartPage()"></div>
+        </div>
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th style="width:34%">流程名称</th><th>分类</th><th>关联表单</th>
-              <th>当前版本</th><th>负责人</th><th style="width:90px">操作</th>
-            </tr>
-          </thead>
-          <tbody id="startBody"></tbody>
-        </table>
-        <div class="pager" id="startPager"></div>
-      </div>
+      <div class="nf-wrap" id="startGrid"></div>
     </section>
 
     <!-- 运行概览 -->
@@ -1704,42 +1736,68 @@ function startFieldsOf(m) {
   return arr;
 }
 
+var nfTab = 'all';
+var FAV_FLOWS = [1, 2];
+var NF_COLORS = ['#2f6fe4', '#7c3aed', '#0ea5e9', '#f59e0b', '#22c55e', '#ef4444', '#14b8a6'];
+
+function switchNfTab(t) {
+  nfTab = t;
+  document.querySelectorAll('.nf-tab').forEach(function (el) {
+    el.classList.toggle('active', el.getAttribute('data-nf-tab') === t);
+  });
+  renderStartPage();
+}
+
+function toggleFav(id) {
+  var i = FAV_FLOWS.indexOf(id);
+  if (i > -1) FAV_FLOWS.splice(i, 1); else FAV_FLOWS.push(id);
+  renderStartPage();
+}
+
 function renderStartPage() {
   var kw = (document.getElementById('stKw').value || '').trim().toLowerCase();
-  var sel = document.getElementById('stCat');
-  if (sel.options.length <= 1) {
-    var cats = [];
-    startableModels().forEach(function (m) { if (cats.indexOf(m.cat) === -1) cats.push(m.cat); });
-    cats.forEach(function (c) {
-      var o = document.createElement('option');
-      o.value = c; o.textContent = c;
-      sel.appendChild(o);
-    });
-  }
-  var cat = sel.value;
   var rows = startableModels().filter(function (m) {
-    if (kw && m.name.toLowerCase().indexOf(kw) === -1 && m.cat.toLowerCase().indexOf(kw) === -1 && m.desc.toLowerCase().indexOf(kw) === -1) return false;
-    if (cat !== 'all' && m.cat !== cat) return false;
+    if (nfTab === 'fav' && FAV_FLOWS.indexOf(m.id) === -1) return false;
+    if (kw && m.name.toLowerCase().indexOf(kw) === -1 && m.cat.toLowerCase().indexOf(kw) === -1 && String(m.desc || '').toLowerCase().indexOf(kw) === -1) return false;
     return true;
   });
   document.getElementById('stCount').textContent = rows.length;
-  if (PAGER.start) PAGER.start.page = 1;
-  var body = document.getElementById('startBody');
+
+  var groups = [];
+  rows.forEach(function (m) {
+    var g = groups.filter(function (x) { return x.cat === m.cat; })[0];
+    if (!g) { g = { cat: m.cat, items: [] }; groups.push(g); }
+    g.items.push(m);
+  });
+  var allCats = [];
+  MODELS.forEach(function (m) { if (allCats.indexOf(m.cat) === -1) allCats.push(m.cat); });
+
+  var wrap = document.getElementById('startGrid');
   if (!rows.length) {
-    body.innerHTML = '<tr><td colspan="6" class="empty">没有符合条件的可发起流程</td></tr>';
-    paginate('startBody', 'startPager', 'start', 10);
+    wrap.innerHTML = '<div class="nf-empty"><div class="empty">' +
+      (nfTab === 'fav'
+        ? '还没有收藏的流程，<span style="color:#2f6fe4;cursor:pointer" onclick="switchNfTab(\'all\')">去全部流程收藏</span>'
+        : '没有匹配的流程') +
+      '</div></div>';
     return;
   }
-  body.innerHTML = rows.map(function (m) {
-    return '<tr>' +
-      '<td><div class="t-name">' + esc(m.name) + '</div><div class="t-sub">' + esc(m.desc || '—') + '</div></td>' +
-      '<td>' + esc(m.cat) + '</td>' +
-      '<td class="muted">' + esc(m.form) + '</td>' +
-      '<td class="mono">' + esc(m.ver) + '</td>' +
-      '<td>' + esc(m.owner) + '</td>' +
-      '<td><button class="btn-link" onclick="openStartFlow(' + m.id + ')">发起</button></td></tr>';
+  wrap.innerHTML = groups.map(function (g) {
+    var idx = allCats.indexOf(g.cat);
+    var color = NF_COLORS[(idx > -1 ? idx : 0) % NF_COLORS.length];
+    return '<div class="nf-card">' +
+      '<div class="nf-card-head" style="--nf-c:' + color + '">' +
+        '<span class="nf-ico" style="background:' + color + '1f;color:' + color + '">' + esc(g.cat.slice(0, 1)) + '</span>' +
+        '<span class="nf-card-title">' + esc(g.cat) + '<span class="nf-count">(' + g.items.length + ')</span></span>' +
+      '</div>' +
+      '<div class="nf-list">' + g.items.map(function (m) {
+        var fav = FAV_FLOWS.indexOf(m.id) > -1;
+        return '<div class="nf-item" title="' + esc(m.desc || '') + '" onclick="openStartFlow(' + m.id + ')">' +
+          '<span class="nf-name">' + esc(m.name) + '</span>' +
+          '<i class="nf-fav' + (fav ? ' on' : '') + '" title="' + (fav ? '取消收藏' : '收藏') + '" onclick="event.stopPropagation();toggleFav(' + m.id + ')">' + (fav ? '★' : '☆') + '</i>' +
+        '</div>';
+      }).join('') + '</div>' +
+    '</div>';
   }).join('');
-  paginate('startBody', 'startPager', 'start', 10);
 }
 
 function startCtrl(f, i) {
@@ -1821,7 +1879,7 @@ function openStartFlow(id) {
     body = '<div class="start-form-tip">带 <span class="req">*</span> 为必填项；人员、部门、附件、签名等为原型占位控件，点击可模拟选择。</div>' +
       fs.map(function (f, i) { return startCtrl(f, i); }).join('');
   }
-  simpleDrawer('发起 · ' + m.name, m.cat + ' · ' + m.ver + ' · 表单：' + m.form,
+  simpleDrawer('新建 · ' + m.name, m.cat + ' · ' + m.ver + ' · 表单：' + m.form,
     body +
     '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">取消</button>' +
     '<button class="btn btn-primary" onclick="submitStartFlow()">提交</button></div>');
@@ -1857,7 +1915,7 @@ function submitStartFlow() {
   closeDrawer();
   renderInstance();
   gotoPage('instance', 1);
-  toast('已提交「' + m.name + '」，实例 SQ-' + seq + ' 已进入部门审核，可在运行监控查看');
+  toast('已新建「' + m.name + '」单据 SQ-' + seq + '，当前进入部门审核，可在运行监控查看');
 }
 
 function renderInstance() {
@@ -2374,7 +2432,7 @@ function openDrawer(id) {
     '<dt>业务分类</dt><dd>' + m.cat + '</dd>' +
     '<dt>当前版本</dt><dd class="mono">' + m.ver + '（当前发布）' + (draftVerOf(m) ? ' · 有草稿版本 ' + draftVerOf(m).ver : '') + '</dd>' +
     '<dt>节点数量</dt><dd>' + m.nodes + '</dd>' +
-    '<dt>关联表单</dt><dd>' + m.form + '</dd>' +
+    '<dt>关联表单</dt><dd>' + m.form + ' <button class="btn-link" onclick="openFormPicker(' + m.id + ')">更换</button></dd>' +
     '<dt>发起范围</dt><dd>' + m.scope + '</dd>' +
     '<dt>流程负责人</dt><dd>' + m.owner + '</dd>' +
     '<dt>状态</dt><dd><span class="pill ' + pill(m.state) + '">' + m.state + '</span></dd>' +
@@ -2391,7 +2449,8 @@ function openDrawer(id) {
     '<div style="margin-top:14px"><button class="btn btn-sm" onclick="openDesigner(' + m.id + ')">在设计器中打开</button></div>';
 
   document.getElementById('dp-form').innerHTML =
-    '<div class="section-title">关联表单</div>' +
+    '<div class="section-title">关联表单' +
+      '<button class="btn-link" style="float:right;font-weight:400" onclick="openFormPicker(' + m.id + ')">引用表单</button></div>' +
     '<div class="list-line"><span>' + m.form + '</span><span class="muted">' + (m.form.indexOf('URL') > -1 ? 'URL 表单' : '在线表单') + '</span></div>' +
     '<div class="section-title">字段权限</div>' +
     '<table class="mini-table"><thead><tr><th>字段</th><th>发起环节</th><th>审批环节</th></tr></thead><tbody>' +
@@ -2430,6 +2489,39 @@ function openDrawer(id) {
   document.getElementById('drawer').classList.add('show');
   var first = document.querySelector('#drawer .d-tab');
   switchDTab(first, 'base');
+}
+
+/* 流程建模：引用 / 更换关联表单 */
+function openFormPicker(modelId) {
+  var m = MODELS.find(function (x) { return x.id === modelId; });
+  if (!m) return;
+  window._pickFormModelId = modelId;
+  var list = FORMS.filter(function (f) { return f.state === '启用'; });
+  var rows = list.map(function (f) {
+    var cur = f.name === m.form || m.form.indexOf(f.name) > -1;
+    return '<tr><td class="t-name">' + esc(f.name) + (cur ? ' <span class="pill blue">当前</span>' : '') + '</td>' +
+      '<td class="mono">' + esc(f.key) + '</td>' +
+      '<td><span class="pill ' + (f.type === '在线设计' ? 'blue' : 'purple') + '">' + f.type + '</span></td>' +
+      '<td>' + (f.fields || '—') + '</td>' +
+      '<td class="mono">' + esc(f.ver) + '</td>' +
+      '<td><button class="btn-link" onclick="pickModelForm(\'' + esc(f.name) + '\')">引用</button></td></tr>';
+  }).join('');
+  simpleDrawer('引用表单 · ' + m.name, '仅展示启用状态的表单；引用后新建流程页按该表单渲染字段',
+    (list.length
+      ? '<table class="mini-table"><thead><tr><th>表单名称</th><th>表单 Key</th><th>类型</th><th>字段数</th><th>版本</th><th style="width:70px">操作</th></tr></thead><tbody>' + rows + '</tbody></table>'
+      : '<div class="empty">暂无启用状态的表单，请先到「表单管理」创建或启用</div>') +
+    '<p class="hint" style="margin-top:10px">一个表单可被多个流程引用；更换后需发布新版本才对新建单据生效，在途实例仍按原表单展示。</p>');
+}
+
+function pickModelForm(formName) {
+  var m = MODELS.find(function (x) { return x.id === window._pickFormModelId; });
+  if (!m) return;
+  m.form = formName;
+  m.updated = '11-30 15:20';
+  renderModel();
+  closeDrawer();
+  openDrawer(m.id);
+  toast('已引用表单「' + formName + '」，发布新版本后对新建单据生效');
 }
 
 function showTrace(id) {
@@ -2513,12 +2605,17 @@ function openCreateFlow() {
     return '<option value="' + c.code + '">' + c.name + '</option>';
   }).join('');
   var key = 'flow_' + String(Date.now()).slice(-6);
+  var formOptions = '<option value="">暂不关联（稍后在详情中绑定）</option>' +
+    FORMS.filter(function (f) { return f.state === '启用'; }).map(function (f) {
+      return '<option value="' + esc(f.name) + '">' + esc(f.name) + '（' + f.type + '）</option>';
+    }).join('');
   simpleDrawer('新建流程', '第 1 步 / 共 2 步 · 填写基础信息，下一步进入表单与流程设计',
     '<div class="cat-grid">' +
       '<div class="prop-row"><div class="prop-label">流程名称 <i class="req">*</i></div><input class="prop-input" id="nfName" maxlength="30" placeholder="如：合同评审流程"></div>' +
       '<div class="prop-row"><div class="prop-label">业务分类 <i class="req">*</i></div><select class="prop-select" id="nfCat">' + options + '</select></div>' +
       '<div class="prop-row"><div class="prop-label">流程 Key</div><input class="prop-input" id="nfKey" value="' + key + '" readonly></div>' +
       '<div class="prop-row"><div class="prop-label">流程管理员 <i class="req">*</i></div><input class="prop-input" id="nfOwner" maxlength="20" placeholder="如：张建国"></div>' +
+      '<div class="prop-row"><div class="prop-label">关联表单</div><select class="prop-select" id="nfForm">' + formOptions + '</select></div>' +
       '<div class="prop-row"><div class="prop-label">谁可以发起 <i class="req">*</i></div><select class="prop-select" id="nfScope" onchange="toggleScopeInput()"><option>全公司</option><option>指定部门</option><option>指定人员</option></select></div>' +
       '<div class="prop-row" id="nfScopeRow" style="display:none"><div class="prop-label">适用范围</div><div class="pick-field"><div class="pick-chips" id="nfScopeChips"><span class="pick-empty">未选择部门</span></div><button type="button" class="pick-add" id="nfScopeBtn" onclick="openScopePicker()">+ 选择部门</button></div></div>' +
     '</div>' +
@@ -2693,6 +2790,7 @@ function createFlowNext() {
     cat: catName,
     key: document.getElementById('nfKey').value,
     owner: owner,
+    form: document.getElementById('nfForm').value,
     scope: scopeText,
     desc: document.getElementById('nfDesc').value.trim()
   };
@@ -2945,7 +3043,7 @@ function saveDesign(kind) {
     } else {
       MODELS.unshift({
         id: Date.now(), name: name, key: nf ? nf.key : 'new_process', cat: nf ? nf.cat : '业务类',
-        ver: 'v1', nodes: NODES.length, form: '默认表单', scope: nf ? nf.scope : '全公司',
+        ver: 'v1', nodes: NODES.length, form: (nf && nf.form) || '默认表单', scope: nf ? nf.scope : '全公司',
         state: '已发布', updated: '11-30 10:20', owner: nf ? nf.owner : '张建国', desc: nf ? nf.desc : ''
       });
       renderModel();
@@ -2961,7 +3059,7 @@ function saveDesign(kind) {
     } else {
       var draft = {
         id: Date.now(), name: name, key: nf ? nf.key : 'new_process', cat: nf ? nf.cat : '业务类',
-        ver: 'v0.1', nodes: NODES.length, form: '默认表单', scope: nf ? nf.scope : '全公司',
+        ver: 'v0.1', nodes: NODES.length, form: (nf && nf.form) || '默认表单', scope: nf ? nf.scope : '全公司',
         state: '草稿', updated: '11-30 10:20', owner: nf ? nf.owner : '张建国', desc: nf ? nf.desc : ''
       };
       MODELS.unshift(draft);
