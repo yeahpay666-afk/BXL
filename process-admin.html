@@ -665,6 +665,52 @@ tbody tr:hover td { background: #fafbfc; }
 .cat-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; padding-top: 14px; border-top: 1px solid #eef2f7; }
 .dz-name[contenteditable="true"] { cursor: text; }
 .dz-name[contenteditable="true"]:focus { outline: none; border-bottom: 1px dashed #c9dbfa; }
+
+/* ===== 组织架构 / 人员选择器 ===== */
+.pick-field {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 32px;
+  padding: 4px 6px; border: 1px solid #dcdfe5; border-radius: 3px; background: #fff;
+}
+.pick-chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; }
+.pick-chip {
+  display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 6px;
+  background: #eef4ff; color: #2f6fe4; border-radius: 2px; font-size: 12px; white-space: nowrap;
+}
+.pick-chip i { font-style: normal; cursor: pointer; color: #7c9bd8; }
+.pick-chip i:hover { color: #b42318; }
+.pick-empty { font-size: 12px; color: #9aa1ab; }
+.pick-add {
+  height: 24px; padding: 0 8px; border: 1px dashed #c9dbfa; border-radius: 2px;
+  background: #fff; color: #2f6fe4; font-size: 12px; cursor: pointer; flex-shrink: 0;
+}
+.pick-add:hover { background: #f7faff; border-color: #2f6fe4; }
+.pick-mask { position: fixed; inset: 0; background: rgba(15,23,42,.35); z-index: 300; display: none; }
+.pick-mask.show { display: block; }
+.pick {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%);
+  width: 520px; max-width: 92vw; max-height: 76vh; background: #fff; border-radius: 4px;
+  box-shadow: 0 12px 40px rgba(15,23,42,.18); z-index: 301; display: none; flex-direction: column;
+}
+.pick.show { display: flex; }
+.pick-head { display: flex; align-items: flex-start; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid #e5e7eb; }
+.pick-title { font-size: 14px; font-weight: 600; color: #1f2329; }
+.pick-sub { font-size: 12px; color: #9aa1ab; margin-top: 3px; }
+.pick-search { padding: 10px 18px; border-bottom: 1px solid #f0f1f3; }
+.pick-search input {
+  width: 100%; height: 30px; padding: 0 10px; border: 1px solid #dcdfe5; border-radius: 3px;
+  font-size: 12.5px; box-sizing: border-box; font-family: inherit;
+}
+.pick-search input:focus { border-color: #2f6fe4; outline: none; }
+.pick-body { flex: 1; overflow-y: auto; padding: 8px 10px 12px; }
+.pick-group { font-size: 12px; color: #6b7280; padding: 8px 10px 4px; }
+.pick-row {
+  display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 3px;
+  cursor: pointer; font-size: 12.5px; color: #1f2329;
+}
+.pick-row:hover { background: #f7f8fa; }
+.pick-row input { accent-color: #2f6fe4; margin: 0; }
+.pick-foot { display: flex; align-items: center; gap: 8px; padding: 12px 18px; border-top: 1px solid #e5e7eb; }
+.pick-count { margin-right: auto; font-size: 12px; color: #6b7280; }
 </style>
 </head>
 <body>
@@ -1286,6 +1332,25 @@ tbody tr:hover td { background: #fafbfc; }
 </div>
 
 <div class="toast" id="toast"></div>
+
+<!-- 组织架构 / 人员选择器 -->
+<div class="pick-mask" id="pickMask" onclick="closePicker()"></div>
+<div class="pick" id="pickBox" onclick="event.stopPropagation()">
+  <div class="pick-head">
+    <div>
+      <div class="pick-title" id="pickTitle">选择部门</div>
+      <div class="pick-sub" id="pickSub"></div>
+    </div>
+    <button class="drawer-close" onclick="closePicker()">×</button>
+  </div>
+  <div class="pick-search"><input id="pickKw" placeholder="搜索部门 / 人员姓名" oninput="renderPickerList()"></div>
+  <div class="pick-body" id="pickList"></div>
+  <div class="pick-foot">
+    <span class="pick-count" id="pickCount">已选 0 项</span>
+    <button class="btn" onclick="closePicker()">取消</button>
+    <button class="btn btn-primary" onclick="confirmPicker()">确定</button>
+  </div>
+</div>
 <script>
 var MODELS = [
   { id: 1, name: '中台-合同评审', key: 'contract_review', cat: '法务类', ver: 'v3', nodes: 6, form: '合同评审申请表', scope: '全公司', state: '已发布', updated: '11-27 09:20', owner: '陈曦', desc: '合同金额分级审批，法务会签' },
@@ -1990,6 +2055,7 @@ var newFlowDraft = null;
 /* 新建流程第 1 步：基础信息（参考飞书审批的创建流程） */
 function openCreateFlow() {
   newFlowDraft = null;
+  _nfDepts = []; _nfPeople = []; pickSel = [];
   var options = CATS.filter(function (c) { return c.state === '启用'; }).map(function (c) {
     return '<option value="' + c.code + '">' + c.name + '</option>';
   }).join('');
@@ -2001,7 +2067,7 @@ function openCreateFlow() {
       '<div class="prop-row"><div class="prop-label">流程 Key</div><input class="prop-input" id="nfKey" value="' + key + '" readonly></div>' +
       '<div class="prop-row"><div class="prop-label">流程管理员 <i class="req">*</i></div><input class="prop-input" id="nfOwner" maxlength="20" placeholder="如：张建国"></div>' +
       '<div class="prop-row"><div class="prop-label">谁可以发起 <i class="req">*</i></div><select class="prop-select" id="nfScope" onchange="toggleScopeInput()"><option>全公司</option><option>指定部门</option><option>指定人员</option></select></div>' +
-      '<div class="prop-row" id="nfScopeRow" style="display:none"><div class="prop-label">适用范围</div><input class="prop-input" id="nfScopeVal" placeholder="如：财务部、法务部"></div>' +
+      '<div class="prop-row" id="nfScopeRow" style="display:none"><div class="prop-label">适用范围</div><div class="pick-field"><div class="pick-chips" id="nfScopeChips"><span class="pick-empty">未选择部门</span></div><button type="button" class="pick-add" id="nfScopeBtn" onclick="openScopePicker()">+ 选择部门</button></div></div>' +
     '</div>' +
     '<div class="prop-row"><div class="prop-label">流程说明</div><textarea class="prop-area" id="nfDesc" maxlength="100" placeholder="选填，说明该流程的适用场景"></textarea></div>' +
     '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">取消</button><button class="btn btn-primary" onclick="createFlowNext()">下一步：设计流程</button></div>');
@@ -2010,6 +2076,123 @@ function openCreateFlow() {
 function toggleScopeInput() {
   var scope = document.getElementById('nfScope').value;
   document.getElementById('nfScopeRow').style.display = scope === '全公司' ? 'none' : '';
+  renderScopeChips();
+}
+
+/* ===== 组织架构 / 人员选择 ===== */
+var ORG_TREE = [
+  { name: '总裁办', children: [{ name: '战略投资部' }, { name: '流程与IT部' }] },
+  { name: '财务中心', children: [{ name: '财务部' }, { name: '资金部' }, { name: '成本管理部' }] },
+  { name: '法务中心', children: [{ name: '法务部' }, { name: '合规部' }] },
+  { name: '人力行政中心', children: [{ name: '人力资源部' }, { name: '行政部' }, { name: '信息部' }] },
+  { name: '供应链中心', children: [{ name: '采购部' }, { name: '供应商管理部' }, { name: '仓储物流部' }] },
+  { name: '营销中心', children: [{ name: '商务部' }, { name: '市场部' }, { name: '客户服务部' }] },
+  { name: '制造中心', children: [{ name: '生产部' }, { name: '质量部' }, { name: '工艺部' }] }
+];
+
+var ORG_PEOPLE = [
+  { name: '叶佩', dept: '总裁办', title: '流程管理员' },
+  { name: '张建国', dept: '财务部', title: '财务经理' },
+  { name: '赵磊', dept: '财务部', title: '财务专员' },
+  { name: '陈曦', dept: '法务部', title: '法务经理' },
+  { name: '王强', dept: '法务部', title: '法务专员' },
+  { name: '刘洋', dept: '行政部', title: '行政主管' },
+  { name: '李娜', dept: '商务部', title: '商务经理' },
+  { name: '周敏', dept: '质量部', title: '质量经理' },
+  { name: '孙悦', dept: '人力资源部', title: 'HRBP' },
+  { name: '周航', dept: '采购部', title: '采购主管' }
+];
+
+var pickMode = null;
+var pickSel = [];
+var _nfDepts = [];
+var _nfPeople = [];
+
+function openScopePicker() {
+  var scope = document.getElementById('nfScope').value;
+  if (scope === '全公司') return;
+  pickMode = scope === '指定部门' ? 'dept' : 'person';
+  pickSel = (pickMode === 'dept' ? _nfDepts : _nfPeople).slice();
+  document.getElementById('pickTitle').textContent = pickMode === 'dept' ? '选择部门' : '选择人员';
+  document.getElementById('pickSub').textContent = pickMode === 'dept'
+    ? '按组织架构勾选，可多选；用于限定哪些部门可以发起该流程'
+    : '支持按姓名 / 部门 / 职位搜索，展示格式：姓名-部门-职位';
+  document.getElementById('pickKw').value = '';
+  renderPickerList();
+  document.getElementById('pickMask').classList.add('show');
+  document.getElementById('pickBox').classList.add('show');
+}
+
+function closePicker() {
+  document.getElementById('pickMask').classList.remove('show');
+  document.getElementById('pickBox').classList.remove('show');
+}
+
+function pickRow(val, label, checked) {
+  return '<label class="pick-row"><input type="checkbox" ' + (checked ? 'checked' : '') +
+    ' onchange="togglePick(this.checked,\'' + val + '\')"><span>' + label + '</span></label>';
+}
+
+function renderPickerList() {
+  var kw = document.getElementById('pickKw').value.trim().toLowerCase();
+  var html = '';
+  if (pickMode === 'dept') {
+    ORG_TREE.forEach(function (g) {
+      var kids = g.children.filter(function (c) { return !kw || c.name.toLowerCase().indexOf(kw) > -1; });
+      if (!kids.length) return;
+      html += '<div class="pick-group">' + g.name + '</div>';
+      kids.forEach(function (c) { html += pickRow(c.name, c.name, pickSel.indexOf(c.name) > -1); });
+    });
+    if (!html) html = '<div class="pick-empty" style="padding:28px;text-align:center">未找到匹配的部门</div>';
+  } else {
+    ORG_PEOPLE.filter(function (p) {
+      return !kw || (p.name + p.dept + p.title).toLowerCase().indexOf(kw) > -1;
+    }).forEach(function (p) {
+      var key = p.name + '-' + p.dept + '-' + p.title;
+      html += pickRow(key, key, pickSel.indexOf(key) > -1);
+    });
+    if (!html) html = '<div class="pick-empty" style="padding:28px;text-align:center">未找到匹配的人员</div>';
+  }
+  document.getElementById('pickList').innerHTML = html;
+  updatePickCount();
+}
+
+function togglePick(checked, val) {
+  var i = pickSel.indexOf(val);
+  if (checked && i === -1) pickSel.push(val);
+  if (!checked && i > -1) pickSel.splice(i, 1);
+  updatePickCount();
+}
+
+function updatePickCount() {
+  document.getElementById('pickCount').textContent = '已选 ' + pickSel.length + ' 项';
+}
+
+function confirmPicker() {
+  if (pickMode === 'dept') _nfDepts = pickSel.slice(); else _nfPeople = pickSel.slice();
+  renderScopeChips();
+  closePicker();
+}
+
+function renderScopeChips() {
+  var scope = document.getElementById('nfScope').value;
+  var box = document.getElementById('nfScopeChips');
+  var btn = document.getElementById('nfScopeBtn');
+  if (!box || !btn) return;
+  var arr = scope === '指定部门' ? _nfDepts : _nfPeople;
+  btn.textContent = scope === '指定部门' ? '+ 选择部门' : '+ 选择人员';
+  box.innerHTML = arr.length
+    ? arr.map(function (v) {
+        return '<span class="pick-chip">' + v + '<i onclick="removeScopeSel(\'' + v + '\')">×</i></span>';
+      }).join('')
+    : '<span class="pick-empty">' + (scope === '指定部门' ? '未选择部门' : '未选择人员') + '</span>';
+}
+
+function removeScopeSel(v) {
+  var scope = document.getElementById('nfScope').value;
+  if (scope === '指定部门') _nfDepts = _nfDepts.filter(function (x) { return x !== v; });
+  else _nfPeople = _nfPeople.filter(function (x) { return x !== v; });
+  renderScopeChips();
 }
 
 function createFlowNext() {
@@ -2018,17 +2201,23 @@ function createFlowNext() {
   var catName = catSel.options[catSel.selectedIndex] ? catSel.options[catSel.selectedIndex].text : '';
   var owner = document.getElementById('nfOwner').value.trim();
   var scope = document.getElementById('nfScope').value;
-  var scopeVal = document.getElementById('nfScopeVal') ? document.getElementById('nfScopeVal').value.trim() : '';
   if (!name) return toast('请填写流程名称');
   if (MODELS.some(function (m) { return m.name === name; })) return toast('流程名称「' + name + '」已存在');
   if (!owner) return toast('请填写流程管理员');
-  if (scope !== '全公司' && !scopeVal) return toast('请填写' + (scope === '指定部门' ? '适用部门' : '适用人员'));
+  if (scope === '指定部门' && !_nfDepts.length) return toast('请选择适用部门');
+  if (scope === '指定人员' && !_nfPeople.length) return toast('请选择适用人员');
+  var scopeText = '全公司';
+  if (scope === '指定部门') {
+    scopeText = '指定部门：' + _nfDepts.slice(0, 2).join('、') + (_nfDepts.length > 2 ? ' 等 ' + _nfDepts.length + ' 个部门' : '');
+  } else if (scope === '指定人员') {
+    scopeText = '指定人员：' + _nfPeople.slice(0, 2).join('、') + (_nfPeople.length > 2 ? ' 等 ' + _nfPeople.length + ' 人' : '');
+  }
   newFlowDraft = {
     name: name,
     cat: catName,
     key: document.getElementById('nfKey').value,
     owner: owner,
-    scope: scope === '全公司' ? '全公司' : scope + '：' + scopeVal,
+    scope: scopeText,
     desc: document.getElementById('nfDesc').value.trim()
   };
   closeDrawer();
