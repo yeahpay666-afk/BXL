@@ -3890,8 +3890,7 @@ var FORM_META = {
   name: '合同评审申请表',
   desc: '请如实填写合同信息，带 * 为必填项',
   key: 'contract_review_form',
-  ver: 'v3',
-  submit: '提交'
+  ver: 'v3'
 };
 
 var FIELDS = [
@@ -3933,7 +3932,6 @@ function openFormCreate() {
     '<div class="cat-grid">' +
       '<div class="prop-row"><div class="prop-label">表单名称 <i class="req">*</i></div><input class="prop-input" id="cfName" maxlength="30" placeholder="如：合同评审申请表"></div>' +
       '<div class="prop-row"><div class="prop-label">表单 Key <i class="req">*</i></div><input class="prop-input" id="cfKey" value="' + key + '" maxlength="32" placeholder="小写字母开头，可含数字与下划线"></div>' +
-      '<div class="prop-row"><div class="prop-label">提交按钮文案</div><input class="prop-input" id="cfSubmit" value="提交" maxlength="8"></div>' +
       '<div class="prop-row"><div class="prop-label">表单说明</div><input class="prop-input" id="cfDesc" maxlength="50" placeholder="选填，显示在表单标题下方"></div>' +
     '</div>' +
     '<p class="hint" style="margin-top:4px">表单 Key 创建后不可修改；同一租户内不可重复。表单创建后默认生成「申请事由 / 申请金额 / 附件」三个字段，可继续增删。</p>' +
@@ -3943,13 +3941,12 @@ function openFormCreate() {
 function openFormCreateNext() {
   var name = document.getElementById('cfName').value.trim();
   var key = document.getElementById('cfKey').value.trim();
-  var submit = document.getElementById('cfSubmit').value.trim() || '提交';
   var desc = document.getElementById('cfDesc').value.trim();
   if (!name) return toast('请填写表单名称');
   if (!/^[a-z][a-z0-9_]{2,31}$/.test(key)) return toast('表单 Key 需 3-32 位小写字母开头，可含数字与下划线');
   if (FORMS.some(function (f) { return f.name === name; })) return toast('表单名称「' + name + '」已存在');
   if (FORMS.some(function (f) { return f.key === key; })) return toast('表单 Key「' + key + '」已存在');
-  FORM_META = { name: name, desc: desc, key: key, ver: 'v1', submit: submit };
+  FORM_META = { name: name, desc: desc, key: key, ver: 'v1' };
   fdSeq = 3;
   FIELDS = [
     { id: 1, label: '申请事由', type: 'textarea', required: true, placeholder: '请填写申请事由', desc: '', options: [], width: 'full' },
@@ -3968,7 +3965,6 @@ function openFormBaseInfo() {
     '<div class="cat-grid">' +
       '<div class="prop-row"><div class="prop-label">表单名称 <i class="req">*</i></div><input class="prop-input" id="fbName" maxlength="30" value="' + esc(FORM_META.name) + '"></div>' +
       '<div class="prop-row"><div class="prop-label">表单 Key</div><input class="prop-input" value="' + esc(FORM_META.key) + '" readonly></div>' +
-      '<div class="prop-row"><div class="prop-label">提交按钮文案</div><input class="prop-input" id="fbSubmit" maxlength="8" value="' + esc(FORM_META.submit) + '"></div>' +
       '<div class="prop-row"><div class="prop-label">表单版本</div><input class="prop-input" value="' + esc(FORM_META.ver) + '" readonly></div>' +
     '</div>' +
     '<div class="prop-row"><div class="prop-label">表单说明</div><textarea class="prop-area" id="fbDesc" maxlength="100">' + esc(FORM_META.desc) + '</textarea></div>' +
@@ -3982,7 +3978,6 @@ function saveFormBaseInfo() {
   var old = FORM_META.name;
   FORM_META.name = name;
   FORM_META.desc = document.getElementById('fbDesc').value.trim();
-  FORM_META.submit = document.getElementById('fbSubmit').value.trim() || '提交';
   if (old !== name && FORM_FIELDS[old]) {
     FORM_FIELDS[name] = FORM_FIELDS[old];
     delete FORM_FIELDS[old];
@@ -4210,8 +4205,6 @@ function renderProps() {
       '<div class="fd-prop"><div class="fd-prop-label">表单说明</div>' +
       '<textarea class="fd-prop-area" oninput="setFormMeta(\'desc\',this.value)">' + esc(FORM_META.desc) + '</textarea></div>' +
       '<div class="fd-prop"><div class="fd-prop-label">表单 Key</div><div class="fd-key">' + esc(FORM_META.key) + '</div></div>' +
-      '<div class="fd-prop"><div class="fd-prop-label">提交按钮文案</div>' +
-      '<input class="fd-prop-input" value="' + esc(FORM_META.submit) + '" onchange="FORM_META.submit=this.value"></div>' +
       '<label class="fd-switch-row">允许暂存<input type="checkbox" checked></label>' +
       '<label class="fd-switch-row">提交后显示流程进度<input type="checkbox" checked></label>' +
       '<p class="prop-tip">全局表单对所有环节生效；如审批页只需看关键字段，可为环节单独挂「环节表单」。</p>' +
