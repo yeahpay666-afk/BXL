@@ -168,6 +168,41 @@ tbody tr:last-child td { border-bottom: none; }
   color: #475569; font-size: 12px; background: #fff;
 }
 
+/* 流程发起 */
+.start-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.start-card {
+  background: #fff; border: 1px solid #e5e7eb; border-radius: 3px;
+  padding: 14px 16px; display: flex; align-items: center; gap: 14px; cursor: pointer;
+  transition: border-color .15s, box-shadow .15s;
+}
+.start-card:hover { border-color: #2f6fe4; box-shadow: 0 2px 10px rgba(47,111,228,.08); }
+.start-ico {
+  width: 40px; height: 40px; border-radius: 8px; background: #eff6ff; color: #2f6fe4;
+  display: flex; align-items: center; justify-content: center; font-size: 15px;
+  font-weight: 600; flex-shrink: 0;
+}
+.start-main { flex: 1; min-width: 0; }
+.start-name { font-size: 14px; font-weight: 500; color: #0f172a; display: flex; align-items: center; gap: 8px; }
+.start-desc { font-size: 12px; color: #64748b; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.start-meta { font-size: 11.5px; color: #9aa1ab; margin-top: 5px; display: flex; gap: 12px; flex-wrap: wrap; }
+.start-empty { grid-column: 1 / -1; }
+.start-form-tip {
+  font-size: 12px; color: #64748b; background: #f8fafc; border: 1px solid #eef0f3;
+  border-radius: 3px; padding: 8px 10px; margin-bottom: 12px; line-height: 1.7;
+}
+.sf-row { margin-bottom: 14px; }
+.sf-label { font-size: 12.5px; color: #334155; margin-bottom: 6px; }
+.sf-label .req { color: #b42318; }
+.sf-ph {
+  height: 32px; width: 100%; box-sizing: border-box; border: 1px dashed #d5dae2;
+  border-radius: 3px; background: #fbfcfe; display: flex; align-items: center;
+  padding: 0 10px; font-size: 12.5px; color: #9aa1ab; cursor: pointer;
+}
+.sf-ph:hover { border-color: #2f6fe4; color: #2f6fe4; }
+.sf-opts { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 12.5px; color: #3f4650; padding-top: 2px; }
+.sf-opts label { display: flex; align-items: center; gap: 6px; }
+.sf-opts input { accent-color: #2f6fe4; margin: 0; }
+
 /* 抽屉 */
 .mask { position: fixed; inset: 0; background: rgba(15,23,42,0.35); display: none; z-index: 330; }
 .mask.show { display: block; }
@@ -796,12 +831,13 @@ tbody tr:hover td { background: #fafbfc; }
   <!-- 左侧二级菜单 -->
   <aside class="side">
     <div class="side-group" onclick="toggleSideGroup(this)">流程管理</div>
+    <div class="side-item active" data-page="start" onclick="switchPage('start','流程发起')">流程发起</div>
     <div class="side-item" data-page="overview" onclick="switchPage('overview','运行监控')">
       运行监控 <span class="side-badge">18</span>
     </div>
 
     <div class="side-group" onclick="toggleSideGroup(this)">配置管理</div>
-    <div class="side-item active" data-page="model" onclick="switchPage('model','流程建模')">流程建模</div>
+    <div class="side-item" data-page="model" onclick="switchPage('model','流程建模')">流程建模</div>
     <div class="side-item" data-page="form" onclick="switchPage('form','表单管理')">表单管理</div>
     <div class="side-item" data-page="definition" onclick="switchPage('definition','流程定义与部署')">流程定义与部署</div>
 
@@ -813,7 +849,23 @@ tbody tr:hover td { background: #fafbfc; }
   </aside>
 
   <main class="main">
-    <div class="crumb"><a href="index.html">首页</a> <b>›</b> 流程中心 <b>›</b> <span id="crumbPage">流程建模</span></div>
+    <div class="crumb"><a href="index.html">首页</a> <b>›</b> 流程中心 <b>›</b> <span id="crumbPage">流程发起</span></div>
+
+    <!-- 流程发起 -->
+    <section class="page active" id="page-start">
+      <div class="page-head">
+        <div>
+          <div class="page-title">流程发起</div>
+          <div class="page-desc">选择已发布的流程发起申请；草稿、已挂起、已停用的流程不在此展示，存量 OA / HR 流程仍在原业务系统发起</div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <div class="search-box"><span>⌕</span><input id="stKw" placeholder="搜索流程名称 / 分类" oninput="renderStartPage()"></div>
+        <select class="select" id="stCat" onchange="renderStartPage()"><option value="all">全部分类</option></select>
+        <div class="toolbar-right"><span class="hint">共 <b id="stCount">0</b> 个可发起流程</span></div>
+      </div>
+      <div class="start-grid" id="startGrid"></div>
+    </section>
 
     <!-- 运行概览 -->
     <section class="page" id="page-overview">
@@ -851,7 +903,7 @@ tbody tr:hover td { background: #fafbfc; }
     </section>
 
     <!-- 流程建模 -->
-    <section class="page active" id="page-model">
+    <section class="page" id="page-model">
       <div class="page-head">
         <div>
           <div class="page-title">流程建模</div>
@@ -1626,6 +1678,191 @@ function offlineModel(id) {
   renderModel();
   renderDefinition();
   toast('「' + m.name + '」已停用：需完成迁移与归档，在途实例继续流转');
+}
+
+/* ===== 流程发起 ===== */
+var _startModelId = null;
+
+function startableModels() {
+  return MODELS.filter(function (m) { return m.state === '已发布'; });
+}
+
+function formNameOf(m) {
+  return String(m.form || '').replace(/[（(]URL[)）]/g, '').trim();
+}
+
+function startFieldsOf(m) {
+  var n = formNameOf(m);
+  if (FORM_FIELDS[n]) return FORM_FIELDS[n];
+  var f = FORMS.filter(function (x) { return x.name === n; })[0];
+  if (!f || f.type === 'URL表单') return [];
+  var arr = [
+    { id: 1, label: '申请事由', type: 'textarea', required: true, placeholder: '请填写申请事由', width: 'full', options: [] },
+    { id: 2, label: '申请金额', type: 'amount', required: false, placeholder: '请输入金额', width: 'half', options: [] }
+  ];
+  var names = ['申请部门', '期望完成时间', '附件', '备注'];
+  var types = ['dept', 'date', 'attachment', 'textarea'];
+  var rest = Math.max(0, (f.fields || 2) - 2);
+  for (var i = 0; i < Math.min(rest, 4); i++) {
+    arr.push({ id: 3 + i, label: names[i], type: types[i], required: false, placeholder: '', width: 'full', options: [] });
+  }
+  FORM_FIELDS[n] = arr;
+  return arr;
+}
+
+function renderStartPage() {
+  var kw = (document.getElementById('stKw').value || '').trim().toLowerCase();
+  var sel = document.getElementById('stCat');
+  if (sel.options.length <= 1) {
+    var cats = [];
+    startableModels().forEach(function (m) { if (cats.indexOf(m.cat) === -1) cats.push(m.cat); });
+    cats.forEach(function (c) {
+      var o = document.createElement('option');
+      o.value = c; o.textContent = c;
+      sel.appendChild(o);
+    });
+  }
+  var cat = sel.value;
+  var rows = startableModels().filter(function (m) {
+    if (kw && m.name.toLowerCase().indexOf(kw) === -1 && m.cat.toLowerCase().indexOf(kw) === -1 && m.desc.toLowerCase().indexOf(kw) === -1) return false;
+    if (cat !== 'all' && m.cat !== cat) return false;
+    return true;
+  });
+  document.getElementById('stCount').textContent = rows.length;
+  var grid = document.getElementById('startGrid');
+  if (!rows.length) {
+    grid.innerHTML = '<div class="empty start-empty">没有符合条件的可发起流程</div>';
+    return;
+  }
+  grid.innerHTML = rows.map(function (m) {
+    return '<div class="start-card" onclick="openStartFlow(' + m.id + ')">' +
+      '<div class="start-ico">' + esc(m.name.replace('中台-', '').slice(0, 1)) + '</div>' +
+      '<div class="start-main">' +
+        '<div class="start-name">' + esc(m.name) + '</div>' +
+        '<div class="start-desc">' + esc(m.desc || '—') + '</div>' +
+        '<div class="start-meta"><span>' + esc(m.cat) + '</span><span>表单：' + esc(m.form) + '</span><span>' + esc(m.ver) + '</span><span>负责人：' + esc(m.owner) + '</span></div>' +
+      '</div>' +
+      '<button class="btn btn-primary btn-sm" onclick="event.stopPropagation();openStartFlow(' + m.id + ')">发起</button>' +
+    '</div>';
+  }).join('');
+}
+
+function startCtrl(f, i) {
+  if (f.type === 'note') {
+    return '<div class="sf-row"><div class="fd-note">' + esc(f.desc || f.label) + '</div></div>';
+  }
+  if (f.type === 'group') {
+    return '<div class="sf-row" style="margin:18px 0 10px"><div class="fd-group-name">' + esc(f.label) + '</div></div>';
+  }
+  var id = 'sf_' + i;
+  var lab = '<div class="sf-label">' + (f.required ? '<span class="req">*</span>' : '') + esc(f.label) + '</div>';
+  var input;
+  switch (f.type) {
+    case 'textarea':
+      input = '<textarea class="prop-area" id="' + id + '" rows="3" placeholder="' + esc(f.placeholder || '请输入') + '"></textarea>';
+      break;
+    case 'number':
+    case 'amount':
+      input = '<input class="prop-input" id="' + id + '" type="number" placeholder="' + esc(f.placeholder || '请输入数值') + '">';
+      break;
+    case 'date':
+      input = '<input class="prop-input" id="' + id + '" type="date">';
+      break;
+    case 'daterange':
+      input = '<div class="fd-range"><input class="prop-input" id="' + id + '_a" type="date"><span>至</span><input class="prop-input" id="' + id + '_b" type="date"></div>';
+      break;
+    case 'select':
+      input = '<select class="prop-select" id="' + id + '"><option value="">请选择</option>' +
+        (f.options || []).map(function (o) { return '<option>' + esc(o) + '</option>'; }).join('') + '</select>';
+      break;
+    case 'radio':
+    case 'checkbox':
+      input = '<div class="sf-opts">' + (f.options || []).map(function (o) {
+        return '<label><input type="' + (f.type === 'radio' ? 'radio' : 'checkbox') + '" name="' + id + '" value="' + esc(o) + '">' + esc(o) + '</label>';
+      }).join('') + '</div>';
+      break;
+    case 'person':
+    case 'dept':
+    case 'members':
+    case 'depts':
+      var t = { person: '人员', dept: '部门', members: '成员', depts: '部门' }[f.type];
+      input = '<div class="sf-ph" onclick="toast(\'打开组织架构选择' + t + '（原型占位）\')">点击选择' + t + (f.type.indexOf('s') > -1 && f.type !== 'person' ? '，可多选' : '') + '</div>';
+      break;
+    case 'attachment':
+      input = '<div class="sf-ph" onclick="toast(\'选择文件上传（原型占位）\')">+ 上传附件</div>';
+      break;
+    case 'image':
+      input = '<div class="sf-ph" onclick="toast(\'选择图片上传（原型占位）\')">+ 上传图片</div>';
+      break;
+    case 'signature':
+      input = '<div class="fd-sign" onclick="toast(\'打开签名板（原型占位）\')"><span>✎</span>点击手写签名</div>';
+      break;
+    case 'table':
+      var cols = f.columns && f.columns.length ? f.columns : ['名称', '金额', '数量'];
+      input = '<div class="fd-table-like"><table><thead><tr>' + cols.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody><tr>' +
+        cols.map(function () { return '<td><input style="width:100%;border:none;font-size:12px" placeholder="—"></td>'; }).join('') +
+        '</tr></tbody></table></div>';
+      break;
+    default:
+      input = '<input class="prop-input" id="' + id + '" placeholder="' + esc(f.placeholder || '请输入') + '">';
+  }
+  return '<div class="sf-row">' + lab + input + '</div>';
+}
+
+function openStartFlow(id) {
+  var m = MODELS.find(function (x) { return x.id === id; });
+  if (!m) return;
+  if (m.state !== '已发布') { toast('该流程当前为「' + m.state + '」，不可发起'); return; }
+  _startModelId = id;
+  var isUrl = /URL/.test(m.form || '');
+  var fs = isUrl ? [] : startFieldsOf(m);
+  var body;
+  if (isUrl) {
+    body = '<div class="start-form-tip">该流程使用 URL 表单，字段由外部系统提供；原型中以「前往外部表单」模拟跳转。</div>' +
+      '<div class="sf-row"><div class="sf-ph" onclick="toast(\'前往外部表单填写（原型占位）\')">前往外部表单填写</div></div>';
+  } else if (!fs.length) {
+    body = '<div class="start-form-tip">该流程暂未配置表单字段，提交后将直接进入第一个审批环节。</div>';
+  } else {
+    body = '<div class="start-form-tip">带 <span class="req">*</span> 为必填项；人员、部门、附件、签名等为原型占位控件，点击可模拟选择。</div>' +
+      fs.map(function (f, i) { return startCtrl(f, i); }).join('');
+  }
+  simpleDrawer('发起 · ' + m.name, m.cat + ' · ' + m.ver + ' · 表单：' + m.form,
+    body +
+    '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">取消</button>' +
+    '<button class="btn btn-primary" onclick="submitStartFlow()">提交</button></div>');
+}
+
+function submitStartFlow() {
+  var m = MODELS.find(function (x) { return x.id === _startModelId; });
+  if (!m) return;
+  var isUrl = /URL/.test(m.form || '');
+  var fs = isUrl ? [] : startFieldsOf(m);
+  for (var i = 0; i < fs.length; i++) {
+    var f = fs[i];
+    if (!f.required || f.type === 'note' || f.type === 'group') continue;
+    if (f.type === 'radio' || f.type === 'checkbox') {
+      if (!document.querySelectorAll('input[name="sf_' + i + '"]:checked').length) return toast('请填写「' + f.label + '」');
+      continue;
+    }
+    if (f.type === 'daterange') {
+      var a = document.getElementById('sf_' + i + '_a');
+      var b = document.getElementById('sf_' + i + '_b');
+      if (!a || !b || !a.value || !b.value) return toast('请选择「' + f.label + '」');
+      continue;
+    }
+    var el = document.getElementById('sf_' + i);
+    if (!el) continue;
+    if (!String(el.value || '').trim()) return toast('请填写「' + f.label + '」');
+  }
+  var seq = String(Date.now()).slice(-6);
+  INSTANCES.unshift({
+    id: 'PI-20261130-' + seq, def: m.name, ver: m.ver, biz: 'SQ-' + seq,
+    starter: '张建国', node: '部门审核', handler: '李娜', start: '11-30 15:20', state: '运行中'
+  });
+  closeDrawer();
+  renderInstance();
+  gotoPage('instance', 1);
+  toast('已提交「' + m.name + '」，实例 SQ-' + seq + ' 已进入部门审核，可在运行监控查看');
 }
 
 function renderInstance() {
@@ -4332,6 +4569,7 @@ function setPagerSize(key, size) {
     o.value = n; o.textContent = n;
     defSel.appendChild(o);
   });
+  renderStartPage();
   renderModel();
   renderInstance();
   renderForm();
