@@ -1467,14 +1467,14 @@ tbody tr:hover td { background: #fafbfc; }
 </div>
 <script>
 var MODELS = [
-  { id: 1, name: '中台-合同评审', key: 'contract_review', cat: '法务类', ver: 'v3', nodes: 6, form: '合同评审申请表', scope: '全公司', state: '已发布', updated: '11-27 09:20', owner: '陈曦', desc: '合同金额分级审批，法务会签' },
-  { id: 2, name: '中台-费用预支', key: 'expense_advance', cat: '财务类', ver: 'v2', nodes: 5, form: '费用预支申请单', scope: '全公司', state: '已发布', updated: '11-26 16:40', owner: '张建国', desc: '预支金额与天数双条件分支' },
-  { id: 3, name: '中台-供应商引入', key: 'supplier_onboard', cat: '采购类', ver: 'v1', nodes: 7, form: '供应商准入表', scope: '采购部 / 质量部', state: '已发布', updated: '11-25 14:10', owner: '王强', desc: '资质审核 + 现场评审' },
-  { id: 4, name: '中台-印章借用', key: 'seal_borrow', cat: '行政类', ver: 'v2', nodes: 4, form: '印章借用申请（URL）', scope: '全公司', state: '已发布', updated: '11-24 10:05', owner: '刘洋', desc: '借用登记 + 归还确认' },
-  { id: 5, name: '中台-用印申请', key: 'seal_apply', cat: '行政类', ver: 'v1', nodes: 5, form: '用印申请表', scope: '全公司', state: '已发布', updated: '11-22 15:30', owner: '刘洋', desc: '用印类型决定审批层级' },
-  { id: 6, name: '中台-资产领用', key: 'asset_claim', cat: '行政类', ver: 'v1', nodes: 4, form: '资产领用单', scope: '全公司', state: '草稿', updated: '11-21 11:20', owner: '行政部', desc: '草稿，待补充验收节点' },
-  { id: 7, name: '中台-客户信用额度调整', key: 'credit_limit', cat: '财务类', ver: 'v1', nodes: 6, form: '信用额度调整表', scope: '销售部 / 财务部', state: '已发布', updated: '11-20 09:15', owner: '周敏', desc: '销售提报 + 财务风控审批' },
-  { id: 8, name: '中台-项目立项', key: 'project_init', cat: '业务类', ver: 'v2', nodes: 8, form: '项目立项申请（URL）', scope: '各事业部', state: '草稿', updated: '11-19 17:45', owner: '李娜', desc: '草稿，预算节点待确认' }
+  { id: 1, name: '中台-合同评审', key: 'contract_review', cat: '法务类', ver: 'v3', nodes: 6, form: '合同评审申请表', scope: '全公司', state: '已发布', updated: '11-27 09:20', owner: '叶佩', desc: '合同金额分级审批，法务会签' },
+  { id: 2, name: '中台-费用预支', key: 'expense_advance', cat: '财务类', ver: 'v2', nodes: 5, form: '费用预支申请单', scope: '全公司', state: '已发布', updated: '11-26 16:40', owner: '叶佩', desc: '预支金额与天数双条件分支' },
+  { id: 3, name: '中台-供应商引入', key: 'supplier_onboard', cat: '采购类', ver: 'v1', nodes: 7, form: '供应商准入表', scope: '采购部 / 质量部', state: '已发布', updated: '11-25 14:10', owner: '叶佩', desc: '资质审核 + 现场评审' },
+  { id: 4, name: '中台-印章借用', key: 'seal_borrow', cat: '行政类', ver: 'v2', nodes: 4, form: '印章借用申请（URL）', scope: '全公司', state: '已发布', updated: '11-24 10:05', owner: '叶佩', desc: '借用登记 + 归还确认' },
+  { id: 5, name: '中台-用印申请', key: 'seal_apply', cat: '行政类', ver: 'v1', nodes: 5, form: '用印申请表', scope: '全公司', state: '已发布', updated: '11-22 15:30', owner: '叶佩', desc: '用印类型决定审批层级' },
+  { id: 6, name: '中台-资产领用', key: 'asset_claim', cat: '行政类', ver: 'v1', nodes: 4, form: '资产领用单', scope: '全公司', state: '草稿', updated: '11-21 11:20', owner: '叶佩', desc: '草稿，待补充验收节点' },
+  { id: 7, name: '中台-客户信用额度调整', key: 'credit_limit', cat: '财务类', ver: 'v1', nodes: 6, form: '信用额度调整表', scope: '销售部 / 财务部', state: '已发布', updated: '11-20 09:15', owner: '叶佩', desc: '销售提报 + 财务风控审批' },
+  { id: 8, name: '中台-项目立项', key: 'project_init', cat: '业务类', ver: 'v2', nodes: 8, form: '项目立项申请（URL）', scope: '各事业部', state: '草稿', updated: '11-19 17:45', owner: '叶佩', desc: '草稿，预算节点待确认' }
 ];
 
 var INSTANCES = [
@@ -1518,11 +1518,11 @@ var DEFS = [
 ];
 
 var MIGRATES = [
-  { batch: 'B-2026-01', scope: '财务类（12 个流程）', count: 12, pct: 100, state: '已完成', owner: '张建国', plan: '2026-11-15' },
-  { batch: 'B-2026-02', scope: '法务类（9 个流程）', count: 9, pct: 100, state: '已完成', owner: '陈曦', plan: '2026-11-20' },
-  { batch: 'B-2026-03', scope: '行政类（8 个流程）', count: 8, pct: 62, state: '迁移中', owner: '刘洋', plan: '2026-12-10' },
-  { batch: 'B-2026-04', scope: '采购类（14 个流程）', count: 14, pct: 0, state: '待启动', owner: '王强', plan: '2026-12-31' },
-  { batch: 'B-2026-05', scope: '人事类（23 个流程）', count: 23, pct: 0, state: '待评估', owner: '人事部', plan: '2027-03-31' }
+  { batch: 'B-2026-01', scope: '财务类（12 个流程）', count: 12, pct: 100, state: '已完成', owner: '叶佩', plan: '2026-11-15' },
+  { batch: 'B-2026-02', scope: '法务类（9 个流程）', count: 9, pct: 100, state: '已完成', owner: '叶佩', plan: '2026-11-20' },
+  { batch: 'B-2026-03', scope: '行政类（8 个流程）', count: 8, pct: 62, state: '迁移中', owner: '叶佩', plan: '2026-12-10' },
+  { batch: 'B-2026-04', scope: '采购类（14 个流程）', count: 14, pct: 0, state: '待启动', owner: '叶佩', plan: '2026-12-31' },
+  { batch: 'B-2026-05', scope: '人事类（23 个流程）', count: 23, pct: 0, state: '待评估', owner: '叶佩', plan: '2027-03-31' }
 ];
 
 var SCOPES = [
@@ -2612,7 +2612,7 @@ function openMigrateForm() {
   simpleDrawer('新建迁移批次', '按分类整批迁入，迁完后该分类流程在中台发起',
     '<div class="cat-grid">' +
       '<div class="prop-row"><div class="prop-label">批次号</div><input class="prop-input" id="mgBatch" value="' + next + '" readonly></div>' +
-      '<div class="prop-row"><div class="prop-label">负责人 <i class="req">*</i></div><input class="prop-input" id="mgOwner" maxlength="20" placeholder="如：张建国"></div>' +
+      '<div class="prop-row"><div class="prop-label">负责人 <i class="req">*</i></div><input class="prop-input" id="mgOwner" maxlength="20" placeholder="如：叶佩"></div>' +
     '</div>' +
     '<div class="prop-row"><div class="prop-label">迁移范围 <i class="req">*</i></div>' +
       '<select class="prop-select" id="mgScope">' +
@@ -2720,7 +2720,7 @@ function doImportFlow() {
   MODELS.unshift({
     id: Date.now(), name: name, key: 'import_' + String(Date.now()).slice(-6), cat: '业务类',
     ver: 'v0.1', nodes: 4, form: '默认表单', scope: '全公司',
-    state: '草稿', updated: '11-30 15:20', owner: '张建国', desc: '由流程包导入，待检查后发布'
+    state: '草稿', updated: '11-30 15:20', owner: '叶佩', desc: '由流程包导入，待检查后发布'
   });
   renderModel();
   closeDrawer();
@@ -3128,7 +3128,7 @@ function openCreateFlow() {
       '<div class="prop-row"><div class="prop-label">流程名称 <i class="req">*</i></div><input class="prop-input" id="nfName" maxlength="30" placeholder="如：合同评审流程"></div>' +
       '<div class="prop-row"><div class="prop-label">业务分类 <i class="req">*</i></div><select class="prop-select" id="nfCat">' + options + '</select></div>' +
       '<div class="prop-row"><div class="prop-label">流程 Key</div><input class="prop-input" id="nfKey" value="' + key + '" readonly></div>' +
-      '<div class="prop-row"><div class="prop-label">流程管理员 <i class="req">*</i></div><input class="prop-input" id="nfOwner" maxlength="20" placeholder="如：张建国"></div>' +
+      '<div class="prop-row"><div class="prop-label">流程管理员 <i class="req">*</i></div><input class="prop-input" id="nfOwner" maxlength="20" placeholder="如：叶佩"></div>' +
       '<div class="prop-row"><div class="prop-label">关联表单</div><select class="prop-select" id="nfForm">' + formOptions + '</select></div>' +
       '<div class="prop-row"><div class="prop-label">谁可以发起 <i class="req">*</i></div><select class="prop-select" id="nfScope" onchange="toggleScopeInput()"><option>全公司</option><option>指定部门</option><option>指定人员</option></select></div>' +
       '<div class="prop-row" id="nfScopeRow" style="display:none"><div class="prop-label">适用范围</div><div class="pick-field"><div class="pick-chips" id="nfScopeChips"><span class="pick-empty">未选择部门</span></div><button type="button" class="pick-add" id="nfScopeBtn" onclick="openScopePicker()">+ 选择部门</button></div></div>' +
@@ -3591,7 +3591,7 @@ function saveDesign(kind) {
       MODELS.unshift({
         id: Date.now(), name: name, key: nf ? nf.key : 'new_process', cat: nf ? nf.cat : '业务类',
         ver: 'v1', nodes: NODES.length, form: (nf && nf.form) || '默认表单', scope: nf ? nf.scope : '全公司',
-        state: '已发布', updated: '11-30 10:20', owner: nf ? nf.owner : '张建国', desc: nf ? nf.desc : ''
+        state: '已发布', updated: '11-30 10:20', owner: nf ? nf.owner : '叶佩', desc: nf ? nf.desc : ''
       });
       renderModel();
       toast('流程已发布 ' + name + ' · v1，可在「流程定义与部署」查看');
@@ -3607,7 +3607,7 @@ function saveDesign(kind) {
       var draft = {
         id: Date.now(), name: name, key: nf ? nf.key : 'new_process', cat: nf ? nf.cat : '业务类',
         ver: 'v0.1', nodes: NODES.length, form: (nf && nf.form) || '默认表单', scope: nf ? nf.scope : '全公司',
-        state: '草稿', updated: '11-30 10:20', owner: nf ? nf.owner : '张建国', desc: nf ? nf.desc : ''
+        state: '草稿', updated: '11-30 10:20', owner: nf ? nf.owner : '叶佩', desc: nf ? nf.desc : ''
       };
       MODELS.unshift(draft);
       editModelId = draft.id;
@@ -4483,12 +4483,12 @@ function publishVersion(id, ver) {
 
 /* ===== 分类管理 ===== */
 var CATS = [
-  { name: '财务类', code: 'FIN', count: 12, sort: 1, owner: '张建国', state: '启用' },
-  { name: '法务类', code: 'LEGAL', count: 9, sort: 2, owner: '陈曦', state: '启用' },
-  { name: '行政类', code: 'ADM', count: 8, sort: 3, owner: '刘洋', state: '启用' },
-  { name: '采购类', code: 'PUR', count: 14, sort: 4, owner: '王强', state: '启用' },
-  { name: '业务类', code: 'BIZ', count: 6, sort: 5, owner: '李娜', state: '启用' },
-  { name: '人事类', code: 'HR', count: 23, sort: 6, owner: '人事部', state: '停用' }
+  { name: '财务类', code: 'FIN', count: 12, sort: 1, owner: '叶佩', state: '启用' },
+  { name: '法务类', code: 'LEGAL', count: 9, sort: 2, owner: '叶佩', state: '启用' },
+  { name: '行政类', code: 'ADM', count: 8, sort: 3, owner: '叶佩', state: '启用' },
+  { name: '采购类', code: 'PUR', count: 14, sort: 4, owner: '叶佩', state: '启用' },
+  { name: '业务类', code: 'BIZ', count: 6, sort: 5, owner: '叶佩', state: '启用' },
+  { name: '人事类', code: 'HR', count: 23, sort: 6, owner: '叶佩', state: '停用' }
 ];
 
 function simpleDrawer(title, sub, html) {
@@ -4531,7 +4531,7 @@ function openCategoryForm(code) {
     '<div class="cat-grid">' +
       '<div class="prop-row"><div class="prop-label">分类名称 <i class="req">*</i></div><input class="prop-input" id="catName" maxlength="20" placeholder="如：质量类" value="' + (c ? c.name : '') + '"></div>' +
       '<div class="prop-row"><div class="prop-label">分类编码 <i class="req">*</i></div><input class="prop-input" id="catCode" maxlength="10" placeholder="大写字母，如 QA"' + (c ? ' readonly' : '') + ' value="' + (c ? c.code : '') + '" oninput="this.value=this.value.toUpperCase()"></div>' +
-      '<div class="prop-row"><div class="prop-label">负责人 <i class="req">*</i></div><input class="prop-input" id="catOwner" maxlength="20" placeholder="如：王强" value="' + (c ? c.owner : '') + '"></div>' +
+      '<div class="prop-row"><div class="prop-label">负责人 <i class="req">*</i></div><input class="prop-input" id="catOwner" maxlength="20" placeholder="如：叶佩" value="' + (c ? c.owner : '') + '"></div>' +
       '<div class="prop-row"><div class="prop-label">排序</div><input class="prop-input" id="catSort" type="number" min="1" value="' + (c ? c.sort : nextSort) + '"></div>' +
       '<div class="prop-row"><div class="prop-label">状态</div><select class="prop-select" id="catState"><option' + (!c || c.state === '启用' ? ' selected' : '') + '>启用</option><option' + (c && c.state === '停用' ? ' selected' : '') + '>停用</option></select></div>' +
     '</div>' +
