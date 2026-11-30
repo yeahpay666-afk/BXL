@@ -1097,7 +1097,7 @@
           waitCell +
           '<td><span class="pill ' + statusCls + '" title="源系统原文：' + (item.srcStatus || item.status) + '">' + item.status + '</span></td>' +
           docStatusCell +
-          '<td class="op-cell">' + opCell(item) + '</td>' +
+          '<td><div class="op-cell">' + opCell(item) + '</div></td>' +
           '</tr>';
       }).join('');
       paginate('todoTbody', 'todoPager', 'todo', 10);
