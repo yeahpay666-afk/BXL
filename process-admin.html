@@ -914,7 +914,7 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th style="width:24%">表单名称</th><th>表单 Key</th><th>类型</th><th>字段数</th><th>关联流程</th><th>版本</th><th>状态</th><th style="width:170px">操作</th></tr>
+            <tr><th style="width:22%">表单名称</th><th>表单 Key</th><th>类型</th><th>字段数</th><th>关联流程</th><th>版本</th><th>状态</th><th style="width:240px">操作</th></tr>
           </thead>
           <tbody id="formBody"></tbody>
         </table>
@@ -926,7 +926,7 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="page-head">
         <div>
           <div class="page-title">流程定义与部署</div>
-          <div class="page-desc">发布后的流程定义与版本；支持无表单调试、挂起、停用与流程导出。多版本并存，在途实例继续按旧版本流转</div>
+          <div class="page-desc">流程建模发布后在此生成可部署定义，节点引用的表单来自表单管理；支持无表单调试、挂起、停用与流程导出。多版本并存，在途实例继续按旧版本流转，状态与流程建模双向同步</div>
         </div>
       </div>
       <div class="toolbar">
@@ -942,7 +942,7 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th style="width:22%">流程名称</th><th>定义 Key</th><th>版本</th><th>实例数</th><th>在途</th><th>部署时间</th><th>状态</th><th style="width:210px">操作</th></tr>
+            <tr><th style="width:22%">流程名称</th><th>定义 Key</th><th>版本</th><th>实例数</th><th>在途</th><th>部署时间</th><th>状态</th><th style="width:240px">操作</th></tr>
           </thead>
           <tbody id="definitionBody"></tbody>
         </table>
@@ -1772,6 +1772,18 @@ function renderForm() {
     return;
   }
   body.innerHTML = rows.map(function (f) {
+    var ops = '<button class="btn-link" onclick="openFormDetail(\'' + f.name + '\')">详情</button>' +
+      (f.type === '在线设计'
+        ? '<button class="btn-link" onclick="openFormDesigner(\'' + f.name + '\')">设计</button>'
+        : '<button class="btn-link" onclick="toast(\'配置 URL 表单地址（原型占位）\')">配置地址</button>') +
+      '<button class="btn-link" onclick="openFormPermission(\'' + f.name + '\')">权限</button>';
+    if (f.state === '草稿') {
+      ops += '<button class="btn-link" onclick="publishFormItem(\'' + f.name + '\')">发布</button>';
+    } else if (f.state === '启用') {
+      ops += '<button class="btn-link danger" onclick="offlineFormItem(\'' + f.name + '\')">停用</button>';
+    } else {
+      ops += '<button class="btn-link" onclick="onlineFormItem(\'' + f.name + '\')">启用</button>';
+    }
     return '<tr>' +
       '<td class="t-name">' + f.name + '</td>' +
       '<td class="mono">' + f.key + '</td>' +
@@ -1780,11 +1792,81 @@ function renderForm() {
       '<td class="muted">' + f.proc + '</td>' +
       '<td class="mono">' + f.ver + '</td>' +
       '<td><span class="pill ' + pill(f.state) + '">' + f.state + '</span></td>' +
-      '<td>' + (f.type === '在线设计'
-        ? '<button class="btn-link" onclick="openFormDesigner(\'' + f.name + '\')">设计</button>'
-        : '<button class="btn-link" onclick="toast(\'配置 URL 表单地址（原型占位）\')">配置地址</button>') +
-      '<button class="btn-link" onclick="openFormPermission(\'' + f.name + '\')">权限</button></td></tr>';
+      '<td>' + ops + '</td></tr>';
   }).join('');
+}
+
+function publishFormItem(name) {
+  var f = FORMS.filter(function (x) { return x.name === name; })[0];
+  if (!f) return;
+  f.state = '启用';
+  renderForm();
+  toast('「' + name + '」已发布启用，可被流程建模引用');
+}
+
+function offlineFormItem(name) {
+  var f = FORMS.filter(function (x) { return x.name === name; })[0];
+  if (!f) return;
+  f.state = '已停用';
+  renderForm();
+  toast('「' + name + '」已停用：不可被新流程引用，在途流程仍按原表单展示');
+}
+
+function onlineFormItem(name) {
+  var f = FORMS.filter(function (x) { return x.name === name; })[0];
+  if (!f) return;
+  f.state = '启用';
+  renderForm();
+  toast('「' + name + '」已启用，可继续被流程引用');
+}
+
+function openFormDetail(name) {
+  var f = FORMS.filter(function (x) { return x.name === name; })[0];
+  if (!f) return;
+  var vs = ensureFormVersions(f.key);
+  var fields = [];
+  if (f.type === '在线设计') {
+    fields = fieldsFor(f.name).slice(0, f.fields || 999);
+  }
+  var linked = MODELS.filter(function (m) { return m.form && m.form.indexOf(f.name) > -1; });
+  var perm = FORM_PERM[name];
+  var permText = perm
+    ? '管理对象 ' + perm.managers.length + ' 个 · ' + (perm.use.all ? '全部流程可引用' : '按分类 / 流程限定引用')
+    : '未单独配置，沿用默认：流程管理员可管理、全部流程可引用';
+  var fieldHtml = f.type === 'URL表单'
+    ? '<div class="empty">URL 表单：字段由外部系统提供，中台仅保存地址与字段映射</div>'
+    : (fields.length ? '<table class="mini-table"><thead><tr><th>字段</th><th>类型</th><th>必填</th><th>宽度</th></tr></thead><tbody>' +
+      fields.map(function (x) {
+        return '<tr><td>' + esc(x.label) + '</td><td>' + FD_TYPE[x.type].label + '</td>' +
+          '<td>' + (x.required ? '是' : '否') + '</td><td>' + (x.width === 'half' ? '半行' : '整行') + '</td></tr>';
+      }).join('') + '</tbody></table>' : '<div class="empty">暂无字段，请进入设计器添加</div>');
+  var verHtml = vs.length ? '<table class="mini-table"><thead><tr><th>版本</th><th>状态</th><th>发布时间</th><th>字段数</th><th>说明</th></tr></thead><tbody>' +
+    vs.map(function (v) {
+      return '<tr><td class="mono">' + v.ver + '</td><td>' + verPill(v.status) + '</td>' +
+        '<td class="muted">' + v.at + '</td><td>' + v.fields + '</td><td class="muted">' + v.note + '</td></tr>';
+    }).join('') + '</tbody></table>' : '<div class="empty">暂无版本，保存并发布后生成 v1</div>';
+  var procHtml = linked.length ? linked.map(function (m) {
+    return '<div class="list-line"><span>' + m.name + '</span><span class="pill ' + pill(m.state) + '">' + m.state + '</span></div>';
+  }).join('') : '<div class="empty">暂未被流程引用</div>';
+  simpleDrawer('表单详情 · ' + f.name, f.type + ' · ' + f.key,
+    '<dl class="kv">' +
+    '<dt>表单名称</dt><dd>' + f.name + '</dd>' +
+    '<dt>表单 Key</dt><dd class="mono">' + f.key + '</dd>' +
+    '<dt>表单类型</dt><dd>' + f.type + '</dd>' +
+    '<dt>当前版本</dt><dd class="mono">' + f.ver + '</dd>' +
+    '<dt>字段数量</dt><dd>' + (f.type === 'URL表单' ? '—' : f.fields) + '</dd>' +
+    '<dt>关联流程</dt><dd>' + (f.proc || '—') + '</dd>' +
+    '<dt>状态</dt><dd><span class="pill ' + pill(f.state) + '">' + f.state + '</span></dd>' +
+    '</dl>' +
+    '<div class="section-title">字段清单</div>' + fieldHtml +
+    '<div class="section-title">版本记录</div>' + verHtml +
+    '<div class="section-title">权限摘要</div>' +
+    '<div class="list-line"><span>管理权限</span><span class="muted">' + permText + '</span></div>' +
+    '<div class="list-line"><span>字段权限</span><span class="muted">按对象 × 环节 × 字段控制，未配置时发起可编辑、审批只读</span></div>' +
+    '<div class="section-title">引用流程</div>' + procHtml +
+    '<div style="margin-top:14px;display:flex;gap:8px">' +
+    (f.type === '在线设计' ? '<button class="btn btn-sm" onclick="openFormDesigner(\'' + f.name + '\')">打开设计器</button>' : '') +
+    '<button class="btn btn-sm" onclick="openFormPermission(\'' + f.name + '\')">权限设置</button></div>');
 }
 
 function renderDefinition() {
@@ -1809,10 +1891,102 @@ function renderDefinition() {
       '<td>' + d.running + '</td>' +
       '<td class="muted">' + d.at + '</td>' +
       '<td><span class="pill ' + pill(d.state) + '">' + d.state + '</span></td>' +
-      '<td><button class="btn-link" onclick="toast(\'调试：无关联业务直接发起（原型占位）\')">调试</button>' +
+      '<td><button class="btn-link" onclick="openDefDetail(\'' + d.key + '\')">详情</button>' +
+      (d.state === '启用' ? '<button class="btn-link" onclick="openDefDebug(\'' + d.key + '\')">调试</button>' : '') +
       '<button class="btn-link" onclick="toggleDef(\'' + d.key + '\')">' + (d.state === '启用' ? '挂起' : d.state === '已挂起' ? '恢复' : '启用') + '</button>' +
-      '<button class="btn-link" onclick="toast(\'导出流程包（原型占位）\')">导出</button></td></tr>';
+      '<button class="btn-link" onclick="openDefExport(\'' + d.key + '\')">导出</button></td></tr>';
   }).join('');
+}
+
+function defModelOf(key) {
+  return MODELS.filter(function (m) { return m.key === key; })[0] || null;
+}
+
+function openDefDetail(key) {
+  var d = DEFS.filter(function (x) { return x.key === key; })[0];
+  if (!d) return;
+  var m = defModelOf(key);
+  var insts = INSTANCES.filter(function (i) { return i.def === d.name; });
+  var vs = m ? ensureVersions(m) : [];
+  var verHtml = vs.length ? '<table class="mini-table"><thead><tr><th>版本</th><th>状态</th><th>发布时间</th><th>实例 / 在途</th><th>说明</th><th style="width:70px">操作</th></tr></thead><tbody>' +
+    vs.map(function (v) {
+      return '<tr><td class="mono">' + v.ver + '</td><td>' + verPill(v.status) + '</td>' +
+        '<td class="muted">' + v.at + '</td><td>' + v.insts + ' / ' + v.running + '</td>' +
+        '<td class="muted">' + v.note + '</td>' +
+        '<td><button class="btn-link" onclick="viewVersion(' + m.id + ',\'' + v.ver + '\')">查看</button></td></tr>';
+    }).join('') + '</tbody></table>'
+    : '<table class="mini-table"><thead><tr><th>版本</th><th>部署时间</th><th>实例 / 在途</th></tr></thead><tbody>' +
+      '<tr><td class="mono">' + d.ver + '</td><td>' + d.at + '</td><td>' + d.insts + ' / ' + d.running + '</td></tr></tbody></table>';
+  var instHtml = insts.length ? '<table class="mini-table"><thead><tr><th>实例编号</th><th>业务单据</th><th>当前节点</th><th>状态</th></tr></thead><tbody>' +
+    insts.map(function (i) {
+      return '<tr><td class="mono">' + i.id + '</td><td>' + i.biz + '</td><td>' + i.node + '</td>' +
+        '<td><span class="pill ' + pill(i.state) + '">' + i.state + '</span></td></tr>';
+    }).join('') + '</tbody></table>' : '<div class="empty">暂无运行实例</div>';
+  simpleDrawer('流程定义详情 · ' + d.name, d.key + ' · 当前 ' + d.ver + ' · ' + d.state,
+    '<dl class="kv">' +
+    '<dt>流程名称</dt><dd>' + d.name + '</dd>' +
+    '<dt>定义 Key</dt><dd class="mono">' + d.key + '</dd>' +
+    '<dt>当前版本</dt><dd class="mono">' + d.ver + '</dd>' +
+    '<dt>部署时间</dt><dd>' + d.at + '</dd>' +
+    '<dt>实例 / 在途</dt><dd>' + d.insts + ' / ' + d.running + '</dd>' +
+    '<dt>状态</dt><dd><span class="pill ' + pill(d.state) + '">' + d.state + '</span></dd>' +
+    '<dt>流程负责人</dt><dd>' + (m ? m.owner : '—') + '</dd>' +
+    '<dt>关联表单</dt><dd>' + (m ? m.form : '—') + '</dd>' +
+    '</dl>' +
+    '<div class="section-title">版本记录</div>' + verHtml +
+    '<div class="section-title">运行实例</div>' + instHtml +
+    '<p class="hint" style="margin-top:12px">此页状态与流程建模共用同一状态：在任一侧挂起 / 恢复，另一侧同步变更，不会出现两套状态。</p>' +
+    '<div style="margin-top:14px;display:flex;gap:8px">' +
+    (m ? '<button class="btn btn-sm" onclick="openDrawer(' + m.id + ')">查看流程模型</button>' : '') +
+    '<button class="btn btn-sm" onclick="openDefExport(\'' + d.key + '\')">导出流程包</button></div>');
+}
+
+function openDefDebug(key) {
+  var d = DEFS.filter(function (x) { return x.key === key; })[0];
+  if (!d) return;
+  window._defKey = key;
+  var people = ORG_PEOPLE.map(function (p) {
+    return '<option>' + p.name + '-' + p.dept + '-' + p.title + '</option>';
+  }).join('');
+  simpleDrawer('流程调试 · ' + d.name, '无关联业务直接发起调试实例，不写回业务系统；调试实例可在运行监控中查看',
+    '<div class="cat-grid">' +
+      '<div class="prop-row"><div class="prop-label">业务单据号 <i class="req">*</i></div><input class="prop-input" id="dfBiz" value="DEBUG-' + String(Date.now()).slice(-6) + '"></div>' +
+      '<div class="prop-row"><div class="prop-label">发起人</div><select class="prop-select" id="dfStarter">' + people + '</select></div>' +
+      '<div class="prop-row"><div class="prop-label">模拟金额</div><input class="prop-input" id="dfAmount" value="120000"></div>' +
+      '<div class="prop-row"><div class="prop-label">调试备注</div><input class="prop-input" id="dfNote" placeholder="选填，如：验证金额分支"></div>' +
+    '</div>' +
+    '<p class="hint" style="margin-top:4px">调试按当前定义 ' + d.ver + ' 生成实例，审批节点按办理人规则正常流转；调试数据保留 7 天。</p>' +
+    '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">取消</button><button class="btn btn-primary" onclick="startDefDebug()">发起调试</button></div>');
+}
+
+function startDefDebug() {
+  var d = DEFS.filter(function (x) { return x.key === window._defKey; })[0];
+  if (!d) return;
+  var biz = document.getElementById('dfBiz').value.trim();
+  if (!biz) return toast('请填写业务单据号');
+  closeDrawer();
+  toast('已发起调试实例 ' + biz + '（' + d.name + ' ' + d.ver + '），可在运行监控查看');
+}
+
+function openDefExport(key) {
+  var d = DEFS.filter(function (x) { return x.key === key; })[0];
+  if (!d) return;
+  window._defKey = key;
+  simpleDrawer('导出流程包 · ' + d.name, '导出当前部署版本 ' + d.ver + ' 的定义、表单与规则',
+    '<div class="prop-check"><input type="checkbox" checked> 流程定义（BPMN / JSON）</div>' +
+    '<div class="prop-check"><input type="checkbox" checked> 节点与条件分支</div>' +
+    '<div class="prop-check"><input type="checkbox" checked> 表单结构与字段权限</div>' +
+    '<div class="prop-check"><input type="checkbox"> 历史版本记录</div>' +
+    '<div class="prop-check"><input type="checkbox"> 运行实例数据（脱敏）</div>' +
+    '<p class="hint" style="margin-top:10px">导出包可用于测试环境导入；运行实例数据默认不导出，勾选后需二次确认。</p>' +
+    '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">取消</button><button class="btn btn-primary" onclick="doDefExport()">导出</button></div>');
+}
+
+function doDefExport() {
+  var d = DEFS.filter(function (x) { return x.key === window._defKey; })[0];
+  if (!d) return;
+  closeDrawer();
+  toast('已导出「' + d.name + '」流程包 ' + d.ver + '（原型占位）');
 }
 
 function toggleDef(key) {
@@ -2820,8 +2994,8 @@ function updateFdMeta() {
 }
 
 /* ===== 表单版本（草稿 / 发布 / 历史 / 复制） ===== */
-function ensureFormVersions() {
-  var key = FORM_META.key;
+function ensureFormVersions(key) {
+  key = key || FORM_META.key;
   if (FORM_VERSIONS[key]) return FORM_VERSIONS[key];
   var f = FORMS.filter(function (x) { return x.key === key; })[0];
   var arr = [];
