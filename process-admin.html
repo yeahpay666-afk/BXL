@@ -722,24 +722,12 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="page-head">
         <div>
           <div class="page-title">运行监控</div>
-          <div class="page-desc">中台 BPM 引擎运行看板与实例监控 · 自建流程在中台流转；点击统计卡可快速筛选实例</div>
+          <div class="page-desc">中台 BPM 引擎运行看板与实例监控 · 自建流程在中台流转</div>
         </div>
         <div class="page-actions">
           <button class="btn" onclick="switchPage('migrate','迁移与归档')">查看迁移进度</button>
           <button class="btn btn-primary" onclick="openDesigner()">+ 新建流程</button>
         </div>
-      </div>
-      <div class="stats">
-        <div class="stat"><div class="stat-label">中台在跑流程定义</div><div class="stat-value">26</div><div class="stat-sub">草稿 4 · 已发布 22</div></div>
-        <div class="stat stat-link" onclick="gotoInstance('运行中')"><div class="stat-label">运行中实例</div><div class="stat-value">18</div><div class="stat-sub warn">超时 3 · 挂起 1</div></div>
-        <div class="stat stat-link" onclick="location.href='todo-list.html'"><div class="stat-label">待办任务</div><div class="stat-value">15</div><div class="stat-sub">统一在「我的待办」处理</div></div>
-        <div class="stat stat-link" onclick="gotoInstance('已完成')"><div class="stat-label">本月完成</div><div class="stat-value">386</div><div class="stat-sub ok">平均时长 6.4h</div></div>
-      </div>
-      <div class="card card-pad" style="margin-bottom:12px">
-        <div class="section-title">待处理事项</div>
-        <div class="list-line"><span>「中台-合同评审」v3 已发布，3 个在途实例仍按 v2 流转</span><span class="muted">11-27 09:20</span></div>
-        <div class="list-line"><span>「中台-费用预支」有 2 个实例超时未处理</span><span class="muted">11-27 08:45</span></div>
-        <div class="list-line"><span>OA 存量流程「8D报告（国际）」聚合同步失败</span><span class="muted">11-26 18:10</span></div>
       </div>
       <div class="toolbar">
         <div class="search-box"><span>⌕</span><input id="insKw" placeholder="实例编号 / 业务单据号 / 发起人" oninput="renderInstance()"></div>
@@ -750,7 +738,7 @@ tbody tr:hover td { background: #fafbfc; }
         </select>
         <button class="btn" style="margin-left:auto" onclick="toast('导出实例清单（原型占位）')">导出</button>
       </div>
-      <div class="table-wrap" style="margin-bottom:12px">
+      <div class="table-wrap">
         <table>
           <thead>
             <tr>
@@ -760,13 +748,6 @@ tbody tr:hover td { background: #fafbfc; }
           </thead>
           <tbody id="instanceBody"></tbody>
         </table>
-      </div>
-
-      <div class="card card-pad">
-        <div class="section-title">引擎边界</div>
-        <div class="list-line"><span>中台 BPM 自建流程</span><span class="muted">建模、表单、实例、任务、事件均在中台，共 26 个定义</span></div>
-        <div class="list-line"><span>OA / 每刻存量流程</span><span class="muted">继续在原系统流转，中台只聚合待办、只读状态，共 167 个</span></div>
-        <div class="list-line"><span>迁移</span><span class="muted">按分类分批迁入，历史实例归档只读留存（见「迁移与归档」）</span></div>
       </div>
     </section>
 
@@ -1457,14 +1438,6 @@ function offlineModel(id) {
   m.state = '草稿';
   renderModel();
   toast('「' + m.name + '」已停用，新实例不可发起，在途实例继续流转');
-}
-
-function gotoInstance(state) {
-  var sel = document.getElementById('insState');
-  if (sel) { sel.value = state; renderInstance(); }
-  var body = document.getElementById('instanceBody');
-  var wrap = body ? body.closest('.table-wrap') : null;
-  if (wrap && typeof wrap.scrollIntoView === 'function') wrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 function renderInstance() {
