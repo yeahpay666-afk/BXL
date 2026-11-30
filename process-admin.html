@@ -215,9 +215,19 @@ tbody tr:last-child td { border-bottom: none; }
   gap: 14px; margin-bottom: 14px;
 }
 .nd-head-left { display: flex; align-items: center; gap: 14px; }
+.nd-back { font-size: 13px; color: #64748b; cursor: pointer; }
+.nd-back:hover { color: #2f6fe4; }
+#page-newdoc.active {
+  display: flex; flex-direction: column;
+  min-height: calc(100vh - 144px); margin-bottom: -32px;
+}
 .nd-card {
   background: #fff; border: 1px solid #e5e7eb; border-radius: 3px;
-  padding: 18px 20px; width: 100%;
+  padding: 18px 20px; width: 100%; flex: 1 1 auto;
+  display: flex; flex-direction: column; box-sizing: border-box;
+}
+.nd-card-actions {
+  display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 16px;
 }
 .nd-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
 .nd-form .sf-full { grid-column: 1 / -1; }
@@ -225,7 +235,6 @@ tbody tr:last-child td { border-bottom: none; }
 @media (max-width: 900px) {
   .nd-form { grid-template-columns: 1fr; }
 }
-.nd-foot { display: flex; gap: 8px; margin-top: 18px; padding-top: 14px; border-top: 1px solid #f1f5f9; }
 .nd-empty { font-size: 13px; color: #9aa1ab; padding: 10px 0; }
 
 .start-form-tip {
@@ -956,7 +965,7 @@ tbody tr:hover td { background: #fafbfc; }
     <section class="page" id="page-newdoc">
       <div class="nd-head">
         <div class="nd-head-left">
-          <button class="btn btn-sm" onclick="backToStart()">‹ 返回</button>
+          <span class="nd-back" onclick="backToStart()">‹ 返回</span>
           <div>
             <div class="page-title" id="ndTitle">—</div>
             <div class="page-desc" id="ndSub">—</div>
@@ -2141,11 +2150,20 @@ function openStartFlow(id) {
         }).join('') + '</div>';
     }
   }
-  body += '<div class="nd-foot"><button class="btn" onclick="backToStart()">取消</button>' +
-    '<button class="btn btn-primary" onclick="submitStartFlow()">提交</button></div>';
+  var actions = '<div class="nd-card-actions">' +
+      '<button class="btn" onclick="saveStartDraft()">存为草稿</button>' +
+      '<button class="btn btn-primary" onclick="submitStartFlow()">提交</button>' +
+    '</div>';
+  body = actions + body;
   document.getElementById('ndForm').innerHTML = body;
   switchPage('newdoc', '新建单据');
   window.scrollTo(0, 0);
+}
+
+/* 发起页：存为草稿（原型演示） */
+function saveStartDraft() {
+  toast('已存为草稿（原型演示，未写入待办）');
+  setTimeout(backToStart, 400);
 }
 
 function backToStart() {
