@@ -867,9 +867,9 @@ tbody tr:hover td { background: #fafbfc; }
   <aside class="side">
     <div class="side-group" onclick="toggleSideGroup(this)">流程管理</div>
     <div class="side-item active" data-page="start" onclick="switchPage('start','新建流程')">新建流程</div>
-    <div class="side-item" data-page="overview" onclick="switchPage('overview','运行监控')">运行监控</div>
 
     <div class="side-group" onclick="toggleSideGroup(this)">配置管理</div>
+    <div class="side-item" data-page="overview" onclick="switchPage('overview','运行监控')">运行监控</div>
     <div class="side-item" data-page="model" onclick="switchPage('model','流程建模')">流程建模</div>
     <div class="side-item" data-page="form" onclick="switchPage('form','表单管理')">表单管理</div>
     <div class="side-item" data-page="definition" onclick="switchPage('definition','流程定义与部署')">流程定义与部署</div>
@@ -924,7 +924,6 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="page-head">
         <div>
           <div class="page-title">运行监控</div>
-          <div class="page-desc">中台 BPM 引擎运行看板与实例监控 · 自建流程在中台流转</div>
         </div>
         <div class="page-actions">
           <button class="btn" onclick="switchPage('migrate','迁移与归档')">查看迁移进度</button>
@@ -938,7 +937,7 @@ tbody tr:hover td { background: #fafbfc; }
           <option value="all">全部状态</option><option value="运行中">运行中</option><option value="已完成">已完成</option>
           <option value="已终止">已终止</option><option value="已挂起">已挂起</option>
         </select>
-        <button class="btn" style="margin-left:auto" onclick="toast('导出实例清单（原型占位）')">导出</button>
+        <button class="btn" style="margin-left:auto" onclick="exportInstances()">导出</button>
       </div>
       <div class="table-wrap">
         <table>
@@ -959,7 +958,6 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="page-head">
         <div>
           <div class="page-title">流程建模</div>
-          <div class="page-desc">节点式轻量化编排：串行审批、条件分支、会签/或签、抄送；发布后生成流程定义版本，在途实例不受新版本影响</div>
         </div>
         <div class="page-actions">
           <button class="btn" onclick="openCategoryManage()">分类管理</button>
@@ -996,7 +994,7 @@ tbody tr:hover td { background: #fafbfc; }
         </div>
         <div class="page-actions">
           <button class="btn" onclick="openFormCreate()">在线设计表单</button>
-          <button class="btn btn-primary" onclick="toast('新建 URL 表单：填写表单 Key 与地址（原型占位）')">+ 新建表单</button>
+          <button class="btn btn-primary" onclick="openFormTypePicker()">+ 新建表单</button>
         </div>
       </div>
       <div class="toolbar">
@@ -1021,7 +1019,6 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="page-head">
         <div>
           <div class="page-title">流程定义与部署</div>
-          <div class="page-desc">流程建模发布后在此生成可部署定义，节点引用的表单来自表单管理；支持无表单调试、挂起、停用与流程导出。多版本并存，在途实例继续按旧版本流转，状态与流程建模双向同步</div>
         </div>
       </div>
       <div class="toolbar">
@@ -1031,7 +1028,7 @@ tbody tr:hover td { background: #fafbfc; }
           <option value="已挂起">已挂起</option><option value="停用">停用</option>
         </select>
         <div class="toolbar-right">
-          <button class="btn" onclick="toast('导入流程包：支持 .bpmn / 中台流程包（原型占位）')">导入流程</button>
+          <button class="btn" onclick="openImportFlow()">导入流程</button>
         </div>
       </div>
       <div class="table-wrap">
@@ -1050,10 +1047,9 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="page-head">
         <div>
           <div class="page-title">规则与事件</div>
-          <div class="page-desc">内置规则可直接启用，也可自定义办理人、条件、超时规则与流程事件；自定义规则按优先级匹配，支持 Webhook 与脚本</div>
         </div>
         <div class="page-actions">
-          <button class="btn" onclick="toast('已导出规则清单（原型占位）')">导出</button>
+          <button class="btn" onclick="exportRules()">导出</button>
           <button class="btn btn-primary" id="btnNewRule" onclick="openRuleBuilder()">+ 新建办理人规则</button>
         </div>
       </div>
@@ -1068,11 +1064,11 @@ tbody tr:hover td { background: #fafbfc; }
           <table class="mini-table">
             <thead><tr><th>规则名称</th><th>类型</th><th>取值</th><th>应用于</th><th>状态</th><th style="width:80px">操作</th></tr></thead>
             <tbody id="tbAssign">
-              <tr><td class="t-name">直属上级审批</td><td>组织关系</td><td>发起人的直接上级</td><td>合同评审 · 部门审核</td><td><span class="pill on">启用</span></td><td><button class="btn-link" onclick="toast('规则编辑（原型占位）')">编辑</button></td></tr>
-              <tr><td class="t-name">部门负责人</td><td>组织关系</td><td>发起人所属部门负责人</td><td>费用预支 · 部门审批</td><td><span class="pill on">启用</span></td><td><button class="btn-link" onclick="toast('规则编辑（原型占位）')">编辑</button></td></tr>
-              <tr><td class="t-name">法务角色会签</td><td>角色</td><td>角色「法务专员」全部成员</td><td>合同评审 · 法务会签</td><td><span class="pill on">启用</span></td><td><button class="btn-link" onclick="toast('规则编辑（原型占位）')">编辑</button></td></tr>
-              <tr><td class="t-name">金额分级指派</td><td>表单字段</td><td>金额 ≥ 20 万指派财务总监</td><td>费用预支 · 财务审核</td><td><span class="pill on">启用</span></td><td><button class="btn-link" onclick="toast('规则编辑（原型占位）')">编辑</button></td></tr>
-              <tr><td class="t-name">指定用户</td><td>人员</td><td>张建国、陈曦</td><td>印章借用 · 审批</td><td><span class="pill off">停用</span></td><td><button class="btn-link" onclick="toast('规则编辑（原型占位）')">编辑</button></td></tr>
+              <tr><td class="t-name">直属上级审批</td><td>组织关系</td><td>发起人的直接上级</td><td>合同评审 · 部门审核</td><td><span class="pill on">启用</span></td><td><button class="btn-link" onclick="openRuleEdit('assign',this)">编辑</button></td></tr>
+              <tr><td class="t-name">部门负责人</td><td>组织关系</td><td>发起人所属部门负责人</td><td>费用预支 · 部门审批</td><td><span class="pill on">启用</span></td><td><button class="btn-link" onclick="openRuleEdit('assign',this)">编辑</button></td></tr>
+              <tr><td class="t-name">法务角色会签</td><td>角色</td><td>角色「法务专员」全部成员</td><td>合同评审 · 法务会签</td><td><span class="pill on">启用</span></td><td><button class="btn-link" onclick="openRuleEdit('assign',this)">编辑</button></td></tr>
+              <tr><td class="t-name">金额分级指派</td><td>表单字段</td><td>金额 ≥ 20 万指派财务总监</td><td>费用预支 · 财务审核</td><td><span class="pill on">启用</span></td><td><button class="btn-link" onclick="openRuleEdit('assign',this)">编辑</button></td></tr>
+              <tr><td class="t-name">指定用户</td><td>人员</td><td>张建国、陈曦</td><td>印章借用 · 审批</td><td><span class="pill off">停用</span></td><td><button class="btn-link" onclick="openRuleEdit('assign',this)">编辑</button></td></tr>
             </tbody>
           </table>
         </div>
@@ -1080,10 +1076,10 @@ tbody tr:hover td { background: #fafbfc; }
           <table class="mini-table">
             <thead><tr><th>所属流程</th><th>分支条件</th><th>目标节点</th><th>优先级</th><th style="width:80px">操作</th></tr></thead>
             <tbody id="tbCond">
-              <tr><td class="t-name">合同评审</td><td class="mono">amount &gt; 500000</td><td>总裁审批</td><td>1</td><td><button class="btn-link" onclick="toast('条件编辑（原型占位）')">编辑</button></td></tr>
-              <tr><td class="t-name">合同评审</td><td class="mono">contractType == '框架'</td><td>法务会签</td><td>2</td><td><button class="btn-link" onclick="toast('条件编辑（原型占位）')">编辑</button></td></tr>
-              <tr><td class="t-name">费用预支</td><td class="mono">days &gt; 3</td><td>财务总监审批</td><td>1</td><td><button class="btn-link" onclick="toast('条件编辑（原型占位）')">编辑</button></td></tr>
-              <tr><td class="t-name">供应商引入</td><td class="mono">isNewSupplier == true</td><td>质量部审核</td><td>1</td><td><button class="btn-link" onclick="toast('条件编辑（原型占位）')">编辑</button></td></tr>
+              <tr><td class="t-name">合同评审</td><td class="mono">amount &gt; 500000</td><td>总裁审批</td><td>1</td><td><button class="btn-link" onclick="openRuleEdit('condition',this)">编辑</button></td></tr>
+              <tr><td class="t-name">合同评审</td><td class="mono">contractType == '框架'</td><td>法务会签</td><td>2</td><td><button class="btn-link" onclick="openRuleEdit('condition',this)">编辑</button></td></tr>
+              <tr><td class="t-name">费用预支</td><td class="mono">days &gt; 3</td><td>财务总监审批</td><td>1</td><td><button class="btn-link" onclick="openRuleEdit('condition',this)">编辑</button></td></tr>
+              <tr><td class="t-name">供应商引入</td><td class="mono">isNewSupplier == true</td><td>质量部审核</td><td>1</td><td><button class="btn-link" onclick="openRuleEdit('condition',this)">编辑</button></td></tr>
             </tbody>
           </table>
         </div>
@@ -1091,9 +1087,9 @@ tbody tr:hover td { background: #fafbfc; }
           <table class="mini-table">
             <thead><tr><th>规则名称</th><th>适用节点</th><th>时限</th><th>超时动作</th><th style="width:80px">操作</th></tr></thead>
             <tbody id="tbSla">
-              <tr><td class="t-name">审批超时提醒</td><td>全部审批节点</td><td>24 小时</td><td>提醒处理人 + 抄送上级</td><td><button class="btn-link" onclick="toast('超时规则编辑（原型占位）')">编辑</button></td></tr>
-              <tr><td class="t-name">财务审核加急</td><td>费用预支 · 财务审核</td><td>8 小时</td><td>提醒 + 标记超时</td><td><button class="btn-link" onclick="toast('超时规则编辑（原型占位）')">编辑</button></td></tr>
-              <tr><td class="t-name">法务会签超时</td><td>合同评审 · 法务会签</td><td>48 小时</td><td>自动升级至法务负责人</td><td><button class="btn-link" onclick="toast('超时规则编辑（原型占位）')">编辑</button></td></tr>
+              <tr><td class="t-name">审批超时提醒</td><td>全部审批节点</td><td>24 小时</td><td>提醒处理人 + 抄送上级</td><td><button class="btn-link" onclick="openRuleEdit('sla',this)">编辑</button></td></tr>
+              <tr><td class="t-name">财务审核加急</td><td>费用预支 · 财务审核</td><td>8 小时</td><td>提醒 + 标记超时</td><td><button class="btn-link" onclick="openRuleEdit('sla',this)">编辑</button></td></tr>
+              <tr><td class="t-name">法务会签超时</td><td>合同评审 · 法务会签</td><td>48 小时</td><td>自动升级至法务负责人</td><td><button class="btn-link" onclick="openRuleEdit('sla',this)">编辑</button></td></tr>
             </tbody>
           </table>
         </div>
@@ -1101,9 +1097,9 @@ tbody tr:hover td { background: #fafbfc; }
           <table class="mini-table">
             <thead><tr><th>事件名称</th><th>事件类型</th><th>异步</th><th>动作</th><th>状态</th><th style="width:80px">操作</th></tr></thead>
             <tbody id="tbEvent">
-              <tr><td class="t-name">回写业务状态</td><td class="mono">TASK_CREATED / PROCESS_COMPLETED</td><td>否</td><td>更新业务单据状态为「审批中 / 已通过」</td><td><span class="pill on">启用</span></td><td><button class="btn-link" onclick="toast('脚本编辑（原型占位）')">编辑</button></td></tr>
-              <tr><td class="t-name">退回标记</td><td class="mono">TASK_CREATED</td><td>否</td><td>判断回退命令，业务状态置为「已退回」</td><td><span class="pill on">启用</span></td><td><button class="btn-link" onclick="toast('脚本编辑（原型占位）')">编辑</button></td></tr>
-              <tr><td class="t-name">抄送通知</td><td class="mono">PROCESS_COMPLETED</td><td>是</td><td>向发起人与抄送人发送待阅消息</td><td><span class="pill on">启用</span></td><td><button class="btn-link" onclick="toast('脚本编辑（原型占位）')">编辑</button></td></tr>
+              <tr><td class="t-name">回写业务状态</td><td class="mono">TASK_CREATED / PROCESS_COMPLETED</td><td>否</td><td>更新业务单据状态为「审批中 / 已通过」</td><td><span class="pill on">启用</span></td><td><button class="btn-link" onclick="openRuleEdit('event',this)">编辑</button></td></tr>
+              <tr><td class="t-name">退回标记</td><td class="mono">TASK_CREATED</td><td>否</td><td>判断回退命令，业务状态置为「已退回」</td><td><span class="pill on">启用</span></td><td><button class="btn-link" onclick="openRuleEdit('event',this)">编辑</button></td></tr>
+              <tr><td class="t-name">抄送通知</td><td class="mono">PROCESS_COMPLETED</td><td>是</td><td>向发起人与抄送人发送待阅消息</td><td><span class="pill on">启用</span></td><td><button class="btn-link" onclick="openRuleEdit('event',this)">编辑</button></td></tr>
             </tbody>
           </table>
           <p class="hint" style="margin-top:10px">脚本支持 Groovy / Beetl，在线编辑并可在发布前试运行；执行失败会记录到实例日志并告警。</p>
@@ -1116,11 +1112,10 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="page-head">
         <div>
           <div class="page-title">迁移与归档</div>
-          <div class="page-desc">存量流程不强制搬迁：新流程只在中台建，存量按分类分批迁入；迁完的分类整批切换，历史实例归档只读留存</div>
         </div>
         <div class="page-actions">
-          <button class="btn" onclick="toast('导出迁移清单（原型占位）')">导出清单</button>
-          <button class="btn btn-primary" onclick="toast('已提交迁移批次申请，待审批（原型占位）')">+ 新建迁移批次</button>
+          <button class="btn" onclick="exportMigrateList()">导出清单</button>
+          <button class="btn btn-primary" onclick="openMigrateForm()">+ 新建迁移批次</button>
         </div>
       </div>
       <div class="stats">
@@ -1138,15 +1133,6 @@ tbody tr:hover td { background: #fafbfc; }
         </table>
         <div class="pager" id="migratePager"></div>
       </div>
-      <div class="card card-pad">
-        <div class="section-title">迁移与归档规则</div>
-        <div class="list-line"><span>1. 新流程只在中台建</span><span class="muted">2026-12-01 起新增审批需求统一走中台 BPM，不再在 OA 新建</span></div>
-        <div class="list-line"><span>2. 存量原系统跑完</span><span class="muted">迁移时点在途实例不迁移，继续在原系统流转至结束，结束后再归档</span></div>
-        <div class="list-line"><span>3. 按分类整批切换</span><span class="muted">同一分类下流程一次性切换，避免同名流程在两个系统同时可发起</span></div>
-        <div class="list-line"><span>4. 历史实例只读</span><span class="muted">归档数据不可办理、不可退回，仅保留查询、下载与审计追溯</span></div>
-        <div class="list-line"><span>5. 归档保留期</span><span class="muted">按制度保存 10 年；到期前 90 天提示，经审批后可销毁</span></div>
-        <div class="list-line"><span>6. 待办双写规避</span><span class="muted">切换后原系统流程禁止发起，避免中台与 OA 同时产生待办</span></div>
-      </div>
     </section>
 
     <!-- 迁移任务台 -->
@@ -1154,10 +1140,9 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="page-head">
         <div>
           <div class="page-title">迁移任务台</div>
-          <div class="page-desc">批次执行与重试、四类校验、流程清单与归档日志；失败任务可单独重试，不影响已成功数据</div>
         </div>
         <div class="page-actions">
-          <button class="btn" onclick="toast('新建迁移批次（原型占位）')">+ 新建批次</button>
+          <button class="btn" onclick="openMigrateForm()">+ 新建批次</button>
           <button class="btn btn-primary" onclick="runMigCheck()">发起校验</button>
         </div>
       </div>
@@ -1199,10 +1184,9 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="page-head">
         <div>
           <div class="page-title">权限范围</div>
-          <div class="page-desc">控制各流程的可见、可发起与流程管理员；管理员可干预实例（挂起、终止、转办）</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" onclick="toast('新建授权（原型占位）')">+ 新建授权</button>
+          <button class="btn btn-primary" onclick="openScopeForm()">+ 新建授权</button>
         </div>
       </div>
       <div class="table-wrap">
@@ -1331,7 +1315,7 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="dz-meta" id="dzMeta">草稿 · 未发布 · 流程 Key：contract_review</div>
     </div>
     <div class="sp"></div>
-    <button class="btn" onclick="toast('预览：以发起人视角走一遍流程（原型占位）')">预览</button>
+    <button class="btn" onclick="openFlowPreview()">预览</button>
     <button class="btn" onclick="saveDesign('草稿')">保存草稿</button>
     <button class="btn btn-primary" onclick="saveDesign('发布')">发布流程</button>
   </div>
@@ -1866,16 +1850,17 @@ function startCtrl(f, i) {
     case 'members':
     case 'depts':
       var t = { person: '人员', dept: '部门', members: '成员', depts: '部门' }[f.type];
-      input = '<div class="sf-ph" onclick="toast(\'打开组织架构选择' + t + '（原型占位）\')">点击选择' + t + (f.type.indexOf('s') > -1 && f.type !== 'person' ? '，可多选' : '') + '</div>';
+      input = '<div class="sf-ph" id="sfph_' + i + '" onclick="pickStartObj(' + i + ',\'' + f.type + '\')">点击选择' + t +
+        (f.type === 'members' || f.type === 'depts' ? '，可多选' : '') + '</div>';
       break;
     case 'attachment':
-      input = '<div class="sf-ph" onclick="toast(\'选择文件上传（原型占位）\')">+ 上传附件</div>';
+      input = '<div class="sf-ph" id="sfph_' + i + '" onclick="pickStartFile(' + i + ',\'附件\')">+ 上传附件</div>';
       break;
     case 'image':
-      input = '<div class="sf-ph" onclick="toast(\'选择图片上传（原型占位）\')">+ 上传图片</div>';
+      input = '<div class="sf-ph" id="sfph_' + i + '" onclick="pickStartFile(' + i + ',\'图片\')">+ 上传图片</div>';
       break;
     case 'signature':
-      input = '<div class="fd-sign" onclick="toast(\'打开签名板（原型占位）\')"><span>✎</span>点击手写签名</div>';
+      input = '<div class="fd-sign" id="sfph_' + i + '" onclick="pickStartFile(' + i + ',\'签名\')"><span>✎</span>点击手写签名</div>';
       break;
     case 'table':
       var cols = f.columns && f.columns.length ? f.columns : ['名称', '金额', '数量'];
@@ -1889,6 +1874,36 @@ function startCtrl(f, i) {
   return '<div class="sf-row">' + lab + input + '</div>';
 }
 
+function jumpExternalForm(name) {
+  var f = FORMS.filter(function (x) { return x.name === name; })[0];
+  if (!f || !f.url) { toast('该表单尚未配置地址，请到「表单管理」配置'); return; }
+  window.open(f.url, '_blank');
+}
+
+function pickStartObj(i, type) {
+  var mode = (type === 'person' || type === 'members') ? 'person' : 'dept';
+  openPick(mode, '选择' + (mode === 'person' ? '人员' : '部门'),
+    mode === 'person' ? '展示格式：姓名-部门-职位，可多选' : '按组织架构勾选，可多选',
+    [], function (sel) {
+      var el = document.getElementById('sfph_' + i);
+      if (!el || !sel.length) return;
+      el.textContent = sel.slice(0, 2).join('、') + (sel.length > 2 ? ' 等 ' + sel.length + ' 项' : '');
+      el.style.color = '#1e293b';
+      el.style.borderStyle = 'solid';
+      el.setAttribute('data-filled', '1');
+    });
+}
+
+function pickStartFile(i, kind) {
+  var el = document.getElementById('sfph_' + i);
+  if (!el) return;
+  el.textContent = kind + '已上传：' + (kind === '签名' ? '签名图片.png' : '演示文件.pdf');
+  el.style.color = '#1e293b';
+  el.style.borderStyle = 'solid';
+  el.setAttribute('data-filled', '1');
+  toast(kind + '已添加（原型演示）');
+}
+
 function openStartFlow(id) {
   var m = MODELS.find(function (x) { return x.id === id; });
   if (!m) return;
@@ -1900,12 +1915,12 @@ function openStartFlow(id) {
   document.getElementById('ndSub').textContent = m.cat + ' · ' + m.ver + ' · 表单：' + m.form;
   var body;
   if (isUrl) {
-    body = '<div class="start-form-tip">该流程使用 URL 表单，字段由外部系统提供；原型中以「前往外部表单」模拟跳转。</div>' +
-      '<div class="sf-row"><div class="sf-ph" onclick="toast(\'前往外部表单填写（原型占位）\')">前往外部表单填写</div></div>';
+    body = '<div class="start-form-tip">该流程使用 URL 表单，填写内容由外部系统承载；点击下方按钮跳转，未配置地址时请先到「表单管理」配置。</div>' +
+      '<div class="sf-row"><div class="sf-ph" onclick="jumpExternalForm(\'' + esc(formNameOf(m)) + '\')">前往外部表单填写</div></div>';
   } else if (!fs.length) {
     body = '<div class="start-form-tip">该流程暂未配置表单字段，提交后将直接进入第一个审批环节。</div>';
   } else {
-    body = '<div class="start-form-tip">带 <span class="req">*</span> 为必填项；人员、部门、附件、签名等为原型占位控件，点击可模拟选择。</div>' +
+    body = '<div class="start-form-tip">带 <span class="req">*</span> 为必填项；人员、部门、附件、签名等控件点击即可选择或上传。</div>' +
       fs.map(function (f, i) { return startCtrl(f, i); }).join('');
   }
   body += '<div class="nd-foot"><button class="btn" onclick="backToStart()">取消</button>' +
@@ -1952,9 +1967,11 @@ function submitStartFlow() {
   if (!m) return;
   var isUrl = /URL/.test(m.form || '');
   var fs = isUrl ? [] : startFieldsOf(m);
+  var NO_VALUE = { person: 1, dept: 1, members: 1, depts: 1, attachment: 1, image: 1, signature: 1, table: 1 };
   for (var i = 0; i < fs.length; i++) {
     var f = fs[i];
     if (!f.required || f.type === 'note' || f.type === 'group') continue;
+    if (NO_VALUE[f.type]) continue;
     if (f.type === 'radio' || f.type === 'checkbox') {
       if (!document.querySelectorAll('input[name="sf_' + i + '"]:checked').length) return toast('请填写「' + f.label + '」');
       continue;
@@ -2034,7 +2051,7 @@ function renderForm() {
     var ops = '<button class="btn-link" onclick="openFormDetail(\'' + f.name + '\')">详情</button>' +
       (f.type === '在线设计'
         ? '<button class="btn-link" onclick="openFormDesigner(\'' + f.name + '\')">设计</button>'
-        : '<button class="btn-link" onclick="toast(\'配置 URL 表单地址（原型占位）\')">配置地址</button>') +
+        : '<button class="btn-link" onclick="openUrlFormEdit(\'' + f.name + '\')">配置地址</button>') +
       '<button class="btn-link" onclick="openFormPermission(\'' + f.name + '\')">权限</button>';
     if (f.state === '草稿') {
       ops += '<button class="btn-link" onclick="publishFormItem(\'' + f.name + '\')">发布</button>';
@@ -2247,8 +2264,28 @@ function openDefExport(key) {
 function doDefExport() {
   var d = DEFS.filter(function (x) { return x.key === window._defKey; })[0];
   if (!d) return;
+  var m = defModelOf(d.key);
+  var pkg = {
+    name: d.name,
+    key: d.key,
+    version: d.ver,
+    state: d.state,
+    deployedAt: d.at,
+    form: m ? m.form : '',
+    nodes: m ? nodesFor(m) : [],
+    exportedAt: '2026-11-30 15:20'
+  };
+  var blob = new Blob([JSON.stringify(pkg, null, 2)], { type: 'application/json;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = d.name + '-' + d.ver + '.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   closeDrawer();
-  toast('已导出「' + d.name + '」流程包 ' + d.ver + '（原型占位）');
+  toast('已导出「' + d.name + '」流程包 ' + d.ver);
 }
 
 function toggleDef(key) {
@@ -2284,12 +2321,410 @@ function renderMigrate() {
 }
 
 function renderScopes() {
-  document.getElementById('scopeBody').innerHTML = SCOPES.map(function (s) {
+  document.getElementById('scopeBody').innerHTML = SCOPES.map(function (s, i) {
     return '<tr><td class="t-name">' + s.obj + '</td><td>' + s.type + '</td><td>' + s.visible + '</td>' +
       '<td>' + s.create + '</td><td>' + s.admin + '</td>' +
-      '<td><button class="btn-link" onclick="toast(\'授权编辑（原型占位）\')">编辑</button></td></tr>';
+      '<td><button class="btn-link" onclick="openScopeForm(' + i + ')">编辑</button></td></tr>';
   }).join('');
   paginate('scopeBody', 'scopePager', 'scope', 5);
+}
+
+/* 新建 / 编辑授权 */
+var _scopeEditIdx = null;
+var _scopeObjs = [];
+
+function openScopeForm(idx) {
+  _scopeEditIdx = (typeof idx === 'number') ? idx : null;
+  var s = _scopeEditIdx === null ? null : SCOPES[_scopeEditIdx];
+  _scopeObjs = s ? [s.obj] : [];
+  var types = ['部门', '角色', '人员', '组织'];
+  simpleDrawer(s ? '编辑授权 · ' + s.obj : '新建授权', '控制授权对象可见、可发起与流程管理员权限',
+    '<div class="cat-grid">' +
+      '<div class="prop-row"><div class="prop-label">对象类型 <i class="req">*</i></div>' +
+        '<select class="prop-select" id="scType" onchange="onScopeTypeChange()">' +
+        types.map(function (t) { return '<option' + (s && s.type === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') +
+        '</select></div>' +
+      '<div class="prop-row"><div class="prop-label">可见流程 <i class="req">*</i></div>' +
+        '<select class="prop-select" id="scVisible" onchange="onScopeVisibleChange()">' +
+        ['全部流程', '仅本部门流程', '指定流程'].map(function (t) { return '<option>' + t + '</option>'; }).join('') +
+        '</select></div>' +
+    '</div>' +
+    '<div class="prop-row"><div class="prop-label">授权对象 <i class="req">*</i></div>' +
+      '<div class="pick-field"><div class="pick-chips" id="scChips"></div>' +
+      '<button type="button" class="pick-add" id="scAddBtn" onclick="openScopeObjPicker()">+ 选择</button></div></div>' +
+    '<div class="cat-grid">' +
+      '<div class="prop-row"><div class="prop-label">可见流程数</div><input class="prop-input" id="scVisibleCnt" type="number" value="' + (s ? s.visible : '26') + '"></div>' +
+      '<div class="prop-row"><div class="prop-label">可发起流程数</div><input class="prop-input" id="scCreateCnt" type="number" value="' + (s ? s.create : '20') + '"></div>' +
+    '</div>' +
+    '<label class="prop-switch"><input type="checkbox" id="scAdmin"' + (s && s.admin === '是' ? ' checked' : '') + '> 设为流程管理员（可干预实例：挂起 / 终止 / 转办）</label>' +
+    '<p class="hint" style="margin-top:6px">部门默认包含子部门；人员授权优先级高于角色与部门。可见但不发起表示只能查看流程与实例。</p>' +
+    '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">取消</button><button class="btn btn-primary" onclick="saveScopeForm()">保存</button></div>');
+  renderScopeChipsForm();
+  if (s) {
+    document.getElementById('scVisible').value = Number(s.visible) >= 26 ? '全部流程' : '仅本部门流程';
+  }
+  onScopeTypeChange();
+}
+
+function renderScopeChipsForm() {
+  var box = document.getElementById('scChips');
+  if (!box) return;
+  box.innerHTML = _scopeObjs.length
+    ? _scopeObjs.map(function (o) {
+        return '<span class="pick-chip">' + esc(o) + '<i onclick="removeScopeObj(\'' + esc(o) + '\')">×</i></span>';
+      }).join('')
+    : '<span class="pick-empty">未选择对象</span>';
+}
+
+function removeScopeObj(o) {
+  _scopeObjs = _scopeObjs.filter(function (x) { return x !== o; });
+  renderScopeChipsForm();
+}
+
+var SCOPE_ROLES = ['流程管理员', '法务专员', '财务专员', '行政主管', '采购主管', '部门负责人'];
+
+function onScopeTypeChange() {
+  var type = document.getElementById('scType').value;
+  var btn = document.getElementById('scAddBtn');
+  if (!btn) return;
+  if (type === '角色') {
+    btn.style.display = 'none';
+    if (!_scopeObjs.length || SCOPE_ROLES.indexOf(_scopeObjs[0]) === -1) _scopeObjs = ['流程管理员'];
+    document.getElementById('scChips').innerHTML = '<select class="prop-select" onchange="_scopeObjs=[this.value]">' +
+      SCOPE_ROLES.map(function (r) { return '<option' + (_scopeObjs[0] === r ? ' selected' : '') + '>' + r + '</option>'; }).join('') +
+      '</select>';
+    return;
+  }
+  if (type === '组织') {
+    btn.style.display = 'none';
+    _scopeObjs = ['全公司'];
+    renderScopeChipsForm();
+    return;
+  }
+  btn.style.display = '';
+  if (_scopeObjs[0] === '全公司' || SCOPE_ROLES.indexOf(_scopeObjs[0]) > -1) _scopeObjs = [];
+  renderScopeChipsForm();
+}
+
+function onScopeVisibleChange() {
+  var v = document.getElementById('scVisible').value;
+  var one = document.getElementById('scVisibleCnt');
+  var two = document.getElementById('scCreateCnt');
+  if (v === '全部流程') { one.value = 26; two.value = 26; }
+  else if (v === '仅本部门流程') { one.value = 8; two.value = 6; }
+}
+
+function openScopeObjPicker() {
+  var type = document.getElementById('scType').value;
+  var mode = type === '人员' ? 'person' : 'dept';
+  openPick(mode, '选择' + type, mode === 'person' ? '展示格式：姓名-部门-职位' : '按组织架构勾选，部门默认包含子部门',
+    _scopeObjs, function (sel) {
+      _scopeObjs = sel;
+      renderScopeChipsForm();
+    });
+}
+
+function saveScopeForm() {
+  var type = document.getElementById('scType').value;
+  if (!_scopeObjs.length) return toast('请选择授权对象');
+  var obj = _scopeObjs.join('、');
+  var item = {
+    obj: obj,
+    type: type,
+    visible: document.getElementById('scVisibleCnt').value || '0',
+    create: document.getElementById('scCreateCnt').value || '0',
+    admin: document.getElementById('scAdmin').checked ? '是' : '否'
+  };
+  if (_scopeEditIdx === null) SCOPES.unshift(item);
+  else SCOPES[_scopeEditIdx] = item;
+  renderScopes();
+  closeDrawer();
+  toast(_scopeEditIdx === null ? '已新建授权「' + obj + '」' : '已保存授权「' + obj + '」');
+  _scopeEditIdx = null;
+}
+
+/* 导出实例清单 */
+function exportInstances() {
+  var kw = (document.getElementById('insKw').value || '').trim().toLowerCase();
+  var def = document.getElementById('insDef').value;
+  var st = document.getElementById('insState').value;
+  var rows = INSTANCES.filter(function (i) {
+    if (kw && i.id.toLowerCase().indexOf(kw) === -1 && i.biz.toLowerCase().indexOf(kw) === -1 && i.starter.indexOf(kw) === -1) return false;
+    if (def !== 'all' && i.def !== def) return false;
+    if (st !== 'all' && i.state !== st) return false;
+    return true;
+  });
+  var head = ['实例编号', '流程名称', '版本', '业务单据', '发起人', '当前节点', '当前处理人', '开始时间', '状态'];
+  var lines = [head.join(',')];
+  rows.forEach(function (i) {
+    lines.push([i.id, i.def, i.ver, i.biz, i.starter, i.node, i.handler, i.start, i.state].join(','));
+  });
+  downloadText('运行监控实例清单.csv', lines.join('\r\n'));
+  toast('已导出 ' + rows.length + ' 条实例记录');
+}
+
+function downloadText(filename, text) {
+  var blob = new Blob(['\uFEFF' + text], { type: 'text/csv;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+}
+
+/* 导出迁移清单 */
+function exportMigrateList() {
+  var head = ['批次', '迁移范围', '流程数', '进度', '状态', '负责人', '计划完成'];
+  var lines = [head.join(',')];
+  MIGRATES.forEach(function (m) {
+    lines.push([m.batch, m.scope, m.count, m.pct + '%', m.state, m.owner, m.plan].join(','));
+  });
+  downloadText('迁移批次清单.csv', lines.join('\r\n'));
+  toast('已导出 ' + MIGRATES.length + ' 个迁移批次');
+}
+
+/* 规则清单导出与编辑 */
+function exportRules() {
+  var KINDS = [['assign', '办理人规则', 'tbAssign'], ['condition', '条件规则', 'tbCond'], ['sla', '超时规则', 'tbSla'], ['event', '流程事件', 'tbEvent']];
+  var lines = ['规则类型,规则名称,取值 / 条件,应用 / 说明'];
+  KINDS.forEach(function (k) {
+    var tb = document.getElementById(k[2]);
+    if (!tb) return;
+    Array.prototype.forEach.call(tb.children, function (tr) {
+      var c = tr.children;
+      lines.push([k[1], (c[0] || {}).textContent || '', (c[2] || {}).textContent || '', (c[3] || {}).textContent || ''].join(','));
+    });
+  });
+  downloadText('规则清单.csv', lines.join('\r\n'));
+  toast('已导出规则清单');
+}
+
+function openRuleEdit(kind, el) {
+  var tr = el.closest('tr');
+  if (!tr) return;
+  var cells = tr.children;
+  var name = cells[0].textContent.trim();
+  var pillEl = tr.querySelector('.pill');
+  var enabled = pillEl ? pillEl.textContent.trim() === '启用' : null;
+  window._ruleEdit = { tr: tr };
+  var label = { assign: '办理人规则', condition: '条件规则', sla: '超时规则', event: '流程事件' }[kind] || '规则';
+  var target = cells[3] ? cells[3].textContent.trim() : '';
+  simpleDrawer('编辑' + label, '保存后立即对新建单据生效',
+    '<div class="cat-grid">' +
+      '<div class="prop-row"><div class="prop-label">规则名称 <i class="req">*</i></div><input class="prop-input" id="reName" maxlength="24" value="' + esc(name) + '"></div>' +
+    '</div>' +
+    (enabled !== null ? '<label class="prop-switch"><input type="checkbox" id="reOn"' + (enabled ? ' checked' : '') + '> 启用该规则</label>' : '') +
+    '<p class="hint">作用范围：' + esc(target || '—') + '。停用后该规则不参与匹配，已产生实例不受影响。</p>' +
+    '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">取消</button><button class="btn btn-primary" onclick="saveRuleEdit()">保存</button></div>');
+}
+
+function saveRuleEdit() {
+  var st = window._ruleEdit;
+  if (!st) return;
+  var name = document.getElementById('reName').value.trim();
+  if (!name) return toast('请填写规则名称');
+  st.tr.children[0].textContent = name;
+  var onEl = document.getElementById('reOn');
+  if (onEl) {
+    var p = st.tr.querySelector('.pill');
+    if (p) {
+      p.className = 'pill ' + (onEl.checked ? 'on' : 'off');
+      p.textContent = onEl.checked ? '启用' : '停用';
+    }
+  }
+  closeDrawer();
+  toast('规则「' + name + '」已更新');
+}
+
+/* URL 表单地址配置 */
+function openUrlFormEdit(name) {
+  var f = FORMS.filter(function (x) { return x.name === name; })[0];
+  if (!f) return;
+  simpleDrawer('配置表单地址 · ' + name, 'URL 表单由外部系统承载，中台保存地址并用于新建单据跳转',
+    '<div class="prop-row"><div class="prop-label">表单地址 <i class="req">*</i></div>' +
+      '<input class="prop-input" id="ufeUrl" value="' + esc(f.url || '') + '" placeholder="https://"></div>' +
+    '<p class="hint">保存后，新建该流程时点击「前往外部表单」将打开此地址；建议同时校验回调参数与字段映射。</p>' +
+    '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">取消</button>' +
+    '<button class="btn btn-primary" onclick="saveUrlFormEdit(\'' + esc(name) + '\')">保存</button></div>');
+}
+
+function saveUrlFormEdit(name) {
+  var f = FORMS.filter(function (x) { return x.name === name; })[0];
+  if (!f) return;
+  var url = document.getElementById('ufeUrl').value.trim();
+  if (!/^https?:\/\/.+/.test(url)) return toast('请填写以 http(s):// 开头的表单地址');
+  f.url = url;
+  closeDrawer();
+  toast('「' + name + '」表单地址已保存');
+}
+
+/* 迁移：映射配置 / 任务日志 / 归档报告 */
+function openMigMap(batch) {
+  var rows = [
+    ['formId', 'docNo', '直接映射'],
+    ['subject', 'title', '去除首尾空格'],
+    ['amount', 'amount', '金额 × 100 存分'],
+    ['deptId', 'dept', '按组织映射表转换'],
+    ['flowStatus', 'docStatus', '状态枚举映射'],
+    ['applyDate', 'applyTime', '日期格式化为 yyyy-MM-dd HH:mm']
+  ];
+  simpleDrawer('映射配置 · ' + batch, '源系统字段与中台表单字段映射，用于试迁移与数据转换',
+    '<table class="mini-table"><thead><tr><th>源系统字段</th><th>中台字段</th><th>转换规则</th></tr></thead><tbody>' +
+    rows.map(function (r) {
+      return '<tr><td class="mono">' + r[0] + '</td><td class="mono">' + r[1] + '</td><td class="muted">' + r[2] + '</td></tr>';
+    }).join('') + '</tbody></table>' +
+    '<p class="hint" style="margin-top:10px">未映射字段将丢弃；必填字段缺失会在校验阶段标记「映射缺失」，不会阻断批次。</p>' +
+    '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">取消</button>' +
+    '<button class="btn btn-primary" onclick="toast(\'映射配置已保存\');closeDrawer()">保存映射</button></div>');
+}
+
+function openMigLog(name) {
+  simpleDrawer('任务日志 · ' + name, '单条迁移任务的执行记录与校验明细',
+    '<div class="timeline">' +
+    '<div class="tl-item ok"><div class="tl-title">迁移完成</div><div class="tl-desc">11-27 14:22 · 写入 1,284 条，跳过重复 12 条，耗时 1m 42s</div></div>' +
+    '<div class="tl-item ok"><div class="tl-title">校验通过</div><div class="tl-desc">11-27 14:20 · 必填 / 类型 / 枚举 / 引用四类校验全部通过</div></div>' +
+    '<div class="tl-item"><div class="tl-title">开始迁移</div><div class="tl-desc">11-27 14:19 · 批次执行，并发度 4</div></div>' +
+    '</div>' +
+    '<p class="hint" style="margin-top:12px">失败任务会保留失败原因与源数据快照，修复后可单独重试，不影响已成功数据。</p>');
+}
+
+function exportArchiveReport(batch) {
+  var b = MIGRATES.filter(function (x) { return x.batch === batch; })[0];
+  if (!b) return;
+  var tasks = tasksOfBatch(batch);
+  var lines = ['批次,' + b.batch, '迁移范围,' + b.scope, '状态,' + b.state, '进度,' + b.pct + '%', '负责人,' + b.owner, ''];
+  lines.push('任务编号,流程,类型,状态,进度,耗时');
+  tasks.forEach(function (t) {
+    lines.push([t.id, t.name, t.type, t.state, t.pct + '%', t.dur].join(','));
+  });
+  downloadText(batch + '-归档报告.csv', lines.join('\r\n'));
+  toast('已导出「' + batch + '」归档报告');
+}
+
+/* 新建迁移批次 */
+function openMigrateForm() {
+  var cats = [];
+  MODELS.forEach(function (m) { if (cats.indexOf(m.cat) === -1) cats.push(m.cat); });
+  var next = 'B-2026-' + String(MIGRATES.length + 1).padStart(2, '0');
+  simpleDrawer('新建迁移批次', '按分类整批迁入，迁完后该分类流程在中台发起',
+    '<div class="cat-grid">' +
+      '<div class="prop-row"><div class="prop-label">批次号</div><input class="prop-input" id="mgBatch" value="' + next + '" readonly></div>' +
+      '<div class="prop-row"><div class="prop-label">负责人 <i class="req">*</i></div><input class="prop-input" id="mgOwner" maxlength="20" placeholder="如：张建国"></div>' +
+    '</div>' +
+    '<div class="prop-row"><div class="prop-label">迁移范围 <i class="req">*</i></div>' +
+      '<select class="prop-select" id="mgScope">' +
+      cats.map(function (c) { return '<option>' + c + '</option>'; }).join('') +
+      '</select></div>' +
+    '<div class="cat-grid">' +
+      '<div class="prop-row"><div class="prop-label">流程数</div><input class="prop-input" id="mgCount" type="number" value="8"></div>' +
+      '<div class="prop-row"><div class="prop-label">计划完成</div><input class="prop-input" id="mgPlan" type="date" value="2027-01-31"></div>' +
+    '</div>' +
+    '<p class="hint" style="margin-top:6px">新建批次为「待评估」状态，需完成映射配置与试迁移后才可切换；在途实例继续在原系统跑完。</p>' +
+    '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">取消</button><button class="btn btn-primary" onclick="saveMigrateForm()">创建批次</button></div>');
+}
+
+function saveMigrateForm() {
+  var owner = document.getElementById('mgOwner').value.trim();
+  if (!owner) return toast('请填写负责人');
+  var scope = document.getElementById('mgScope').value;
+  var count = document.getElementById('mgCount').value || '0';
+  var plan = document.getElementById('mgPlan').value || '—';
+  MIGRATES.unshift({
+    batch: document.getElementById('mgBatch').value,
+    scope: scope + '（' + count + ' 个流程）',
+    count: Number(count),
+    pct: 0,
+    state: '待评估',
+    owner: owner,
+    plan: plan
+  });
+  renderMigrate();
+  renderMigBoard();
+  closeDrawer();
+  toast('已创建迁移批次，状态「待评估」');
+}
+
+/* 新建表单：选择类型 */
+function openFormTypePicker() {
+  simpleDrawer('新建表单', '选择表单类型后继续配置',
+    '<div class="cat-grid">' +
+      '<div class="prop-row"><div class="prop-label">表单类型 <i class="req">*</i></div>' +
+        '<select class="prop-select" id="ftType" onchange="onFormTypeChange()">' +
+        '<option value="在线设计">在线设计表单</option><option value="URL表单">URL 表单（外部页面）</option>' +
+        '</select></div>' +
+    '</div>' +
+    '<div id="ftExtra"></div>' +
+    '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">取消</button>' +
+    '<button class="btn btn-primary" onclick="formTypeNext()">下一步</button></div>');
+  onFormTypeChange();
+}
+
+function onFormTypeChange() {
+  var t = document.getElementById('ftType').value;
+  var box = document.getElementById('ftExtra');
+  if (t === '在线设计') {
+    box.innerHTML = '<p class="hint">下一步填写表单名称与 Key，并进入在线设计器配置字段。</p>';
+    return;
+  }
+  box.innerHTML = '<div class="cat-grid">' +
+    '<div class="prop-row"><div class="prop-label">表单名称 <i class="req">*</i></div><input class="prop-input" id="ufName" maxlength="30" placeholder="如：印章借用申请"></div>' +
+    '<div class="prop-row"><div class="prop-label">表单 Key <i class="req">*</i></div><input class="prop-input" id="ufKey" value="form_' + String(Date.now()).slice(-6) + '"></div>' +
+    '</div>' +
+    '<div class="prop-row"><div class="prop-label">表单地址 <i class="req">*</i></div><input class="prop-input" id="ufUrl" placeholder="https://"></div>';
+}
+
+function formTypeNext() {
+  var t = document.getElementById('ftType').value;
+  if (t === '在线设计') { openFormCreate(); return; }
+  var name = document.getElementById('ufName').value.trim();
+  var key = document.getElementById('ufKey').value.trim();
+  var url = document.getElementById('ufUrl').value.trim();
+  if (!name) return toast('请填写表单名称');
+  if (!/^[a-z][a-z0-9_]{2,31}$/.test(key)) return toast('表单 Key 需 3-32 位小写字母开头');
+  if (!/^https?:\/\/.+/.test(url)) return toast('请填写以 http(s):// 开头的表单地址');
+  if (FORMS.some(function (f) { return f.name === name; })) return toast('表单名称「' + name + '」已存在');
+  FORMS.unshift({ name: name, key: key, type: 'URL表单', fields: 0, proc: '—', ver: 'v1', state: '启用' });
+  renderForm();
+  closeDrawer();
+  toast('URL 表单「' + name + '」已创建并启用');
+}
+
+/* 导入流程包 */
+function openImportFlow() {
+  window._importFile = '';
+  simpleDrawer('导入流程', '支持 .bpmn 与中台流程包（.zip），导入后生成草稿流程',
+    '<div class="prop-row"><div class="prop-label">流程包文件 <i class="req">*</i></div>' +
+      '<label class="pick-field" style="cursor:pointer;justify-content:center">' +
+      '<input type="file" accept=".bpmn,.zip" style="display:none" onchange="onImportFile(this)">' +
+      '<span id="impFileName" class="pick-empty">点击选择文件</span></label></div>' +
+    '<label class="prop-switch"><input type="checkbox" id="impForm" checked> 同时导入流程包内的表单</label>' +
+    '<label class="prop-switch"><input type="checkbox" id="impRule" checked> 同时导入办理人与条件规则</label>' +
+    '<p class="hint" style="margin-top:8px">导入的流程为草稿状态，需检查节点与表单绑定后手动发布；Key 冲突时会自动追加后缀。</p>' +
+    '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">取消</button>' +
+    '<button class="btn btn-primary" onclick="doImportFlow()">开始导入</button></div>');
+}
+
+function onImportFile(el) {
+  if (!el.files || !el.files.length) return;
+  window._importFile = el.files[0].name;
+  document.getElementById('impFileName').textContent = el.files[0].name;
+  document.getElementById('impFileName').className = '';
+}
+
+function doImportFlow() {
+  if (!window._importFile) return toast('请选择流程包文件');
+  var name = window._importFile.replace(/\.(bpmn|zip)$/i, '');
+  MODELS.unshift({
+    id: Date.now(), name: name, key: 'import_' + String(Date.now()).slice(-6), cat: '业务类',
+    ver: 'v0.1', nodes: 4, form: '默认表单', scope: '全公司',
+    state: '草稿', updated: '11-30 15:20', owner: '张建国', desc: '由流程包导入，待检查后发布'
+  });
+  renderModel();
+  closeDrawer();
+  toast('已导入「' + name + '」，请检查节点与表单后发布');
 }
 
 var CUSTOM_RULES = [];
@@ -2586,6 +3021,23 @@ function pickModelForm(formName) {
   toast('已引用表单「' + formName + '」，发布新版本后对新建单据生效');
 }
 
+function exportTrace(id) {
+  var i = INSTANCES.find(function (x) { return x.id === id; });
+  if (!i) return;
+  var lines = [
+    '实例编号,' + i.id,
+    '流程,' + i.def + ' ' + i.ver,
+    '业务单据,' + i.biz,
+    '发起人,' + i.starter,
+    '当前节点,' + i.node,
+    '当前处理人,' + i.handler,
+    '开始时间,' + i.start,
+    '状态,' + i.state
+  ];
+  downloadText(i.id + '-跟踪记录.csv', lines.join('\r\n'));
+  toast('已导出实例跟踪记录');
+}
+
 function showTrace(id) {
   var i = INSTANCES.find(function (x) { return x.id === id; });
   document.querySelector('#drawer .drawer-tabs').style.display = 'flex';
@@ -2620,7 +3072,7 @@ function showTrace(id) {
     (i.node === '—' ? '' : '<div class="tl-item"><div class="tl-title">抄送归档 <span class="pill gray">待到达</span></div><div class="tl-desc">—</div></div>') +
     '</div>' +
     '<div style="margin-top:14px;display:flex;gap:8px"><button class="btn btn-sm" onclick="openDrawer(1)">查看流程定义</button>' +
-    '<button class="btn btn-sm" onclick="toast(\'导出流程跟踪图（原型占位）\')">导出跟踪图</button></div>';
+    '<button class="btn btn-sm" onclick="exportTrace(\'' + i.id + '\')">导出跟踪记录</button></div>';
   document.getElementById('dp-form').innerHTML = '<div class="empty">实例表单数据请在业务单据中查看</div>';
   document.getElementById('dp-version').innerHTML = '<div class="empty">实例固定使用发起时的 ' + i.ver + '</div>';
   document.getElementById('dp-inst').innerHTML = '<div class="empty">当前为实例视图，请返回列表查看全部实例</div>';
@@ -3076,6 +3528,39 @@ function setProp(k, v) {
   if (!NODES[curNode]) return;
   NODES[curNode][k] = v;
   renderCanvas();
+}
+
+/* 设计器：发起人视角预览 */
+function openFlowPreview() {
+  var name = document.getElementById('dzName').textContent.trim() || '未命名流程';
+  var m = editModelId ? MODELS.find(function (x) { return x.id === editModelId; }) : null;
+  var formName = (newFlowDraft && newFlowDraft.form) || (m && m.form) || '';
+  var scope = (newFlowDraft && newFlowDraft.scope) || (m && m.scope) || '全公司';
+  var fs = formName ? startFieldsOf({ form: formName }) : [];
+  var nodes = NODES.map(function (n, i) {
+    var isLast = i === NODES.length - 1;
+    return '<div class="tl-item' + (i === 0 ? ' ok' : isLast ? '' : ' wait') + '">' +
+      '<div class="tl-title">' + esc(n.name) + '</div>' +
+      '<div class="tl-desc">' + (TYPE_LABEL[n.type] || n.type) +
+      (n.approver ? ' · 办理人：' + esc(n.approver) : '') + '</div></div>';
+  }).join('');
+  simpleDrawer('发起视角预览 · ' + name, '按当前编排模拟发起人看到的内容，不产生真实实例',
+    '<dl class="kv">' +
+      '<dt>流程名称</dt><dd>' + esc(name) + '</dd>' +
+      '<dt>节点数量</dt><dd>' + NODES.length + '</dd>' +
+      '<dt>关联表单</dt><dd>' + (formName ? esc(formName) : '未关联表单') + '</dd>' +
+      '<dt>发起范围</dt><dd>' + esc(scope) + '</dd>' +
+      '</dl>' +
+    '<div class="section-title">流转路径</div>' +
+    '<div class="timeline">' + nodes + '</div>' +
+    '<div class="section-title">表单字段（' + fs.length + '）</div>' +
+    (fs.length
+      ? '<table class="mini-table"><thead><tr><th>字段</th><th>类型</th><th>必填</th></tr></thead><tbody>' +
+        fs.map(function (f) {
+          return '<tr><td>' + esc(f.label) + '</td><td>' + (FD_TYPE[f.type] || {}).label + '</td><td>' + (f.required ? '是' : '否') + '</td></tr>';
+        }).join('') + '</tbody></table>'
+      : '<div class="empty">未关联表单，发起人仅填写流程说明</div>') +
+    '<p class="hint" style="margin-top:12px">预览不校验发布条件；发布前请确认至少包含一个审批节点。</p>');
 }
 
 function saveDesign(kind) {
@@ -4393,6 +4878,15 @@ function setComment(v) {
   document.getElementById('apComment').value = v;
 }
 
+function openAddSigner() {
+  openPick('person', '选择加签人', '加签后由所选人处理当前节点，原处理人保留查看权限', [], function (sel) {
+    if (!sel.length) return;
+    if (curTask) curTask.handler = sel[0].split('-')[0];
+    closeApprove();
+    toast('已加签给 ' + sel[0]);
+  });
+}
+
 function approveAction(kind) {
   if (!curTask) return;
   var c = (document.getElementById('apComment').value || '').trim();
@@ -4401,7 +4895,7 @@ function approveAction(kind) {
     return;
   }
   if (kind === '加签') {
-    toast('已加签，需选择加签人（原型占位）');
+    openAddSigner();
     return;
   }
   if (kind === '转办') {
@@ -4500,17 +4994,17 @@ function renderMigDetail() {
   var acts = '';
   if (idx >= 6) {
     acts = '<button class="btn" onclick="openMigrateDetail(\'' + b.batch + '\')">流程清单</button>' +
-      '<button class="btn btn-primary" onclick="toast(\'导出归档报告（原型占位）\')">导出报告</button>';
+      '<button class="btn btn-primary" onclick="exportArchiveReport(\'' + b.batch + '\')">导出报告</button>';
   } else if (b.state === '迁移中') {
     acts = '<button class="btn" onclick="toast(\'批次已暂停，运行中任务将执行完当前单据\')">暂停批次</button>' +
       '<button class="btn" onclick="retryMigFailed()">重试失败' + (fail ? '（' + fail + '）' : '') + '</button>' +
       '<button class="btn btn-primary" onclick="runMigCheck()">发起校验</button>';
   } else if (b.state === '待启动') {
-    acts = '<button class="btn" onclick="toast(\'映射配置（原型占位）\')">配置映射</button>' +
+    acts = '<button class="btn" onclick="openMigMap(\'' + b.batch + '\')">配置映射</button>' +
       '<button class="btn btn-primary" onclick="toast(\'批次已启动，进入试迁移\')">开始迁移</button>';
   } else {
     acts = '<button class="btn" onclick="toast(\'评估任务已提交，将扫描源系统流程清单\')">发起评估</button>' +
-      '<button class="btn" onclick="toast(\'映射配置（原型占位）\')">配置映射</button>';
+      '<button class="btn" onclick="openMigMap(\'' + b.batch + '\')">配置映射</button>';
   }
   document.getElementById('mbActions').innerHTML = acts;
 
@@ -4525,7 +5019,7 @@ function renderMigTasks(tasks) {
     var ops = '';
     if (t.state === '失败') ops = '<button class="btn-link danger" onclick="retryMigTask(\'' + t.id + '\')">重试</button>';
     else if (t.state === '运行中') ops = '<button class="btn-link" onclick="toast(\'已暂停该任务\')">暂停</button>';
-    else if (t.state === '已完成') ops = '<button class="btn-link" onclick="toast(\'查看任务日志（原型占位）\')">日志</button>';
+    else if (t.state === '已完成') ops = '<button class="btn-link" onclick="openMigLog(\'' + t.name + '\')">日志</button>';
     else ops = '<button class="btn-link" onclick="toast(\'任务已加入队列\')">开始</button>';
     return '<tr><td class="mono">' + t.id + '</td><td class="t-name">' + t.name + '</td><td>' + t.type + '</td>' +
       '<td><span class="pill ' + pill(t.state) + '">' + t.state + '</span></td>' +
