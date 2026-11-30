@@ -460,6 +460,27 @@
 
     .todo-table tbody tr:hover td { background: #f8fafc; }
 
+    /* 翻页符 */
+    .pager {
+      display: flex; align-items: center; justify-content: flex-end; gap: 16px;
+      padding: 10px 14px; border-top: 1px solid #f1f5f9; background: #fff;
+      font-size: 12px; color: #64748b;
+    }
+    .pager-total b { color: #1e293b; font-weight: 600; }
+    .pager-nav { display: flex; align-items: center; gap: 4px; }
+    .pager-btn {
+      min-width: 26px; height: 26px; padding: 0 8px; border: 1px solid #e2e8f0;
+      border-radius: 4px; background: #fff; color: #475569; font-size: 12px; line-height: 1;
+    }
+    .pager-btn:hover:not(:disabled) { border-color: #2f6fe4; color: #2f6fe4; }
+    .pager-btn.active { background: #2f6fe4; border-color: #2f6fe4; color: #fff; }
+    .pager-btn:disabled { opacity: .45; cursor: not-allowed; }
+    .pager-ellipsis { color: #9aa1ab; padding: 0 2px; }
+    .pager-size select {
+      height: 26px; border: 1px solid #e2e8f0; border-radius: 4px;
+      padding: 0 4px; color: #475569; font-size: 12px; background: #fff;
+    }
+
     .cell-title {
       display: flex;
       align-items: center;
@@ -770,6 +791,7 @@
         </thead>
         <tbody id="todoTbody"></tbody>
       </table>
+      <div class="pager" id="todoPager"></div>
     </div>
   </main>
 
@@ -871,6 +893,80 @@
     var STATUS_CLS = { '待阅': 'read', '待我审批': 'wait', '审批中': 'mid', '已通过': 'done', '已驳回': 'reject', '已撤销': 'revoke', '已同意': 'done', '已阅': 'mid', '已转办': 'revoke', '已退回': 'back' };
     var SYS_TEXT = { '每刻': '每刻', 'OA': '泛微 OA', '中台': '中台 BPM' };
     var state = { tab: 'pending', sub: 'all', sys: 'all', status: 'all', type: 'all', kw: '' };
+    var PAGER = {};
+
+    function paginate(tbodyId, pagerId, key, size) {
+      var body = document.getElementById(tbodyId);
+      var pager = document.getElementById(pagerId);
+      if (!body || !pager) return;
+      var rows = Array.prototype.filter.call(body.children, function (tr) {
+        return tr.tagName === 'TR' && !tr.classList.contains('empty-row') && !tr.querySelector('td.empty');
+      });
+      if (!PAGER[key]) PAGER[key] = { page: 1, size: size || 10 };
+      var st = PAGER[key];
+      st.size = st.size || size || 10;
+      st.rows = rows;
+      st.pager = pager;
+      if (!rows.length) { pager.innerHTML = ''; return; }
+      var pages = Math.max(1, Math.ceil(rows.length / st.size));
+      if (st.page > pages) st.page = pages;
+      renderPager(key);
+    }
+
+    function renderPager(key) {
+      var st = PAGER[key];
+      if (!st || !st.pager) return;
+      var total = st.rows.length;
+      var size = st.size;
+      var pages = Math.max(1, Math.ceil(total / size));
+      var page = Math.min(Math.max(1, st.page), pages);
+      st.page = page;
+      var startIdx = (page - 1) * size;
+      st.rows.forEach(function (tr, i) {
+        tr.style.display = (i >= startIdx && i < startIdx + size) ? '' : 'none';
+      });
+      var nums = [];
+      var start = Math.max(1, page - 2);
+      var end = Math.min(pages, start + 4);
+      start = Math.max(1, end - 4);
+      if (start > 1) { nums.push(1); if (start > 2) nums.push('...'); }
+      for (var i = start; i <= end; i++) nums.push(i);
+      if (end < pages) { if (end < pages - 1) nums.push('...'); nums.push(pages); }
+      st.pager.innerHTML =
+        '<div class="pager-total">共 <b>' + total + '</b> 条</div>' +
+        '<div class="pager-nav">' +
+          '<button class="pager-btn" onclick="gotoPage(\'' + key + '\',' + (page - 1) + ')"' + (page <= 1 ? ' disabled' : '') + '>‹</button>' +
+          nums.map(function (n) {
+            if (n === '...') return '<span class="pager-ellipsis">…</span>';
+            return '<button class="pager-btn' + (n === page ? ' active' : '') + '" onclick="gotoPage(\'' + key + '\',' + n + ')">' + n + '</button>';
+          }).join('') +
+          '<button class="pager-btn" onclick="gotoPage(\'' + key + '\',' + (page + 1) + ')"' + (page >= pages ? ' disabled' : '') + '>›</button>' +
+        '</div>' +
+        '<div class="pager-size">每页 <select onchange="setPagerSize(\'' + key + '\',this.value)">' +
+          [5, 10, 20].map(function (s) { return '<option value="' + s + '"' + (s === size ? ' selected' : '') + '>' + s + '</option>'; }).join('') +
+        '</select> 条</div>';
+    }
+
+    function gotoPage(key, p) {
+      var st = PAGER[key];
+      if (!st) return;
+      var pages = Math.max(1, Math.ceil(st.rows.length / st.size));
+      if (p < 1 || p > pages) return;
+      st.page = p;
+      renderPager(key);
+    }
+
+    function setPagerSize(key, size) {
+      var st = PAGER[key];
+      if (!st) return;
+      st.size = parseInt(size, 10) || 10;
+      st.page = 1;
+      renderPager(key);
+    }
+
+    function resetPager(key) {
+      if (PAGER[key]) PAGER[key].page = 1;
+    }
 
     function listOfTab(tab) {
       var map = {};
@@ -987,6 +1083,7 @@
     }
 
     function render() {
+      resetPager('todo');
       buildTypeOptions();
       buildStatusOptions();
       buildSubTabs();
@@ -1024,6 +1121,7 @@
       if (!rows.length) {
         var span = isPending ? 9 : (isMine ? 10 : 11);
         tbody.innerHTML = '<tr class="empty-row"><td colspan="' + span + '">暂无数据</td></tr>';
+        paginate('todoTbody', 'todoPager', 'todo', 10);
         return;
       }
 
@@ -1074,6 +1172,7 @@
             : '<span class="op-link" onclick="viewDetail(\'' + item.id + '\')">查看详情</span>') + '</td>' +
           '</tr>';
       }).join('');
+      paginate('todoTbody', 'todoPager', 'todo', 10);
     }
 
     function resetFilters() {

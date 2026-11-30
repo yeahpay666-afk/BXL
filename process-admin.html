@@ -147,6 +147,27 @@ tbody tr:last-child td { border-bottom: none; }
 
 .empty { padding: 60px 20px; text-align: center; color: #9aa1ab; font-size: 13px; }
 
+/* 翻页符 */
+.pager {
+  display: flex; align-items: center; justify-content: flex-end; gap: 16px;
+  padding: 10px 12px; border-top: 1px solid #f1f5f9; background: #fff;
+  font-size: 12px; color: #64748b;
+}
+.pager-total b { color: #1e293b; font-weight: 600; }
+.pager-nav { display: flex; align-items: center; gap: 4px; }
+.pager-btn {
+  min-width: 26px; height: 26px; padding: 0 8px; border: 1px solid #e2e8f0; border-radius: 4px;
+  background: #fff; color: #475569; font-size: 12px; line-height: 1;
+}
+.pager-btn:hover:not(:disabled) { border-color: #2f6fe4; color: #2f6fe4; }
+.pager-btn.active { background: #2f6fe4; border-color: #2f6fe4; color: #fff; }
+.pager-btn:disabled { opacity: .45; cursor: not-allowed; }
+.pager-ellipsis { color: #9aa1ab; padding: 0 2px; }
+.pager-size select {
+  height: 26px; border: 1px solid #e2e8f0; border-radius: 4px; padding: 0 4px;
+  color: #475569; font-size: 12px; background: #fff;
+}
+
 /* 抽屉 */
 .mask { position: fixed; inset: 0; background: rgba(15,23,42,0.35); display: none; z-index: 330; }
 .mask.show { display: block; }
@@ -833,6 +854,7 @@ tbody tr:hover td { background: #fafbfc; }
           </thead>
           <tbody id="instanceBody"></tbody>
         </table>
+        <div class="pager" id="instancePager"></div>
       </div>
     </section>
 
@@ -859,6 +881,7 @@ tbody tr:hover td { background: #fafbfc; }
           <thead id="taskHead"></thead>
           <tbody id="taskBody"></tbody>
         </table>
+        <div class="pager" id="taskPager"></div>
       </div>
     </section>
 
@@ -892,6 +915,7 @@ tbody tr:hover td { background: #fafbfc; }
           </thead>
           <tbody id="modelBody"></tbody>
         </table>
+        <div class="pager" id="modelPager"></div>
       </div>
     </section>
 
@@ -919,6 +943,7 @@ tbody tr:hover td { background: #fafbfc; }
           </thead>
           <tbody id="formBody"></tbody>
         </table>
+        <div class="pager" id="formPager"></div>
       </div>
     </section>
 
@@ -947,6 +972,7 @@ tbody tr:hover td { background: #fafbfc; }
           </thead>
           <tbody id="definitionBody"></tbody>
         </table>
+        <div class="pager" id="definitionPager"></div>
       </div>
     </section>
 
@@ -1041,6 +1067,7 @@ tbody tr:hover td { background: #fafbfc; }
           </thead>
           <tbody id="migrateBody"></tbody>
         </table>
+        <div class="pager" id="migratePager"></div>
       </div>
       <div class="card card-pad">
         <div class="section-title">迁移与归档规则</div>
@@ -1114,6 +1141,7 @@ tbody tr:hover td { background: #fafbfc; }
           <thead><tr><th>授权对象</th><th>类型</th><th>可见流程</th><th>可发起</th><th>流程管理员</th><th style="width:90px">操作</th></tr></thead>
           <tbody id="scopeBody"></tbody>
         </table>
+        <div class="pager" id="scopePager"></div>
       </div>
     </section>
 <!--PAGES-->
@@ -1550,6 +1578,7 @@ function renderModel() {
   var body = document.getElementById('modelBody');
   if (!rows.length) {
     body.innerHTML = '<tr><td colspan="9" class="empty">未找到匹配的流程</td></tr>';
+    paginate('modelBody', 'modelPager', 'model', 5);
     return;
   }
   body.innerHTML = rows.map(function (m) {
@@ -1578,6 +1607,7 @@ function renderModel() {
       '<td class="muted">' + m.updated + '</td>' +
       '<td>' + ops + '</td></tr>';
   }).join('');
+  paginate('modelBody', 'modelPager', 'model', 5);
 }
 
 function publishModel(id) {
@@ -1652,6 +1682,7 @@ function renderInstance() {
   var body = document.getElementById('instanceBody');
   if (!rows.length) {
     body.innerHTML = '<tr><td colspan="9" class="empty">未找到匹配的实例</td></tr>';
+    paginate('instanceBody', 'instancePager', 'instance', 5);
     return;
   }
   body.innerHTML = rows.map(function (i) {
@@ -1671,6 +1702,7 @@ function renderInstance() {
       (i.state === '已挂起' ? '<button class="btn-link" onclick="toast(\'实例已恢复\')">恢复</button>' : '') +
       '</td></tr>';
   }).join('');
+  paginate('instanceBody', 'instancePager', 'instance', 5);
 }
 
 var taskTab = 'mine';
@@ -1715,6 +1747,7 @@ function renderTask() {
     });
     if (!ins.length) {
       body.innerHTML = '<tr><td colspan="7" class="empty">未找到匹配的单据</td></tr>';
+      paginate('taskBody', 'taskPager', 'task', 5);
       return;
     }
     body.innerHTML = ins.map(function (t) {
@@ -1732,6 +1765,7 @@ function renderTask() {
         '<td><span class="pill ' + pill(t.state) + '">' + t.state + '</span></td>' +
         '<td>' + ops + '</td></tr>';
     }).join('');
+    paginate('taskBody', 'taskPager', 'task', 5);
     return;
   }
 
@@ -1744,6 +1778,7 @@ function renderTask() {
     });
     if (!doneRows.length) {
       body.innerHTML = '<tr><td colspan="6" class="empty">未找到匹配的记录</td></tr>';
+      paginate('taskBody', 'taskPager', 'task', 5);
       return;
     }
     body.innerHTML = doneRows.map(function (t) {
@@ -1755,6 +1790,7 @@ function renderTask() {
         '<td><span class="pill ' + pill(t.docState) + '">' + t.docState + '</span></td>' +
         '<td><button class="btn-link" onclick="openApprove(\'' + t.id + '\')">查看记录</button></td></tr>';
     }).join('');
+    paginate('taskBody', 'taskPager', 'task', 5);
     return;
   }
 }
@@ -1770,6 +1806,7 @@ function renderForm() {
   var body = document.getElementById('formBody');
   if (!rows.length) {
     body.innerHTML = '<tr><td colspan="8" class="empty">未找到匹配的表单</td></tr>';
+    paginate('formBody', 'formPager', 'form', 5);
     return;
   }
   body.innerHTML = rows.map(function (f) {
@@ -1795,6 +1832,7 @@ function renderForm() {
       '<td><span class="pill ' + pill(f.state) + '">' + f.state + '</span></td>' +
       '<td>' + ops + '</td></tr>';
   }).join('');
+  paginate('formBody', 'formPager', 'form', 5);
 }
 
 function publishFormItem(name) {
@@ -1881,6 +1919,7 @@ function renderDefinition() {
   var body = document.getElementById('definitionBody');
   if (!rows.length) {
     body.innerHTML = '<tr><td colspan="8" class="empty">未找到匹配的流程定义</td></tr>';
+    paginate('definitionBody', 'definitionPager', 'definition', 5);
     return;
   }
   body.innerHTML = rows.map(function (d) {
@@ -1897,6 +1936,7 @@ function renderDefinition() {
       '<button class="btn-link" onclick="toggleDef(\'' + d.key + '\')">' + (d.state === '启用' ? '挂起' : d.state === '已挂起' ? '恢复' : '启用') + '</button>' +
       '<button class="btn-link" onclick="openDefExport(\'' + d.key + '\')">导出</button></td></tr>';
   }).join('');
+  paginate('definitionBody', 'definitionPager', 'definition', 5);
 }
 
 function defModelOf(key) {
@@ -2019,6 +2059,7 @@ function renderMigrate() {
       '<td class="muted">' + m.plan + '</td>' +
       '<td><button class="btn-link" onclick="gotoMigBoard(\'' + m.batch + '\')">任务台</button></td></tr>';
   }).join('');
+  paginate('migrateBody', 'migratePager', 'migrate', 5);
 }
 
 function renderScopes() {
@@ -2027,6 +2068,7 @@ function renderScopes() {
       '<td>' + s.create + '</td><td>' + s.admin + '</td>' +
       '<td><button class="btn-link" onclick="toast(\'授权编辑（原型占位）\')">编辑</button></td></tr>';
   }).join('');
+  paginate('scopeBody', 'scopePager', 'scope', 5);
 }
 
 var CUSTOM_RULES = [];
@@ -4331,6 +4373,78 @@ function gotoMigBoard(batch) {
   migBatch = batch;
   switchPage('migboard', '迁移任务台');
   renderMigBoard();
+}
+
+/* ===== 列表翻页 ===== */
+var PAGER = {};
+
+function paginate(tbodyId, pagerId, key, size) {
+  var body = document.getElementById(tbodyId);
+  var pager = document.getElementById(pagerId);
+  if (!body || !pager) return;
+  var rows = Array.prototype.filter.call(body.children, function (tr) {
+    return tr.tagName === 'TR' && !tr.classList.contains('empty-row') && !tr.querySelector('td.empty');
+  });
+  if (!PAGER[key]) PAGER[key] = { page: 1, size: size || 10 };
+  var st = PAGER[key];
+  st.size = st.size || size || 10;
+  st.rows = rows;
+  st.pager = pager;
+  if (!rows.length) { pager.innerHTML = ''; return; }
+  var pages = Math.max(1, Math.ceil(rows.length / st.size));
+  if (st.page > pages) st.page = pages;
+  renderPager(key);
+}
+
+function renderPager(key) {
+  var st = PAGER[key];
+  if (!st || !st.pager) return;
+  var total = st.rows.length;
+  var size = st.size;
+  var pages = Math.max(1, Math.ceil(total / size));
+  var page = Math.min(Math.max(1, st.page), pages);
+  st.page = page;
+  var startIdx = (page - 1) * size;
+  st.rows.forEach(function (tr, i) {
+    tr.style.display = (i >= startIdx && i < startIdx + size) ? '' : 'none';
+  });
+  var nums = [];
+  var start = Math.max(1, page - 2);
+  var end = Math.min(pages, start + 4);
+  start = Math.max(1, end - 4);
+  if (start > 1) { nums.push(1); if (start > 2) nums.push('...'); }
+  for (var i = start; i <= end; i++) nums.push(i);
+  if (end < pages) { if (end < pages - 1) nums.push('...'); nums.push(pages); }
+  st.pager.innerHTML =
+    '<div class="pager-total">共 <b>' + total + '</b> 条</div>' +
+    '<div class="pager-nav">' +
+      '<button class="pager-btn" onclick="gotoPage(\'' + key + '\',' + (page - 1) + ')"' + (page <= 1 ? ' disabled' : '') + '>‹</button>' +
+      nums.map(function (n) {
+        if (n === '...') return '<span class="pager-ellipsis">…</span>';
+        return '<button class="pager-btn' + (n === page ? ' active' : '') + '" onclick="gotoPage(\'' + key + '\',' + n + ')">' + n + '</button>';
+      }).join('') +
+      '<button class="pager-btn" onclick="gotoPage(\'' + key + '\',' + (page + 1) + ')"' + (page >= pages ? ' disabled' : '') + '>›</button>' +
+    '</div>' +
+    '<div class="pager-size">每页 <select onchange="setPagerSize(\'' + key + '\',this.value)">' +
+      [5, 10, 20].map(function (s) { return '<option value="' + s + '"' + (s === size ? ' selected' : '') + '>' + s + '</option>'; }).join('') +
+    '</select> 条</div>';
+}
+
+function gotoPage(key, p) {
+  var st = PAGER[key];
+  if (!st) return;
+  var pages = Math.max(1, Math.ceil(st.rows.length / st.size));
+  if (p < 1 || p > pages) return;
+  st.page = p;
+  renderPager(key);
+}
+
+function setPagerSize(key, size) {
+  var st = PAGER[key];
+  if (!st) return;
+  st.size = parseInt(size, 10) || 10;
+  st.page = 1;
+  renderPager(key);
 }
 
 (function init() {
