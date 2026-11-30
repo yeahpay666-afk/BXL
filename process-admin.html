@@ -870,6 +870,9 @@ tbody tr:hover td { background: #fafbfc; }
 .perm-checks input { accent-color: #2f6fe4; margin: 0; }
 .prop-switch { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #475569; padding: 6px 0; }
 .prop-switch input { accent-color: #2f6fe4; }
+
+/* ===== 界面精简：不再展示二级标题与说明性文字 ===== */
+.page-desc, .drawer-sub, .hint, .prop-tip, .perm-rule, .start-form-tip { display: none !important; }
 </style>
 </head>
 <body>
@@ -1374,8 +1377,6 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="palette-item" draggable="true" ondragstart="flowPaletteDragStart(event,'countersign')" ondragend="flowDragEnd()" onclick="addNode('countersign')"><span class="palette-dot approval"></span>会签节点</div>
       <div class="palette-item" draggable="true" ondragstart="flowPaletteDragStart(event,'cc')" ondragend="flowDragEnd()" onclick="addNode('cc')"><span class="palette-dot cc"></span>抄送节点</div>
       <div class="palette-item" draggable="true" ondragstart="flowPaletteDragStart(event,'end')" ondragend="flowDragEnd()" onclick="addNode('end')"><span class="palette-dot end"></span>结束</div>
-      <div class="dz-palette-title" style="margin-top:16px">提示</div>
-      <p class="hint">节点可上下拖拽调整顺序；悬停节点右上角「×」或选中节点后在右侧点「删除该节点」即可移除。无需画退回线路，退回目标在节点属性中配置。</p>
     </div>
     <div class="dz-canvas-wrap">
       <div class="dz-canvas" id="dzCanvas" ondragover="flowCanvasDragOver(event)" ondrop="flowCanvasDrop(event)"></div>
