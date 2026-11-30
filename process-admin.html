@@ -148,11 +148,11 @@ tbody tr:last-child td { border-bottom: none; }
 .empty { padding: 60px 20px; text-align: center; color: #9aa1ab; font-size: 13px; }
 
 /* 抽屉 */
-.mask { position: fixed; inset: 0; background: rgba(15,23,42,0.35); display: none; z-index: 200; }
+.mask { position: fixed; inset: 0; background: rgba(15,23,42,0.35); display: none; z-index: 330; }
 .mask.show { display: block; }
 .drawer {
   position: fixed; top: 0; right: -720px; width: 700px; max-width: 96vw; height: 100%;
-  background: #fff; z-index: 201; display: flex; flex-direction: column;
+  background: #fff; z-index: 331; display: flex; flex-direction: column;
   box-shadow: -8px 0 24px rgba(15,23,42,0.12); transition: right .25s ease;
 }
 .drawer.show { right: 0; }
@@ -325,6 +325,20 @@ tbody tr:last-child td { border-bottom: none; }
 .fd-table-like { border: 1px solid #eef2f7; border-radius: 6px; overflow: hidden; }
 .fd-table-like th, .fd-table-like td { padding: 7px 9px; font-size: 12px; }
 .fd-note { font-size: 12px; color: #64748b; background: #f8fafc; border-radius: 6px; padding: 9px 10px; line-height: 1.6; }
+.fd-half-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+.fd-half-row .fd-row { flex-direction: column; gap: 4px; }
+.fd-half-row .fd-row-label { width: auto; text-align: left; padding-top: 0; }
+.fd-group-row { padding: 16px 8px 8px; border-bottom: 1px solid #eef0f3; margin-top: 10px; }
+.fd-group-name { font-size: 13px; font-weight: 600; color: #1f2329; display: flex; align-items: center; gap: 6px; }
+.fd-group-name::before { content: ''; width: 3px; height: 12px; border-radius: 1px; background: #2f6fe4; flex-shrink: 0; }
+.fd-range { display: flex; align-items: center; gap: 6px; }
+.fd-range span { color: #9aa1ab; font-size: 12px; flex-shrink: 0; }
+.fd-img-upload { border-style: dashed; }
+.fd-sign {
+  height: 64px; border: 1px dashed #d5dae2; border-radius: 3px; display: flex; align-items: center;
+  justify-content: center; gap: 6px; color: #9aa1ab; font-size: 12px; background: #fbfcfe;
+}
+.fd-sign span { font-size: 16px; }
 .fd-actions {
   position: absolute; right: 8px; top: -12px; display: none; gap: 2px; background: #fff;
   border: 1px solid #e2e8f0; border-radius: 6px; padding: 2px; box-shadow: 0 2px 8px rgba(15,23,42,.08); z-index: 3;
@@ -684,12 +698,12 @@ tbody tr:hover td { background: #fafbfc; }
   background: #fff; color: #2f6fe4; font-size: 12px; cursor: pointer; flex-shrink: 0;
 }
 .pick-add:hover { background: #f7faff; border-color: #2f6fe4; }
-.pick-mask { position: fixed; inset: 0; background: rgba(15,23,42,.35); z-index: 300; display: none; }
+.pick-mask { position: fixed; inset: 0; background: rgba(15,23,42,.35); z-index: 340; display: none; }
 .pick-mask.show { display: block; }
 .pick {
   position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%);
   width: 520px; max-width: 92vw; max-height: 76vh; background: #fff; border-radius: 4px;
-  box-shadow: 0 12px 40px rgba(15,23,42,.18); z-index: 301; display: none; flex-direction: column;
+  box-shadow: 0 12px 40px rgba(15,23,42,.18); z-index: 341; display: none; flex-direction: column;
 }
 .pick.show { display: flex; }
 .pick-head { display: flex; align-items: flex-start; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid #e5e7eb; }
@@ -711,6 +725,21 @@ tbody tr:hover td { background: #fafbfc; }
 .pick-row input { accent-color: #2f6fe4; margin: 0; }
 .pick-foot { display: flex; align-items: center; gap: 8px; padding: 12px 18px; border-top: 1px solid #e5e7eb; }
 .pick-count { margin-right: auto; font-size: 12px; color: #6b7280; }
+
+/* ===== 表单三层权限 ===== */
+.perm-tabs { display: flex; gap: 22px; border-bottom: 1px solid #e5e7eb; margin: -2px 0 14px; padding: 0 2px; }
+.perm-tabs .d-tab { padding: 10px 2px; cursor: pointer; border-bottom: 2px solid transparent; }
+.perm-tabs .d-tab.active { border-bottom-color: #2f6fe4; color: #2f6fe4; }
+.perm-rule {
+  font-size: 12px; color: #6b7280; line-height: 1.75; background: #fafbfc;
+  border: 1px solid #eef0f3; border-radius: 3px; padding: 8px 10px; margin-bottom: 12px;
+}
+.perm-rule b { color: #1f2329; font-weight: 600; }
+.perm-checks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 14px; }
+.perm-checks label { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: #3f4650; padding: 4px 0; }
+.perm-checks input { accent-color: #2f6fe4; margin: 0; }
+.prop-switch { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #475569; padding: 6px 0; }
+.prop-switch input { accent-color: #2f6fe4; }
 </style>
 </head>
 <body>
@@ -849,6 +878,7 @@ tbody tr:hover td { background: #fafbfc; }
         <select class="select" id="mdCat" onchange="renderModel()"><option value="all">全部分类</option></select>
         <select class="select" id="mdState" onchange="renderModel()">
           <option value="all">全部状态</option><option value="已发布">已发布</option><option value="草稿">草稿</option>
+          <option value="已挂起">已挂起</option><option value="已停用">已停用</option>
         </select>
       </div>
       <div class="table-wrap">
@@ -856,7 +886,7 @@ tbody tr:hover td { background: #fafbfc; }
           <thead>
             <tr>
               <th style="width:26%">流程名称</th><th>分类</th><th>版本</th><th>节点数</th>
-              <th>表单</th><th>发起范围</th><th>状态</th><th>更新时间</th><th style="width:170px">操作</th>
+              <th>表单</th><th>发起范围</th><th>状态</th><th>更新时间</th><th style="width:190px">操作</th>
             </tr>
           </thead>
           <tbody id="modelBody"></tbody>
@@ -869,10 +899,9 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="page-head">
         <div>
           <div class="page-title">表单管理</div>
-          <div class="page-desc">支持「在线表单设计」与「URL 表单」；全局表单对所有环节生效，环节表单只对该环节生效</div>
         </div>
         <div class="page-actions">
-          <button class="btn" onclick="openFormDesigner()">在线设计表单</button>
+          <button class="btn" onclick="openFormCreate()">在线设计表单</button>
           <button class="btn btn-primary" onclick="toast('新建 URL 表单：填写表单 Key 与地址（原型占位）')">+ 新建表单</button>
         </div>
       </div>
@@ -882,19 +911,13 @@ tbody tr:hover td { background: #fafbfc; }
           <option value="all">全部类型</option><option value="在线设计">在线设计</option><option value="URL表单">URL 表单</option>
         </select>
       </div>
-      <div class="table-wrap" style="margin-bottom:12px">
+      <div class="table-wrap">
         <table>
           <thead>
-            <tr><th style="width:24%">表单名称</th><th>表单 Key</th><th>类型</th><th>字段数</th><th>关联流程</th><th>版本</th><th>状态</th><th style="width:176px">操作</th></tr>
+            <tr><th style="width:24%">表单名称</th><th>表单 Key</th><th>类型</th><th>字段数</th><th>关联流程</th><th>版本</th><th>状态</th><th style="width:170px">操作</th></tr>
           </thead>
           <tbody id="formBody"></tbody>
         </table>
-      </div>
-      <div class="card card-pad">
-        <div class="section-title">表单与环节的关系</div>
-        <div class="list-line"><span>全局表单</span><span class="muted">流程根节点的表单，所有环节默认继承</span></div>
-        <div class="list-line"><span>环节表单</span><span class="muted">为指定环节单独挂表单，用于「申请页 / 审核页」字段不同的场景</span></div>
-        <div class="list-line"><span>字段权限</span><span class="muted">按环节配置可见 / 可编辑 / 只读，审批环节默认只读</span></div>
       </div>
     </section>
 
@@ -909,7 +932,8 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="toolbar">
         <div class="search-box"><span>⌕</span><input id="dfKw" placeholder="流程名称 / 定义 Key" oninput="renderDefinition()"></div>
         <select class="select" id="dfState" onchange="renderDefinition()">
-          <option value="all">全部状态</option><option value="启用">启用</option><option value="停用">停用</option>
+          <option value="all">全部状态</option><option value="启用">启用</option>
+          <option value="已挂起">已挂起</option><option value="停用">停用</option>
         </select>
         <div class="toolbar-right">
           <button class="btn" onclick="toast('导入流程包：支持 .bpmn / 中台流程包（原型占位）')">导入流程</button>
@@ -1175,6 +1199,7 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="drawer-sub" id="dSub">—</div>
     </div>
     <div style="display:flex;gap:6px;align-items:center">
+      <button class="btn btn-sm" id="dCopyFlow" onclick="copyModel(window._drawerModelId);closeDrawer()">复制流程</button>
       <button class="btn btn-sm" id="dEditFlow" onclick="openDesigner(window._drawerModelId)">编辑流程</button>
       <button class="drawer-close" onclick="closeDrawer()">×</button>
     </div>
@@ -1241,9 +1266,10 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="dz-meta" id="fdMeta">在线表单 · 全局表单 · 8 个字段 · v3</div>
     </div>
     <div class="sp"></div>
+    <button class="btn" onclick="openFormBaseInfo()">基础信息</button>
+    <button class="btn" onclick="openFormVersions()">版本</button>
     <button class="btn" id="fdPreviewBtn" onclick="toggleFormPreview()">预览</button>
-    <button class="btn" onclick="copyCurrentForm()">另存为副本</button>
-    <button class="btn" onclick="toast('草稿已保存')">保存草稿</button>
+    <button class="btn" onclick="saveFormDraft()">保存草稿</button>
     <button class="btn btn-primary" onclick="saveForm()">保存并发布</button>
   </div>
   <div class="dz-body">
@@ -1256,15 +1282,21 @@ tbody tr:hover td { background: #fafbfc; }
         <div class="fd-comp" draggable="true" ondragstart="fdCompDragStart(event,'number')" ondragend="fdDragEnd()" onclick="addComp('number')"><span class="fd-comp-icon">数</span>数字</div>
         <div class="fd-comp" draggable="true" ondragstart="fdCompDragStart(event,'amount')" ondragend="fdDragEnd()" onclick="addComp('amount')"><span class="fd-comp-icon">额</span>金额</div>
         <div class="fd-comp" draggable="true" ondragstart="fdCompDragStart(event,'date')" ondragend="fdDragEnd()" onclick="addComp('date')"><span class="fd-comp-icon">日</span>日期</div>
+        <div class="fd-comp" draggable="true" ondragstart="fdCompDragStart(event,'daterange')" ondragend="fdDragEnd()" onclick="addComp('daterange')"><span class="fd-comp-icon">区</span>日期区间</div>
         <div class="fd-comp" draggable="true" ondragstart="fdCompDragStart(event,'note')" ondragend="fdDragEnd()" onclick="addComp('note')"><span class="fd-comp-icon">说</span>说明文字</div>
+        <div class="fd-comp" draggable="true" ondragstart="fdCompDragStart(event,'group')" ondragend="fdDragEnd()" onclick="addComp('group')"><span class="fd-comp-icon">组</span>分组标题</div>
         <div class="fd-group">选择控件</div>
         <div class="fd-comp" draggable="true" ondragstart="fdCompDragStart(event,'select')" ondragend="fdDragEnd()" onclick="addComp('select')"><span class="fd-comp-icon">下</span>下拉选择</div>
         <div class="fd-comp" draggable="true" ondragstart="fdCompDragStart(event,'radio')" ondragend="fdDragEnd()" onclick="addComp('radio')"><span class="fd-comp-icon">单</span>单选</div>
         <div class="fd-comp" draggable="true" ondragstart="fdCompDragStart(event,'checkbox')" ondragend="fdDragEnd()" onclick="addComp('checkbox')"><span class="fd-comp-icon">多</span>多选</div>
         <div class="fd-comp" draggable="true" ondragstart="fdCompDragStart(event,'person')" ondragend="fdDragEnd()" onclick="addComp('person')"><span class="fd-comp-icon">人</span>人员选择</div>
         <div class="fd-comp" draggable="true" ondragstart="fdCompDragStart(event,'dept')" ondragend="fdDragEnd()" onclick="addComp('dept')"><span class="fd-comp-icon">部</span>部门选择</div>
+        <div class="fd-comp" draggable="true" ondragstart="fdCompDragStart(event,'members')" ondragend="fdDragEnd()" onclick="addComp('members')"><span class="fd-comp-icon">员</span>成员多选</div>
+        <div class="fd-comp" draggable="true" ondragstart="fdCompDragStart(event,'depts')" ondragend="fdDragEnd()" onclick="addComp('depts')"><span class="fd-comp-icon">群</span>部门多选</div>
         <div class="fd-group">高级控件</div>
         <div class="fd-comp" draggable="true" ondragstart="fdCompDragStart(event,'attachment')" ondragend="fdDragEnd()" onclick="addComp('attachment')"><span class="fd-comp-icon">附</span>附件上传</div>
+        <div class="fd-comp" draggable="true" ondragstart="fdCompDragStart(event,'image')" ondragend="fdDragEnd()" onclick="addComp('image')"><span class="fd-comp-icon">图</span>图片上传</div>
+        <div class="fd-comp" draggable="true" ondragstart="fdCompDragStart(event,'signature')" ondragend="fdDragEnd()" onclick="addComp('signature')"><span class="fd-comp-icon">签</span>手写签名</div>
         <div class="fd-comp" draggable="true" ondragstart="fdCompDragStart(event,'table')" ondragend="fdDragEnd()" onclick="addComp('table')"><span class="fd-comp-icon">表</span>明细表</div>
       </div>
       <div class="fd-center">
@@ -1463,6 +1495,47 @@ function pill(state) {
   return 'off';
 }
 
+/* 流程版本：每个模型的已发布版本 + 草稿版本，按版本号倒序 */
+var VER_MOCK = { 1: { insts: 46, running: 3, note: '首次发布' }, 2: { insts: 64, running: 6, note: '调整会签规则' }, 3: { insts: 18, running: 2, note: '新增条件分支' } };
+
+function ensureVersions(m) {
+  if (m.versions) return m.versions;
+  var n = parseInt(String(m.ver).replace('v', ''), 10) || 0;
+  if (n < 1) {
+    m.versions = [{ ver: m.ver, status: 'draft', at: m.updated, by: m.owner, insts: 0, running: 0, note: '草稿，未发布' }];
+    return m.versions;
+  }
+  var arr = [];
+  for (var i = n; i >= 1; i--) {
+    var cur = i === n;
+    var mm = VER_MOCK[i] || { insts: 0, running: 0, note: '版本发布' };
+    arr.push({
+      ver: 'v' + i,
+      status: cur ? 'current' : 'history',
+      at: cur ? m.updated : ('10-' + (10 + i) + ' 15:20'),
+      by: m.owner,
+      insts: mm.insts,
+      running: cur ? mm.running : 0,
+      note: mm.note
+    });
+  }
+  m.versions = arr;
+  return arr;
+}
+
+function currentVerOf(m) {
+  return ensureVersions(m).filter(function (v) { return v.status === 'current'; })[0] || ensureVersions(m)[0];
+}
+
+function draftVerOf(m) {
+  return ensureVersions(m).filter(function (v) { return v.status === 'draft'; })[0] || null;
+}
+
+function syncDefState(m, state) {
+  var d = DEFS.filter(function (x) { return x.key === m.key; })[0];
+  if (d) d.state = state;
+}
+
 function renderModel() {
   var kw = (document.getElementById('mdKw').value || '').trim().toLowerCase();
   var cat = document.getElementById('mdCat').value;
@@ -1479,38 +1552,90 @@ function renderModel() {
     return;
   }
   body.innerHTML = rows.map(function (m) {
+    var draft = draftVerOf(m);
+    var ops = '<button class="btn-link" onclick="openDesigner(' + m.id + ')">设计</button>' +
+      '<button class="btn-link" onclick="openDrawer(' + m.id + ')">详情</button>';
+    if (m.state === '草稿') {
+      ops += '<button class="btn-link" onclick="publishModel(' + m.id + ')">发布</button>';
+    } else if (m.state === '已发布') {
+      ops += '<button class="btn-link" onclick="suspendModel(' + m.id + ')">挂起</button>' +
+        '<button class="btn-link danger" onclick="offlineModel(' + m.id + ')">停用</button>';
+    } else if (m.state === '已挂起') {
+      ops += '<button class="btn-link" onclick="resumeModel(' + m.id + ')">恢复</button>' +
+        '<button class="btn-link danger" onclick="offlineModel(' + m.id + ')">停用</button>';
+    } else {
+      ops += '<button class="btn-link" onclick="resumeModel(' + m.id + ')">启用</button>';
+    }
     return '<tr>' +
       '<td><div class="t-name">' + m.name + '</div><div class="t-sub mono">' + m.key + '</div></td>' +
       '<td>' + m.cat + '</td>' +
-      '<td class="mono">' + m.ver + '</td>' +
+      '<td class="mono">' + m.ver + (draft && draft.ver !== m.ver ? '<div class="t-sub">' + draft.ver + ' 草稿</div>' : '') + '</td>' +
       '<td>' + m.nodes + '</td>' +
       '<td class="muted">' + m.form + '</td>' +
       '<td class="muted">' + m.scope + '</td>' +
       '<td><span class="pill ' + pill(m.state) + '">' + m.state + '</span></td>' +
       '<td class="muted">' + m.updated + '</td>' +
-      '<td><button class="btn-link" onclick="openDesigner(' + m.id + ')">设计</button>' +
-      '<button class="btn-link" onclick="copyModel(' + m.id + ')">复制</button>' +
-      '<button class="btn-link" onclick="openDrawer(' + m.id + ')">详情</button>' +
-      (m.state === '草稿'
-        ? '<button class="btn-link" onclick="publishModel(' + m.id + ')">发布</button>'
-        : '<button class="btn-link danger" onclick="offlineModel(' + m.id + ')">停用</button>') +
-      '</td></tr>';
+      '<td>' + ops + '</td></tr>';
   }).join('');
 }
 
 function publishModel(id) {
   var m = MODELS.find(function (x) { return x.id === id; });
+  if (!m) return;
+  var vs = ensureVersions(m);
+  var target;
+  if (m.state === '草稿') {
+    target = 'v1';
+    vs = vs.filter(function (v) { return v.status !== 'draft'; });
+    m.versions = vs;
+  } else {
+    var draft = draftVerOf(m);
+    target = draft ? draft.ver : m.ver;
+  }
+  if (!vs.some(function (v) { return v.ver === target; })) {
+    vs.unshift({ ver: target, status: 'current', at: '11-30 15:20', by: m.owner, insts: 0, running: 0, note: '首次发布' });
+  }
+  vs.forEach(function (v) { v.status = v.ver === target ? 'current' : 'history'; });
+  m.ver = target;
   m.state = '已发布';
-  m.updated = '11-27 10:05';
+  m.updated = '11-30 15:20';
+  syncDefState(m, '启用');
   renderModel();
-  toast('「' + m.name + '」已发布，生成定义 ' + m.key + ' ' + m.ver);
+  renderDefinition();
+  toast('「' + m.name + '」已发布 ' + m.ver + '，生成定义 ' + m.key);
+}
+
+function suspendModel(id) {
+  var m = MODELS.find(function (x) { return x.id === id; });
+  if (!m) return;
+  m.state = '已挂起';
+  m.updated = '11-30 15:20';
+  syncDefState(m, '已挂起');
+  renderModel();
+  renderDefinition();
+  toast('「' + m.name + '」已挂起：不可发起新实例，在途实例继续流转；可恢复或停用');
+}
+
+function resumeModel(id) {
+  var m = MODELS.find(function (x) { return x.id === id; });
+  if (!m) return;
+  m.state = '已发布';
+  m.updated = '11-30 15:20';
+  syncDefState(m, '启用');
+  renderModel();
+  renderDefinition();
+  toast('「' + m.name + '」已恢复，可正常发起新实例');
 }
 
 function offlineModel(id) {
   var m = MODELS.find(function (x) { return x.id === id; });
-  m.state = '草稿';
+  if (!m) return;
+  m.state = '已停用';
+  m.updated = '11-30 15:20';
+  syncDefState(m, '停用');
   renderModel();
-  toast('「' + m.name + '」已停用，新实例不可发起，在途实例继续流转');
+  renderDefinition();
+  toast('「' + m.name + '」已停用：需完成迁移与归档，在途实例继续流转');
 }
 
 function renderInstance() {
@@ -1658,8 +1783,7 @@ function renderForm() {
       '<td>' + (f.type === '在线设计'
         ? '<button class="btn-link" onclick="openFormDesigner(\'' + f.name + '\')">设计</button>'
         : '<button class="btn-link" onclick="toast(\'配置 URL 表单地址（原型占位）\')">配置地址</button>') +
-      '<button class="btn-link" onclick="copyForm(\'' + f.name + '\')">复制</button>' +
-      '<button class="btn-link" onclick="openFieldPerm(\'' + f.name + '\')">字段权限</button></td></tr>';
+      '<button class="btn-link" onclick="openFormPermission(\'' + f.name + '\')">权限</button></td></tr>';
   }).join('');
 }
 
@@ -1686,9 +1810,26 @@ function renderDefinition() {
       '<td class="muted">' + d.at + '</td>' +
       '<td><span class="pill ' + pill(d.state) + '">' + d.state + '</span></td>' +
       '<td><button class="btn-link" onclick="toast(\'调试：无关联业务直接发起（原型占位）\')">调试</button>' +
-      '<button class="btn-link" onclick="toast(\'' + (d.state === '启用' ? '已挂起该定义' : '已启用该定义') + '\')">' + (d.state === '启用' ? '挂起' : '启用') + '</button>' +
+      '<button class="btn-link" onclick="toggleDef(\'' + d.key + '\')">' + (d.state === '启用' ? '挂起' : d.state === '已挂起' ? '恢复' : '启用') + '</button>' +
       '<button class="btn-link" onclick="toast(\'导出流程包（原型占位）\')">导出</button></td></tr>';
   }).join('');
+}
+
+function toggleDef(key) {
+  var d = DEFS.filter(function (x) { return x.key === key; })[0];
+  if (!d) return;
+  if (d.state === '启用') d.state = '已挂起';
+  else d.state = '启用';
+  var m = MODELS.filter(function (x) { return x.key === key; })[0];
+  if (m) {
+    m.state = d.state === '启用' ? '已发布' : '已挂起';
+    m.updated = '11-30 15:20';
+  }
+  renderDefinition();
+  renderModel();
+  toast(d.state === '启用'
+    ? '定义「' + d.name + '」已恢复，可发起新实例'
+    : '定义「' + d.name + '」已挂起：不可发起新实例，在途实例继续流转');
 }
 
 function renderMigrate() {
@@ -1902,8 +2043,10 @@ function nodesFor(m) {
 function openDrawer(id) {
   var m = MODELS.find(function (x) { return x.id === id; });
   window._drawerModelId = id;
+  document.getElementById('drawer').style.width = '';
   document.querySelector('#drawer .drawer-tabs').style.display = 'flex';
   document.getElementById('dEditFlow').style.display = '';
+  document.getElementById('dCopyFlow').style.display = '';
   document.getElementById('dTitle').textContent = m.name;
   document.getElementById('dSub').textContent = m.cat + ' · ' + m.key + ' · ' + m.ver + ' · ' + m.state;
   document.getElementById('dp-base').innerHTML =
@@ -1911,7 +2054,7 @@ function openDrawer(id) {
     '<dt>流程名称</dt><dd>' + m.name + '</dd>' +
     '<dt>流程 Key</dt><dd class="mono">' + m.key + '</dd>' +
     '<dt>业务分类</dt><dd>' + m.cat + '</dd>' +
-    '<dt>当前版本</dt><dd class="mono">' + m.ver + '（最新）</dd>' +
+    '<dt>当前版本</dt><dd class="mono">' + m.ver + '（当前发布）' + (draftVerOf(m) ? ' · 有草稿版本 ' + draftVerOf(m).ver : '') + '</dd>' +
     '<dt>节点数量</dt><dd>' + m.nodes + '</dd>' +
     '<dt>关联表单</dt><dd>' + m.form + '</dd>' +
     '<dt>发起范围</dt><dd>' + m.scope + '</dd>' +
@@ -1940,16 +2083,7 @@ function openDrawer(id) {
     '<tr><td>附件</td><td>可编辑</td><td>可上传</td></tr>' +
     '</tbody></table>';
 
-  document.getElementById('dp-version').innerHTML =
-    '<table class="mini-table"><thead><tr><th>版本</th><th>发布时间</th><th>实例数</th><th>状态</th><th>说明</th><th style="width:110px">操作</th></tr></thead><tbody>' +
-    '<tr><td class="mono">' + m.ver + '</td><td>' + m.updated + '</td><td>18</td><td><span class="pill on">当前版本</span></td><td>新增条件分支</td>' +
-    '<td><button class="btn-link" onclick="copyVersion(' + m.id + ')">复制为新版本</button></td></tr>' +
-    '<tr><td class="mono">v2</td><td>11-10 15:20</td><td>64</td><td><span class="pill gray">历史版本</span></td><td>调整会签规则</td>' +
-    '<td><button class="btn-link" onclick="copyVersion(' + m.id + ')">复制为新版本</button></td></tr>' +
-    '<tr><td class="mono">v1</td><td>10-18 09:00</td><td>46</td><td><span class="pill gray">历史版本</span></td><td>首次发布</td>' +
-    '<td><button class="btn-link" onclick="copyVersion(' + m.id + ')">复制为新版本</button></td></tr>' +
-    '</tbody></table>' +
-    '<p class="hint" style="margin-top:10px">已发布版本只读；复制后生成新草稿版本，发布后版本号递增，在途实例仍按发起时的版本流转。</p>';
+  renderVersionPanel(m);
 
   var insts = INSTANCES.filter(function (i) { return i.def === m.name; });
   document.getElementById('dp-inst').innerHTML = insts.length
@@ -1984,6 +2118,7 @@ function showTrace(id) {
   var i = INSTANCES.find(function (x) { return x.id === id; });
   document.querySelector('#drawer .drawer-tabs').style.display = 'flex';
   document.getElementById('dEditFlow').style.display = 'none';
+  document.getElementById('dCopyFlow').style.display = 'none';
   document.getElementById('dTitle').textContent = i.id;
   document.getElementById('dSub').textContent = i.def + ' ' + i.ver + ' · ' + i.biz + ' · ' + i.state;
   document.getElementById('dp-base').innerHTML =
@@ -2105,25 +2240,40 @@ var ORG_PEOPLE = [
 
 var pickMode = null;
 var pickSel = [];
+var pickCallback = null;
 var _nfDepts = [];
 var _nfPeople = [];
 
-function openScopePicker() {
-  var scope = document.getElementById('nfScope').value;
-  if (scope === '全公司') return;
-  pickMode = scope === '指定部门' ? 'dept' : 'person';
-  pickSel = (pickMode === 'dept' ? _nfDepts : _nfPeople).slice();
-  document.getElementById('pickTitle').textContent = pickMode === 'dept' ? '选择部门' : '选择人员';
-  document.getElementById('pickSub').textContent = pickMode === 'dept'
-    ? '按组织架构勾选，可多选；用于限定哪些部门可以发起该流程'
-    : '支持按姓名 / 部门 / 职位搜索，展示格式：姓名-部门-职位';
+function openPick(mode, title, sub, sel, cb) {
+  pickMode = mode;
+  pickSel = (sel || []).slice();
+  pickCallback = cb || null;
+  document.getElementById('pickTitle').textContent = title;
+  document.getElementById('pickSub').textContent = sub;
   document.getElementById('pickKw').value = '';
   renderPickerList();
   document.getElementById('pickMask').classList.add('show');
   document.getElementById('pickBox').classList.add('show');
 }
 
+function openScopePicker() {
+  var scope = document.getElementById('nfScope').value;
+  if (scope === '全公司') return;
+  if (scope === '指定部门') {
+    openPick('dept', '选择部门', '按组织架构勾选，可多选；用于限定哪些部门可以发起该流程', _nfDepts, function (sel) {
+      _nfDepts = sel;
+      renderScopeChips();
+    });
+  } else {
+    openPick('person', '选择人员', '支持按姓名 / 部门 / 职位搜索，展示格式：姓名-部门-职位', _nfPeople, function (sel) {
+      _nfPeople = sel;
+      renderScopeChips();
+    });
+  }
+}
+
 function closePicker() {
+  pickCallback = null;
   document.getElementById('pickMask').classList.remove('show');
   document.getElementById('pickBox').classList.remove('show');
 }
@@ -2169,6 +2319,14 @@ function updatePickCount() {
 }
 
 function confirmPicker() {
+  var cb = pickCallback;
+  pickCallback = null;
+  if (cb) {
+    var sel = pickSel.slice();
+    closePicker();
+    cb(sel);
+    return;
+  }
   if (pickMode === 'dept') _nfDepts = pickSel.slice(); else _nfPeople = pickSel.slice();
   renderScopeChips();
   closePicker();
@@ -2455,7 +2613,15 @@ function saveDesign(kind) {
       m.state = '已发布';
       m.nodes = NODES.length;
       m.updated = '11-30 10:20';
-      m.ver = 'v' + (parseInt(m.ver.replace('v', ''), 10) + 1);
+      var vs = ensureVersions(m);
+      var draft = draftVerOf(m);
+      var target = draft ? draft.ver : ('v' + (Math.max(parseInt(String(m.ver).replace('v', ''), 10) || 0, 0) + (draft ? 0 : 1)));
+      if (!vs.some(function (v) { return v.ver === target; })) {
+        vs.unshift({ ver: target, status: 'current', at: '11-30 10:20', by: m.owner, insts: 0, running: 0, note: '设计器发布' });
+      }
+      vs.forEach(function (v) { v.status = v.ver === target ? 'current' : 'history'; });
+      m.ver = target;
+      syncDefState(m, '启用');
       renderModel();
       toast('已发布 ' + m.ver + '，在途实例继续按旧版本流转');
     } else {
@@ -2495,14 +2661,20 @@ var FD_TYPE = {
   number: { label: '数字', icon: '数' },
   amount: { label: '金额', icon: '额' },
   date: { label: '日期', icon: '日' },
+  daterange: { label: '日期区间', icon: '区' },
   select: { label: '下拉选择', icon: '下' },
   radio: { label: '单选', icon: '单' },
   checkbox: { label: '多选', icon: '多' },
   person: { label: '人员选择', icon: '人' },
   dept: { label: '部门选择', icon: '部' },
+  members: { label: '成员多选', icon: '员' },
+  depts: { label: '部门多选', icon: '群' },
   attachment: { label: '附件上传', icon: '附' },
+  image: { label: '图片上传', icon: '图' },
+  signature: { label: '手写签名', icon: '签' },
   table: { label: '明细表', icon: '表' },
-  note: { label: '说明文字', icon: '说' }
+  note: { label: '说明文字', icon: '说' },
+  group: { label: '分组标题', icon: '组' }
 };
 
 var FORM_META = {
@@ -2525,6 +2697,7 @@ var FIELDS = [
 ];
 
 var FORM_FIELDS = {};
+var FORM_VERSIONS = {};
 var fdSel = -1;
 var fdPreview = false;
 var fdDrag = -1;
@@ -2543,12 +2716,83 @@ function esc(s) {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
+/* 新建表单：第 1 步基础信息（参考飞书审批表单创建） */
+function openFormCreate() {
+  var key = 'form_' + String(Date.now()).slice(-6);
+  simpleDrawer('新建表单', '第 1 步 / 共 2 步 · 填写基础信息后进入表单设计',
+    '<div class="cat-grid">' +
+      '<div class="prop-row"><div class="prop-label">表单名称 <i class="req">*</i></div><input class="prop-input" id="cfName" maxlength="30" placeholder="如：合同评审申请表"></div>' +
+      '<div class="prop-row"><div class="prop-label">表单 Key <i class="req">*</i></div><input class="prop-input" id="cfKey" value="' + key + '" maxlength="32" placeholder="小写字母开头，可含数字与下划线"></div>' +
+      '<div class="prop-row"><div class="prop-label">提交按钮文案</div><input class="prop-input" id="cfSubmit" value="提交" maxlength="8"></div>' +
+      '<div class="prop-row"><div class="prop-label">表单说明</div><input class="prop-input" id="cfDesc" maxlength="50" placeholder="选填，显示在表单标题下方"></div>' +
+    '</div>' +
+    '<p class="hint" style="margin-top:4px">表单 Key 创建后不可修改；同一租户内不可重复。表单创建后默认生成「申请事由 / 申请金额 / 附件」三个字段，可继续增删。</p>' +
+    '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">取消</button><button class="btn btn-primary" onclick="openFormCreateNext()">下一步：设计表单</button></div>');
+}
+
+function openFormCreateNext() {
+  var name = document.getElementById('cfName').value.trim();
+  var key = document.getElementById('cfKey').value.trim();
+  var submit = document.getElementById('cfSubmit').value.trim() || '提交';
+  var desc = document.getElementById('cfDesc').value.trim();
+  if (!name) return toast('请填写表单名称');
+  if (!/^[a-z][a-z0-9_]{2,31}$/.test(key)) return toast('表单 Key 需 3-32 位小写字母开头，可含数字与下划线');
+  if (FORMS.some(function (f) { return f.name === name; })) return toast('表单名称「' + name + '」已存在');
+  if (FORMS.some(function (f) { return f.key === key; })) return toast('表单 Key「' + key + '」已存在');
+  FORM_META = { name: name, desc: desc, key: key, ver: 'v1', submit: submit };
+  fdSeq = 3;
+  FIELDS = [
+    { id: 1, label: '申请事由', type: 'textarea', required: true, placeholder: '请填写申请事由', desc: '', options: [], width: 'full' },
+    { id: 2, label: '申请金额', type: 'amount', required: true, placeholder: '请输入金额', desc: '', options: [], width: 'half' },
+    { id: 3, label: '附件', type: 'attachment', required: false, placeholder: '', desc: '', options: [], width: 'full' }
+  ];
+  FORM_FIELDS[name] = FIELDS;
+  fdSel = -1;
+  closeDrawer();
+  openFormDesigner();
+  toast('基础信息已保存，请继续设计表单字段');
+}
+
+function openFormBaseInfo() {
+  simpleDrawer('表单基础信息', '表单 Key 不可修改 · 修改后保存到当前表单',
+    '<div class="cat-grid">' +
+      '<div class="prop-row"><div class="prop-label">表单名称 <i class="req">*</i></div><input class="prop-input" id="fbName" maxlength="30" value="' + esc(FORM_META.name) + '"></div>' +
+      '<div class="prop-row"><div class="prop-label">表单 Key</div><input class="prop-input" value="' + esc(FORM_META.key) + '" readonly></div>' +
+      '<div class="prop-row"><div class="prop-label">提交按钮文案</div><input class="prop-input" id="fbSubmit" maxlength="8" value="' + esc(FORM_META.submit) + '"></div>' +
+      '<div class="prop-row"><div class="prop-label">表单版本</div><input class="prop-input" value="' + esc(FORM_META.ver) + '" readonly></div>' +
+    '</div>' +
+    '<div class="prop-row"><div class="prop-label">表单说明</div><textarea class="prop-area" id="fbDesc" maxlength="100">' + esc(FORM_META.desc) + '</textarea></div>' +
+    '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">取消</button><button class="btn btn-primary" onclick="saveFormBaseInfo()">保存</button></div>');
+}
+
+function saveFormBaseInfo() {
+  var name = document.getElementById('fbName').value.trim();
+  if (!name) return toast('请填写表单名称');
+  if (FORMS.some(function (f) { return f.name === name && f.key !== FORM_META.key; })) return toast('表单名称「' + name + '」已存在');
+  var old = FORM_META.name;
+  FORM_META.name = name;
+  FORM_META.desc = document.getElementById('fbDesc').value.trim();
+  FORM_META.submit = document.getElementById('fbSubmit').value.trim() || '提交';
+  if (old !== name && FORM_FIELDS[old]) {
+    FORM_FIELDS[name] = FORM_FIELDS[old];
+    delete FORM_FIELDS[old];
+  }
+  var f = FORMS.filter(function (x) { return x.key === FORM_META.key; })[0];
+  if (f) f.name = name;
+  document.getElementById('fdName').textContent = name;
+  document.getElementById('fdFormTitle').textContent = name;
+  document.getElementById('fdFormDesc').textContent = FORM_META.desc;
+  closeDrawer();
+  toast('表单基础信息已更新');
+}
+
 function openFormDesigner(name) {
   var f = name ? FORMS.find(function (x) { return x.name === name; }) : null;
   if (f) {
     FORM_META.name = f.name;
     FORM_META.key = f.key;
     FORM_META.ver = f.ver;
+    FORM_META.desc = '请如实填写表单信息，带 * 为必填项';
     FIELDS = fieldsFor(f.name);
   }
   fdSel = -1;
@@ -2570,7 +2814,98 @@ function closeFormDesigner() {
 }
 
 function updateFdMeta() {
-  document.getElementById('fdMeta').textContent = '在线表单 · 全局表单 · ' + FIELDS.length + ' 个字段 · ' + FORM_META.ver;
+  var draft = ensureFormVersions().filter(function (v) { return v.status === 'draft'; })[0];
+  document.getElementById('fdMeta').textContent = '在线表单 · 全局表单 · ' + FIELDS.length + ' 个字段 · ' + FORM_META.ver +
+    (draft ? ' · 草稿 ' + draft.ver : '');
+}
+
+/* ===== 表单版本（草稿 / 发布 / 历史 / 复制） ===== */
+function ensureFormVersions() {
+  var key = FORM_META.key;
+  if (FORM_VERSIONS[key]) return FORM_VERSIONS[key];
+  var f = FORMS.filter(function (x) { return x.key === key; })[0];
+  var arr = [];
+  if (f) {
+    var n = parseInt(String(f.ver).replace('v', ''), 10) || 1;
+    for (var i = n; i >= 1; i--) {
+      var cur = i === n;
+      arr.push({
+        ver: 'v' + i,
+        status: cur ? 'current' : 'history',
+        at: cur ? '11-27 16:10' : ('10-' + (10 + i) + ' 10:00'),
+        by: '陈曦',
+        fields: Math.max(1, (f.fields || 5) - (n - i)),
+        note: cur ? '当前发布版本' : '历史发布版本'
+      });
+    }
+  }
+  FORM_VERSIONS[key] = arr;
+  return arr;
+}
+
+function formVerOps(v) {
+  var ops = '<button class="btn-link" onclick="viewFormVersion(\'' + v.ver + '\')">查看</button>';
+  if (v.status === 'current') ops += '<button class="btn-link" onclick="copyFormVersion(\'' + v.ver + '\')">复制为新版本</button>';
+  if (v.status === 'draft') ops += '<button class="btn-link" onclick="publishFormVersion(\'' + v.ver + '\')">发布</button>';
+  return ops;
+}
+
+function openFormVersions() {
+  var vs = ensureFormVersions();
+  var rows = vs.length ? vs.map(function (v) {
+    return '<tr><td class="mono">' + v.ver + '</td><td>' + verPill(v.status) + '</td>' +
+      '<td class="muted">' + v.at + '</td><td>' + v.by + '</td><td>' + v.fields + '</td>' +
+      '<td class="muted">' + v.note + '</td><td style="white-space:nowrap">' + formVerOps(v) + '</td></tr>';
+  }).join('') : '<tr><td colspan="7" class="empty">暂无版本，点击「保存并发布」生成 v1</td></tr>';
+  simpleDrawer('版本记录 · ' + FORM_META.name, '当前发布 ' + FORM_META.ver + ' · 已发布版本只读，可复制为新版本',
+    '<table class="mini-table"><thead><tr><th>版本</th><th>状态</th><th>发布时间</th><th>发布人</th><th>字段数</th><th>说明</th><th style="width:170px">操作</th></tr></thead><tbody>' +
+    rows + '</tbody></table>' +
+    '<p class="hint" style="margin-top:10px">表单版本与流程版本独立：复制当前版本生成草稿后可继续调整字段，发布后成为当前版本；已在途流程仍按发起时的表单快照展示。</p>');
+}
+
+function viewFormVersion(ver) {
+  var v = ensureFormVersions().filter(function (x) { return x.ver === ver; })[0];
+  if (!v) return;
+  var labels = FIELDS.map(function (f, i) { return (i + 1) + '. ' + f.label + '（' + FD_TYPE[f.type].label + '）'; }).join('<br>');
+  simpleDrawer('版本快照 · ' + FORM_META.name + ' ' + ver, '只读版本 · ' + (v.status === 'current' ? '当前发布版本' : v.status === 'draft' ? '草稿版本' : '历史版本'),
+    '<dl class="kv">' +
+    '<dt>版本号</dt><dd class="mono">' + v.ver + '</dd>' +
+    '<dt>版本状态</dt><dd>' + verPill(v.status) + '</dd>' +
+    '<dt>发布信息</dt><dd>' + v.by + ' · ' + v.at + '</dd>' +
+    '<dt>字段数量</dt><dd>' + v.fields + '</dd>' +
+    '<dt>版本说明</dt><dd>' + v.note + '</dd>' +
+    '</dl>' +
+    '<div class="section-title">字段快照</div>' +
+    '<div class="fd-note" style="line-height:2">' + labels + '</div>' +
+    '<p class="hint" style="margin-top:12px">版本快照只读；如需修改，请在版本记录中复制当前版本为最新版本。</p>');
+}
+
+function copyFormVersion(ver) {
+  var vs = ensureFormVersions();
+  var existingDraft = vs.filter(function (v) { return v.status === 'draft'; })[0];
+  if (existingDraft) { toast('已存在草稿版本 ' + existingDraft.ver + '，请先发布该草稿'); return; }
+  var max = vs.reduce(function (n, v) { return Math.max(n, parseInt(String(v.ver).replace('v', ''), 10) || 0); }, 0);
+  var nv = 'v' + (max + 1);
+  vs.unshift({ ver: nv, status: 'draft', at: '今天 15:20', by: '叶佩', fields: FIELDS.length, note: '复制自 ' + ver + '，待编辑发布' });
+  openFormVersions();
+  toast('已复制 ' + ver + ' 为 ' + nv + ' 草稿（最新版本）');
+}
+
+function publishFormVersion(ver) {
+  var vs = ensureFormVersions();
+  var v = vs.filter(function (x) { return x.ver === ver; })[0];
+  if (!v || v.status !== 'draft') return;
+  v.status = 'current';
+  v.at = '11-30 15:20';
+  v.by = '叶佩';
+  v.fields = FIELDS.length;
+  vs.forEach(function (x) { if (x !== v && x.status === 'current') x.status = 'history'; });
+  FORM_META.ver = ver;
+  var f = FORMS.filter(function (x) { return x.key === FORM_META.key; })[0];
+  if (f) f.ver = ver;
+  updateFdMeta();
+  openFormVersions();
+  toast('表单版本 ' + ver + ' 已发布，成为当前版本');
 }
 
 function ctrlHTML(f) {
@@ -2579,6 +2914,7 @@ function ctrlHTML(f) {
   if (f.type === 'number') return '<input class="fd-input" readonly placeholder="' + (ph || '请输入数字') + '">';
   if (f.type === 'amount') return '<div style="position:relative"><span style="position:absolute;left:10px;top:7px;color:#9aa1ab;font-size:13px">¥</span><input class="fd-input" readonly style="padding-left:24px" placeholder="' + (ph || '请输入金额') + '"></div>';
   if (f.type === 'date') return '<input class="fd-input" readonly placeholder="' + (ph || '请选择日期') + '">';
+  if (f.type === 'daterange') return '<div class="fd-range"><input class="fd-input" readonly placeholder="开始日期"><span>至</span><input class="fd-input" readonly placeholder="结束日期"></div>';
   if (f.type === 'select') return '<div class="fd-static">' + (ph || '请选择') + '<span class="caret">▾</span></div>';
   if (f.type === 'radio' || f.type === 'checkbox') {
     var opts = f.options.length ? f.options : ['选项一', '选项二'];
@@ -2586,39 +2922,69 @@ function ctrlHTML(f) {
       return '<span class="fd-opt"><i' + (f.type === 'checkbox' ? ' class="sq"' : '') + '></i>' + esc(o) + '</span>';
     }).join('') + '</div>';
   }
-  if (f.type === 'person' || f.type === 'dept') {
-    var tip = f.type === 'person' ? (ph || '请选择人员') : (ph || '请选择部门');
-    var av = f.type === 'person' ? '<span style="width:18px;height:18px;border-radius:50%;background:#e0edff;color:#2560cc;font-size:10px;display:flex;align-items:center;justify-content:center">张</span>' : '<span style="width:18px;height:18px;border-radius:4px;background:#e0edff;color:#2560cc;font-size:10px;display:flex;align-items:center;justify-content:center">部</span>';
+  if (f.type === 'person' || f.type === 'dept' || f.type === 'members' || f.type === 'depts') {
+    var isPerson = f.type === 'person' || f.type === 'members';
+    var tip = isPerson ? (ph || (f.type === 'members' ? '请选择成员（可多选）' : '请选择人员')) : (ph || (f.type === 'depts' ? '请选择部门（可多选）' : '请选择部门'));
+    var av = isPerson ? '<span style="width:18px;height:18px;border-radius:50%;background:#e0edff;color:#2560cc;font-size:10px;display:flex;align-items:center;justify-content:center">张</span>' : '<span style="width:18px;height:18px;border-radius:4px;background:#e0edff;color:#2560cc;font-size:10px;display:flex;align-items:center;justify-content:center">部</span>';
     return '<div class="fd-static">' + av + tip + '</div>';
   }
   if (f.type === 'attachment') return '<div class="fd-upload"><b>点击上传</b> 或拖拽文件到此处，单个不超过 20MB</div>';
+  if (f.type === 'image') return '<div class="fd-upload fd-img-upload"><b>点击上传图片</b> 支持 JPG / PNG，单张不超过 10MB</div>';
+  if (f.type === 'signature') return '<div class="fd-sign"><span>✎</span>点击此处手写签名</div>';
   if (f.type === 'table') {
-    return '<div class="fd-table-like"><table><thead><tr><th>名称</th><th>金额</th><th>数量</th></tr></thead><tbody>' +
-      '<tr><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td></tr></tbody></table>' +
+    var cols = f.columns && f.columns.length ? f.columns : ['名称', '金额', '数量'];
+    return '<div class="fd-table-like"><table><thead><tr>' + cols.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      '<tr>' + cols.map(function () { return '<td class="muted">—</td>'; }).join('') + '</tr></tbody></table>' +
       '<div style="padding:6px 9px;font-size:12px;color:#2f6fe4">+ 添加一行</div></div>';
   }
   if (f.type === 'note') return '<div class="fd-note">' + esc(f.desc || '说明文字：用于填写提示，不参与审批流转') + '</div>';
   return '<input class="fd-input" readonly placeholder="' + (ph || '请输入') + '">';
 }
 
+function fieldRowHTML(f, i) {
+  var drag = ' draggable="true" ondragstart="fdDragStart(event,' + i + ')" ondragover="fdDragOver(event,' + i + ')"' +
+    ' ondrop="fdDrop(event,' + i + ')" ondragend="fdDragEnd()"';
+  var sel = i === fdSel ? ' selected' : '';
+  var actions = '<div class="fd-actions" onclick="event.stopPropagation()">' +
+    '<span class="fd-act" title="拖拽排序">⠿</span>' +
+    '<button class="fd-act" title="复制字段" onclick="copyField(' + i + ')">复</button>' +
+    '<button class="fd-act danger" title="删除字段" onclick="delField(' + i + ')">×</button>' +
+    '</div>';
+  if (f.type === 'group') {
+    return '<div class="fd-row fd-group-row' + sel + '" data-i="' + i + '"' + drag +
+      ' onclick="selectField(' + i + ')">' +
+      '<div class="fd-group-name">' + esc(f.label) + '</div>' + actions + '</div>';
+  }
+  return '<div class="fd-row' + (f.width === 'half' ? ' fd-half' : '') + sel + '" data-i="' + i + '"' + drag +
+    ' onclick="selectField(' + i + ')">' +
+    '<div class="fd-row-label"><span class="fd-row-label-text">' + (f.required ? '<span class="req">*</span>' : '') + esc(f.label) + '</span></div>' +
+    '<div class="fd-row-ctrl">' + ctrlHTML(f) +
+    (f.desc && f.type !== 'note' ? '<div class="hint" style="margin-top:4px;font-size:11px">' + esc(f.desc) + '</div>' : '') +
+    '</div>' + actions + '</div>';
+}
+
 function renderFields() {
   var c = document.getElementById('fdCanvas');
   if (!c) return;
-  c.innerHTML = FIELDS.map(function (f, i) {
-    return '<div class="fd-row' + (i === fdSel ? ' selected' : '') + '" data-i="' + i + '" draggable="true"' +
-      ' onclick="selectField(' + i + ')"' +
-      ' ondragstart="fdDragStart(event,' + i + ')" ondragover="fdDragOver(event,' + i + ')"' +
-      ' ondrop="fdDrop(event,' + i + ')" ondragend="fdDragEnd()">' +
-      '<div class="fd-row-label"><span class="fd-row-label-text">' + (f.required ? '<span class="req">*</span>' : '') + esc(f.label) + '</span></div>' +
-      '<div class="fd-row-ctrl">' + ctrlHTML(f) +
-      (f.desc && f.type !== 'note' ? '<div class="hint" style="margin-top:4px;font-size:11px">' + esc(f.desc) + '</div>' : '') +
-      '</div>' +
-      '<div class="fd-actions" onclick="event.stopPropagation()">' +
-      '<span class="fd-act" title="拖拽排序">⠿</span>' +
-      '<button class="fd-act" title="复制字段" onclick="copyField(' + i + ')">复</button>' +
-      '<button class="fd-act danger" title="删除字段" onclick="delField(' + i + ')">×</button>' +
-      '</div></div>';
-  }).join('') + (FIELDS.length ? '' : '<div class="empty">从左侧控件库添加字段</div>');
+  var html = '';
+  var i = 0;
+  while (i < FIELDS.length) {
+    var f = FIELDS[i];
+    if (f.type !== 'group' && f.width === 'half') {
+      var cells = [fieldRowHTML(f, i)];
+      if (i + 1 < FIELDS.length && FIELDS[i + 1].type !== 'group' && FIELDS[i + 1].width === 'half') {
+        cells.push(fieldRowHTML(FIELDS[i + 1], i + 1));
+        i += 2;
+      } else {
+        i += 1;
+      }
+      html += '<div class="fd-half-row">' + cells.join('') + '</div>';
+    } else {
+      html += fieldRowHTML(f, i);
+      i += 1;
+    }
+  }
+  c.innerHTML = html + (FIELDS.length ? '' : '<div class="empty">从左侧控件库添加字段</div>');
 }
 
 function renderProps() {
@@ -2647,19 +3013,25 @@ function renderProps() {
   sub.textContent = FD_TYPE[f.type].label;
   var html =
     '<div class="fd-prop"><div class="fd-prop-label">字段标题</div>' +
-    '<input class="fd-prop-input" value="' + esc(f.label) + '" oninput="setFieldProp(\'label\',this.value)"></div>' +
-    '<div class="fd-prop"><div class="fd-prop-label">字段类型</div>' +
-    '<select class="fd-prop-select" onchange="setFieldProp(\'type\',this.value)">' +
-    Object.keys(FD_TYPE).map(function (k) {
-      return '<option value="' + k + '"' + (f.type === k ? ' selected' : '') + '>' + FD_TYPE[k].label + '</option>';
-    }).join('') + '</select></div>' +
-    '<div class="fd-prop"><div class="fd-prop-label">提示文字</div>' +
-    '<input class="fd-prop-input" value="' + esc(f.placeholder) + '" placeholder="如：请输入合同名称" oninput="setFieldProp(\'placeholder\',this.value)"></div>' +
-    '<div class="fd-prop"><div class="fd-prop-label">字段说明</div>' +
-    '<textarea class="fd-prop-area" placeholder="填写说明，显示在控件下方" onchange="setFieldProp(\'desc\',this.value)">' + esc(f.desc) + '</textarea></div>' +
-    '<label class="fd-switch-row">必填<input type="checkbox"' + (f.required ? ' checked' : '') + ' onchange="setFieldProp(\'required\',this.checked)"></label>' +
-    '<label class="fd-switch-row">参与流程条件<input type="checkbox"' + (f.condition ? ' checked' : '') + ' onchange="setFieldProp(\'condition\',this.checked)"></label>' +
-    '<label class="fd-switch-row">列表可见<input type="checkbox"' + (f.list !== false ? ' checked' : '') + ' onchange="setFieldProp(\'list\',this.checked)"></label>';
+    '<input class="fd-prop-input" value="' + esc(f.label) + '" oninput="setFieldProp(\'label\',this.value)"></div>';
+  if (f.type !== 'group') {
+    html += '<div class="fd-prop"><div class="fd-prop-label">字段类型</div>' +
+      '<select class="fd-prop-select" onchange="setFieldProp(\'type\',this.value)">' +
+      Object.keys(FD_TYPE).filter(function (k) { return k !== 'group'; }).map(function (k) {
+        return '<option value="' + k + '"' + (f.type === k ? ' selected' : '') + '>' + FD_TYPE[k].label + '</option>';
+      }).join('') + '</select></div>' +
+      '<div class="fd-prop"><div class="fd-prop-label">字段宽度</div>' +
+      '<select class="fd-prop-select" onchange="setFieldProp(\'width\',this.value)">' +
+      '<option value="full"' + (f.width !== 'half' ? ' selected' : '') + '>整行</option>' +
+      '<option value="half"' + (f.width === 'half' ? ' selected' : '') + '>半行（两列并排）</option></select></div>' +
+      '<div class="fd-prop"><div class="fd-prop-label">提示文字</div>' +
+      '<input class="fd-prop-input" value="' + esc(f.placeholder) + '" placeholder="如：请输入合同名称" oninput="setFieldProp(\'placeholder\',this.value)"></div>' +
+      '<div class="fd-prop"><div class="fd-prop-label">字段说明</div>' +
+      '<textarea class="fd-prop-area" placeholder="填写说明，显示在控件下方" onchange="setFieldProp(\'desc\',this.value)">' + esc(f.desc) + '</textarea></div>' +
+      '<label class="fd-switch-row">必填<input type="checkbox"' + (f.required ? ' checked' : '') + ' onchange="setFieldProp(\'required\',this.checked)"></label>' +
+      '<label class="fd-switch-row">参与流程条件<input type="checkbox"' + (f.condition ? ' checked' : '') + ' onchange="setFieldProp(\'condition\',this.checked)"></label>' +
+      '<label class="fd-switch-row">列表可见<input type="checkbox"' + (f.list !== false ? ' checked' : '') + ' onchange="setFieldProp(\'list\',this.checked)"></label>';
+  }
 
   if (f.type === 'select' || f.type === 'radio' || f.type === 'checkbox') {
     html += '<div class="fd-prop"><div class="fd-prop-label">选项<span class="muted">' + f.options.length + ' 项</span></div>' +
@@ -2670,11 +3042,13 @@ function renderProps() {
       '<button class="fd-add-opt" onclick="addOption()">+ 添加选项</button></div>';
   }
   if (f.type === 'table') {
-    html += '<div class="fd-prop"><div class="fd-prop-label">明细列</div>' +
-      '<div class="fd-option-edit"><input value="名称" readonly></div>' +
-      '<div class="fd-option-edit"><input value="金额" readonly></div>' +
-      '<div class="fd-option-edit"><input value="数量" readonly></div>' +
-      '<button class="fd-add-opt" onclick="toast(\'列配置（原型占位）\')">+ 添加列</button></div>';
+    if (!f.columns) f.columns = ['名称', '金额', '数量'];
+    html += '<div class="fd-prop"><div class="fd-prop-label">明细列<span class="muted">' + f.columns.length + ' 列</span></div>' +
+      f.columns.map(function (c, i) {
+        return '<div class="fd-option-edit"><input value="' + esc(c) + '" onchange="setColumn(' + i + ',this.value)">' +
+          '<button class="fd-option-del" onclick="delColumn(' + i + ')">×</button></div>';
+      }).join('') +
+      '<button class="fd-add-opt" onclick="addColumn()">+ 添加列</button></div>';
   }
   html += '<div class="fd-prop"><div class="fd-prop-label">字段 Key</div><div class="fd-key">field_' + f.id + '</div></div>' +
     '<button class="fd-del-field" onclick="delField(' + fdSel + ')">删除字段</button>';
@@ -2692,8 +3066,10 @@ function setFieldProp(k, v) {
   if (!f) return;
   f[k] = v;
   if (k === 'label') {
-    var el = document.querySelector('.fd-row[data-i="' + fdSel + '"] .fd-row-label-text');
-    if (el) el.innerHTML = (f.required ? '<span class="req">*</span>' : '') + esc(f.label);
+    var el = document.querySelector('.fd-row[data-i="' + fdSel + '"] .fd-row-label-text, .fd-row[data-i="' + fdSel + '"] .fd-group-name');
+    if (el) {
+      el.innerHTML = f.type === 'group' ? esc(f.label) : (f.required ? '<span class="req">*</span>' : '') + esc(f.label);
+    }
     return;
   }
   if (k === 'placeholder') {
@@ -2721,7 +3097,9 @@ function setFormMeta(k, v) {
 function makeField(type) {
   var t = FD_TYPE[type];
   var opts = (type === 'select' || type === 'radio' || type === 'checkbox') ? ['选项一', '选项二'] : [];
-  return { id: ++fdSeq, label: t.label, type: type, required: false, placeholder: '', desc: '', options: opts };
+  var f = { id: ++fdSeq, label: t.label, type: type, required: false, placeholder: '', desc: '', options: opts, width: 'full' };
+  if (type === 'table') f.columns = ['名称', '金额', '数量'];
+  return f;
 }
 
 function addComp(type) {
@@ -2776,6 +3154,30 @@ function delOption(i) {
   var f = FIELDS[fdSel];
   if (!f) return;
   f.options.splice(i, 1);
+  renderFields();
+  renderProps();
+}
+
+function setColumn(i, v) {
+  var f = FIELDS[fdSel];
+  if (!f || !f.columns) return;
+  f.columns[i] = v;
+  renderFields();
+}
+
+function addColumn() {
+  var f = FIELDS[fdSel];
+  if (!f) return;
+  if (!f.columns) f.columns = ['名称', '金额', '数量'];
+  f.columns.push('列' + (f.columns.length + 1));
+  renderFields();
+  renderProps();
+}
+
+function delColumn(i) {
+  var f = FIELDS[fdSel];
+  if (!f || !f.columns) return;
+  f.columns.splice(i, 1);
   renderFields();
   renderProps();
 }
@@ -2902,17 +3304,56 @@ function toggleFormPreview() {
   }
 }
 
+function saveFormDraft() {
+  var name = FORM_META.name;
+  if (!name) return toast('请先填写表单名称');
+  var f = FORMS.filter(function (x) { return x.key === FORM_META.key; })[0];
+  var vs = ensureFormVersions();
+  var draft = vs.filter(function (v) { return v.status === 'draft'; })[0];
+  FORM_FIELDS[name] = FIELDS;
+  if (f) f.fields = FIELDS.length;
+  if (!draft) {
+    if (!f) {
+      updateFdMeta();
+      toast('草稿已保存，点击「保存并发布」生成 v1');
+      return;
+    }
+    var max = vs.reduce(function (n, v) { return Math.max(n, parseInt(String(v.ver).replace('v', ''), 10) || 0); }, 0);
+    vs.unshift({ ver: 'v' + (max + 1), status: 'draft', at: '今天 15:20', by: '叶佩', fields: FIELDS.length, note: '设计器保存的草稿' });
+    updateFdMeta();
+    toast('草稿已保存为 v' + (max + 1) + '，发布后成为当前版本');
+    return;
+  }
+  draft.fields = FIELDS.length;
+  updateFdMeta();
+  toast('草稿 ' + draft.ver + ' 已更新');
+}
+
 function saveForm() {
-  var f = FORMS.find(function (x) { return x.key === FORM_META.key; });
+  var name = FORM_META.name;
+  if (!name) return toast('请先填写表单名称');
+  var f = FORMS.filter(function (x) { return x.key === FORM_META.key; })[0];
+  var vs = ensureFormVersions();
+  var draft = vs.filter(function (v) { return v.status === 'draft'; })[0];
+  var max = vs.reduce(function (n, v) { return Math.max(n, parseInt(String(v.ver).replace('v', ''), 10) || 0); }, 0);
+  var target = draft ? draft.ver : ('v' + (max + 1));
+  if (!vs.some(function (v) { return v.ver === target; })) {
+    vs.unshift({ ver: target, status: 'current', at: '11-30 15:20', by: '叶佩', fields: FIELDS.length, note: '当前发布版本' });
+  }
+  vs.forEach(function (v) { v.status = v.ver === target ? 'current' : 'history'; });
+  FORM_META.ver = target;
+  FORM_FIELDS[name] = FIELDS;
   if (f) {
-    f.name = FORM_META.name;
+    f.name = name;
     f.fields = FIELDS.length;
     f.state = '启用';
+    f.ver = target;
+  } else {
+    FORMS.unshift({ name: name, key: FORM_META.key, type: '在线设计', fields: FIELDS.length, proc: '—', ver: target, state: '启用' });
   }
-  FORM_FIELDS[FORM_META.name] = FIELDS;
   closeFormDesigner();
   renderForm();
-  toast('表单已保存并发布新版本');
+  toast('表单已保存并发布 ' + target + '，可在版本记录中查看历史');
 }
 
 /* ===== 复制表单 / 复制流程 ===== */
@@ -2988,10 +3429,93 @@ function copyModel(id) {
   toast('已复制为「' + name + '」草稿，点击「设计」修改后发布');
 }
 
-function copyVersion(id) {
+function verPill(status) {
+  if (status === 'current') return '<span class="pill on">当前版本</span>';
+  if (status === 'draft') return '<span class="pill draft">草稿</span>';
+  return '<span class="pill gray">历史版本</span>';
+}
+
+function renderVersionPanel(m) {
+  var vs = ensureVersions(m);
+  var rows = vs.map(function (v) {
+    var ops = '<button class="btn-link" onclick="viewVersion(' + m.id + ',\'' + v.ver + '\')">查看</button>';
+    if (v.status === 'current') {
+      ops += '<button class="btn-link" onclick="copyVersion(' + m.id + ',\'' + v.ver + '\')">复制为最新版本</button>';
+    } else if (v.status === 'draft') {
+      ops += '<button class="btn-link" onclick="publishVersion(' + m.id + ',\'' + v.ver + '\')">发布</button>';
+    }
+    return '<tr>' +
+      '<td class="mono">' + v.ver + '</td>' +
+      '<td>' + verPill(v.status) + '</td>' +
+      '<td class="muted">' + v.at + '</td>' +
+      '<td>' + v.by + '</td>' +
+      '<td>' + v.insts + ' / ' + v.running + '</td>' +
+      '<td class="muted">' + v.note + '</td>' +
+      '<td style="white-space:nowrap">' + ops + '</td></tr>';
+  }).join('');
+  document.getElementById('dp-version').innerHTML =
+    '<table class="mini-table"><thead><tr><th>版本</th><th>状态</th><th>发布时间</th><th>发布人</th><th>实例 / 在途</th><th>说明</th><th style="width:170px">操作</th></tr></thead><tbody>' +
+    rows + '</tbody></table>' +
+    '<p class="hint" style="margin-top:10px">已发布版本只读，点击「查看」可查看版本快照；复制当前版本会生成新草稿版本，发布后版本号递增并成为当前版本，在途实例仍按发起时的版本流转。</p>';
+}
+
+function viewVersion(id, ver) {
   var m = MODELS.find(function (x) { return x.id === id; });
   if (!m) return;
-  toast('已基于 ' + m.ver + ' 创建新草稿版本，修改后发布将生成 ' + m.ver + '.1');
+  var v = ensureVersions(m).filter(function (x) { return x.ver === ver; })[0];
+  if (!v) return;
+  var ns = nodesFor(m);
+  simpleDrawer('版本快照 · ' + m.name + ' ' + ver, '只读版本 · ' + (v.status === 'current' ? '当前发布版本' : v.status === 'draft' ? '草稿版本' : '历史版本'),
+    '<dl class="kv">' +
+    '<dt>版本号</dt><dd class="mono">' + v.ver + '</dd>' +
+    '<dt>版本状态</dt><dd>' + verPill(v.status) + '</dd>' +
+    '<dt>发布信息</dt><dd>' + v.by + ' · ' + v.at + '</dd>' +
+    '<dt>实例 / 在途</dt><dd>' + v.insts + ' / ' + v.running + '</dd>' +
+    '<dt>版本说明</dt><dd>' + v.note + '</dd>' +
+    '<dt>关联表单</dt><dd>' + m.form + '</dd>' +
+    '</dl>' +
+    '<div class="section-title">节点编排（快照）</div>' +
+    '<div class="timeline">' + ns.map(function (n) {
+      return '<div class="tl-item"><div class="tl-title">' + n.t + '</div><div class="tl-desc">' + n.d + '</div></div>';
+    }).join('') + '</div>' +
+    '<p class="hint" style="margin-top:12px">版本快照只读；如需在此基础上调整，请回到「版本」面板点击「复制为最新版本」生成草稿。</p>');
+}
+
+function copyVersion(id, ver) {
+  var m = MODELS.find(function (x) { return x.id === id; });
+  if (!m) return;
+  var vs = ensureVersions(m);
+  var existingDraft = vs.filter(function (v) { return v.status === 'draft'; })[0];
+  if (existingDraft) { toast('已存在草稿版本 ' + existingDraft.ver + '，请先发布或编辑该草稿'); return; }
+  var max = vs.reduce(function (n, v) { return Math.max(n, parseInt(String(v.ver).replace('v', ''), 10) || 0); }, 0);
+  var nv = 'v' + (max + 1);
+  vs.unshift({ ver: nv, status: 'draft', at: '今天 15:20', by: m.owner, insts: 0, running: 0, note: '复制自 ' + ver + '，待编辑发布' });
+  renderVersionPanel(m);
+  toast('已复制 ' + ver + ' 为 ' + nv + ' 草稿（最新版本），可在版本面板发布');
+}
+
+function publishVersion(id, ver) {
+  var m = MODELS.find(function (x) { return x.id === id; });
+  if (!m) return;
+  var vs = ensureVersions(m);
+  var v = vs.filter(function (x) { return x.ver === ver; })[0];
+  if (!v || v.status !== 'draft') return;
+  v.status = 'current';
+  v.at = '11-30 15:20';
+  v.by = m.owner;
+  v.insts = 0;
+  v.running = 0;
+  vs.forEach(function (x) { if (x !== v && x.status === 'current') x.status = 'history'; });
+  m.ver = ver;
+  m.state = '已发布';
+  m.updated = '11-30 15:20';
+  syncDefState(m, '启用');
+  renderVersionPanel(m);
+  renderModel();
+  renderDefinition();
+  var sub = document.getElementById('dSub');
+  if (sub) sub.textContent = m.cat + ' · ' + m.key + ' · ' + m.ver + ' · ' + m.state;
+  toast('版本 ' + ver + ' 已发布，成为当前版本；在途实例继续按旧版本流转');
 }
 
 /* ===== 分类管理 ===== */
@@ -3005,10 +3529,12 @@ var CATS = [
 ];
 
 function simpleDrawer(title, sub, html) {
+  document.getElementById('drawer').style.width = '';
   document.getElementById('dTitle').textContent = title;
   document.getElementById('dSub').textContent = sub;
   document.querySelector('#drawer .drawer-tabs').style.display = 'none';
   document.getElementById('dEditFlow').style.display = 'none';
+  document.getElementById('dCopyFlow').style.display = 'none';
   document.querySelectorAll('#drawer .d-panel').forEach(function (p) { p.classList.remove('active'); });
   var base = document.getElementById('dp-base');
   base.innerHTML = html;
@@ -3103,26 +3629,240 @@ function openMigrateDetail(batch) {
     '<p class="hint" style="margin-top:10px">校验项：流程数、节点数、表单字段、办理人规则四项一致才允许切换；切换前需试运行 20 单。</p>');
 }
 
-/* ===== 字段权限矩阵 ===== */
-function openFieldPerm(formName) {
-  var stages = ['发起', '部门审核', '法务会签', '归档'];
-  var rows = FIELDS.map(function (f, i) {
-    var cells = stages.map(function (s) {
-      var val = '只读';
-      if (s === '发起') val = f.type === 'attachment' ? '可上传' : (f.type === 'note' ? '隐藏' : '可编辑');
-      else if (s === '法务会签') val = i < 4 ? '只读' : '隐藏';
-      var opts = ['可编辑', '可上传', '只读', '隐藏'].map(function (o) {
-        return '<option' + (o === val ? ' selected' : '') + '>' + o + '</option>';
-      }).join('');
-      return '<td><select>' + opts + '</select></td>';
+/* ===== 表单三层权限：管理权限 / 使用范围 / 字段权限矩阵 ===== */
+var FORM_PERM = {};
+var PERM_ROLES = ['流程管理员', '法务专员', '财务专员', '行政主管', '采购主管', '部门负责人'];
+var PERM_STAGES = ['发起', '部门审核', '会签审批', '归档'];
+var PERM_FIELD_LEVELS = ['可见', '可编辑', '只读', '隐藏'];
+var permFormName = null;
+var permTab = 'manage';
+var permFieldObj = '__default';
+var _permAdd = null;
+
+function formPerm(name) {
+  if (!FORM_PERM[name]) {
+    FORM_PERM[name] = {
+      managers: [
+        { id: 'p1', type: '角色', obj: '流程管理员', level: '管理', sub: false, exclude: false, source: '显式' },
+        { id: 'p2', type: '部门', obj: '法务部', level: '协作者', sub: true, exclude: false, source: '显式' },
+        { id: 'p3', type: '部门', obj: '总裁办', level: '只读', sub: true, exclude: false, source: '继承' }
+      ],
+      use: { all: true, cats: [], procs: [] },
+      field: {}
+    };
+  }
+  return FORM_PERM[name];
+}
+
+function openFormPermission(name) {
+  permFormName = name;
+  permTab = 'manage';
+  permFieldObj = '__default';
+  FIELDS = fieldsFor(name);
+  renderPermission();
+}
+
+function renderPermission() {
+  var p = formPerm(permFormName);
+  var tab = function (key, label, cnt) {
+    return '<div class="d-tab' + (permTab === key ? ' active' : '') + '" onclick="switchPermTab(\'' + key + '\')">' +
+      label + (cnt != null ? ' <span class="muted">' + cnt + '</span>' : '') + '</div>';
+  };
+  var html = '<div class="perm-tabs">' +
+    tab('manage', '管理权限', p.managers.length) +
+    tab('use', '使用范围') +
+    tab('field', '字段权限') +
+    '</div><div id="permBody">' +
+    (permTab === 'manage' ? permManageHTML(p) : permTab === 'use' ? permUseHTML(p) : permFieldHTML(p)) +
+    '</div>';
+  simpleDrawer('表单权限 · ' + permFormName, '管理权限 / 使用范围 / 字段权限三层控制', html);
+  document.getElementById('drawer').style.width = '900px';
+}
+
+function switchPermTab(key) {
+  permTab = key;
+  renderPermission();
+}
+
+function permManageHTML(p) {
+  var rows = p.managers.map(function (m) {
+    var lvl = '<select onchange="setPermLevel(\'' + m.id + '\',this.value)">' +
+      ['管理', '协作者', '只读'].map(function (o) { return '<option' + (o === m.level ? ' selected' : '') + '>' + o + '</option>'; }).join('') +
+      '</select>';
+    return '<tr><td class="t-name">' + esc(m.obj) + '</td><td>' + m.type + '</td>' +
+      '<td>' + lvl + '</td>' +
+      '<td>' + (m.type === '部门' ? (m.sub ? '包含' : '不包含') : '—') + '</td>' +
+      '<td><span class="pill ' + (m.source === '显式' ? 'blue' : 'gray') + '">' + m.source + '</span>' +
+      (m.exclude ? ' <span class="pill danger">排除</span>' : '') + '</td>' +
+      '<td><button class="btn-link danger" onclick="removePerm(\'' + m.id + '\')">移除</button></td></tr>';
+  }).join('');
+  return '<div class="perm-rule">生效顺序：<b>人员 &gt; 角色 &gt; 部门</b>；<b>显式授权 &gt; 继承授权</b>；部门默认包含子部门，可单独关闭；支持将对象设为「排除」以收回权限。</div>' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
+    '<div class="section-title" style="margin:0">已授权对象</div>' +
+    '<button class="btn btn-sm" onclick="openPermAdd()">+ 添加授权</button></div>' +
+    '<table class="mini-table"><thead><tr><th>对象</th><th>类型</th><th>权限级别</th><th>子部门</th><th>来源</th><th style="width:70px">操作</th></tr></thead><tbody>' +
+    rows + '</tbody></table>' +
+    '<p class="hint" style="margin-top:10px">管理=可改表单与权限；协作者=可编辑表单、不可改权限；只读=仅可查看。</p>';
+}
+
+function setPermLevel(id, level) {
+  var p = formPerm(permFormName);
+  var m = p.managers.filter(function (x) { return x.id === id; })[0];
+  if (m) m.level = level;
+  toast('权限级别已调整为「' + level + '」');
+}
+
+function removePerm(id) {
+  var p = formPerm(permFormName);
+  p.managers = p.managers.filter(function (x) { return x.id !== id; });
+  renderPermission();
+  toast('已移除该授权对象');
+}
+
+function openPermAdd() {
+  _permAdd = { type: '部门', objs: [], level: '协作者', sub: true, exclude: false };
+  renderPermAdd();
+}
+
+function renderPermAdd() {
+  var a = _permAdd;
+  if (a.type === '角色') {
+    a.objs = a.objs.length ? a.objs : ['流程管理员'];
+  }
+  var objBox;
+  if (a.type === '角色') {
+    objBox = '<select class="prop-select" onchange="_permAdd.objs=[this.value]">' +
+      PERM_ROLES.map(function (r) { return '<option' + (a.objs[0] === r ? ' selected' : '') + '>' + r + '</option>'; }).join('') + '</select>';
+  } else {
+    objBox = '<div class="pick-field"><div class="pick-chips">' +
+      (a.objs.length ? a.objs.map(function (o) {
+        return '<span class="pick-chip">' + esc(o) + '<i onclick="removePermAddObj(\'' + esc(o) + '\')">×</i></span>';
+      }).join('') : '<span class="pick-empty">未选择' + (a.type === '部门' ? '部门' : '人员') + '</span>') +
+      '</div><button type="button" class="pick-add" onclick="openPermObjPicker()">+ 选择</button></div>';
+  }
+  simpleDrawer('添加授权对象', '对象可多选；人员 / 角色 / 部门三种类型，按生效顺序取最高权限',
+    '<div class="cat-grid">' +
+      '<div class="prop-row"><div class="prop-label">对象类型</div><select class="prop-select" onchange="_permAdd.type=this.value;_permAdd.objs=[];renderPermAdd()">' +
+      ['部门', '角色', '人员'].map(function (t) { return '<option' + (a.type === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') +
+      '</select></div>' +
+      '<div class="prop-row"><div class="prop-label">权限级别</div><select class="prop-select" onchange="_permAdd.level=this.value">' +
+      ['管理', '协作者', '只读'].map(function (l) { return '<option' + (a.level === l ? ' selected' : '') + '>' + l + '</option>'; }).join('') +
+      '</select></div>' +
+    '</div>' +
+    '<div class="prop-row"><div class="prop-label">授权对象 <i class="req">*</i></div>' + objBox + '</div>' +
+    '<label class="prop-switch"><input type="checkbox"' + (a.sub ? ' checked' : '') + (a.type === '部门' ? '' : ' disabled') +
+    ' onchange="_permAdd.sub=this.checked"> 部门包含子部门</label>' +
+    '<label class="prop-switch"><input type="checkbox"' + (a.exclude ? ' checked' : '') + ' onchange="_permAdd.exclude=this.checked"> 设为排除（收回该对象权限）</label>' +
+    '<div class="cat-actions"><button class="btn" onclick="renderPermission()">取消</button><button class="btn btn-primary" onclick="savePermAdd()">确定添加</button></div>');
+  document.getElementById('drawer').style.width = '620px';
+}
+
+function openPermObjPicker() {
+  var mode = _permAdd.type === '部门' ? 'dept' : 'person';
+  openPick(mode, '选择' + (mode === 'dept' ? '部门' : '人员'),
+    mode === 'dept' ? '按组织架构勾选，可多选；部门默认包含子部门' : '展示格式：姓名-部门-职位，可多选',
+    _permAdd.objs, function (sel) {
+      _permAdd.objs = sel;
+      renderPermAdd();
+    });
+}
+
+function removePermAddObj(o) {
+  _permAdd.objs = _permAdd.objs.filter(function (x) { return x !== o; });
+  renderPermAdd();
+}
+
+function savePermAdd() {
+  var a = _permAdd;
+  if (!a.objs.length) return toast('请选择授权对象');
+  var p = formPerm(permFormName);
+  a.objs.forEach(function (o, i) {
+    p.managers.push({
+      id: 'p' + Date.now() + i,
+      type: a.type,
+      obj: o,
+      level: a.level,
+      sub: a.type === '部门' ? a.sub : false,
+      exclude: a.exclude,
+      source: '显式'
+    });
+  });
+  permTab = 'manage';
+  _permAdd = null;
+  renderPermission();
+  toast('已添加 ' + a.objs.length + ' 个授权对象');
+}
+
+function permUseHTML(p) {
+  var u = p.use;
+  return '<div class="perm-rule">使用范围决定哪些分类 / 流程可以引用该表单；未勾选的分类与流程在绑定表单时不可选。已发布流程继续按原表单运行。</div>' +
+    '<label class="fd-switch-row">全部流程可引用<input type="checkbox"' + (u.all ? ' checked' : '') + ' onchange="setUseAll(this.checked)"></label>' +
+    '<div class="section-title">按分类授权</div>' +
+    '<div class="perm-checks">' + CATS.map(function (c) {
+      return '<label><input type="checkbox"' + (u.all || u.cats.indexOf(c.name) > -1 ? ' checked' : '') + (u.all ? ' disabled' : '') +
+        ' onchange="toggleUseCat(\'' + c.name + '\',this.checked)">' + c.name + '</label>';
+    }).join('') + '</div>' +
+    '<div class="section-title">按流程授权</div>' +
+    '<div class="perm-checks">' + MODELS.map(function (m) {
+      return '<label><input type="checkbox"' + (u.all || u.procs.indexOf(m.name) > -1 ? ' checked' : '') + (u.all ? ' disabled' : '') +
+        ' onchange="toggleUseProc(\'' + m.name + '\',this.checked)">' + m.name + '</label>';
+    }).join('') + '</div>' +
+    '<p class="hint" style="margin-top:12px">当前：' + (u.all ? '全部流程可引用' : '分类 ' + u.cats.length + ' 个 · 流程 ' + u.procs.length + ' 个') + '。</p>';
+}
+
+function setUseAll(v) {
+  formPerm(permFormName).use.all = v;
+  renderPermission();
+  toast(v ? '已放开全部流程引用' : '请勾选可引用该表单的分类或流程');
+}
+
+function toggleUseCat(name, checked) {
+  var u = formPerm(permFormName).use;
+  if (checked) { if (u.cats.indexOf(name) === -1) u.cats.push(name); }
+  else u.cats = u.cats.filter(function (x) { return x !== name; });
+}
+
+function toggleUseProc(name, checked) {
+  var u = formPerm(permFormName).use;
+  if (checked) { if (u.procs.indexOf(name) === -1) u.procs.push(name); }
+  else u.procs = u.procs.filter(function (x) { return x !== name; });
+}
+
+function fieldPermVal(obj, stage, f) {
+  var p = formPerm(permFormName);
+  var st = p.field[obj] && p.field[obj][stage];
+  if (st && st[f.id]) return st[f.id];
+  return stage === '发起' ? (f.type === 'note' ? '隐藏' : '可编辑') : '只读';
+}
+
+function permFieldHTML(p) {
+  var objs = [{ key: '__default', label: '默认（全体）' }].concat(p.managers.filter(function (m) { return !m.exclude; }).map(function (m) {
+    return { key: m.type + ':' + m.obj, label: m.obj + '（' + m.type + '）' };
+  }));
+  if (!objs.some(function (o) { return o.key === permFieldObj; })) permFieldObj = '__default';
+  var rows = FIELDS.map(function (f) {
+    var cells = PERM_STAGES.map(function (s) {
+      var val = fieldPermVal(permFieldObj, s, f);
+      return '<td><select onchange="setFieldPerm(\'' + s + '\',' + f.id + ',this.value)">' +
+        PERM_FIELD_LEVELS.map(function (o) { return '<option' + (o === val ? ' selected' : '') + '>' + o + '</option>'; }).join('') +
+        '</select></td>';
     }).join('');
     return '<tr><td>' + esc(f.label) + '</td>' + cells + '</tr>';
   }).join('');
-  simpleDrawer('字段权限 · ' + formName, '按环节控制可见与编辑，审批环节默认只读',
-    '<table class="mini-table"><thead><tr><th>字段</th>' + stages.map(function (s) {
-      return '<th>' + s + '</th>';
-    }).join('') + '</tr></thead><tbody>' + rows + '</tbody></table>' +
-    '<p class="hint" style="margin-top:10px">权限按「环节 × 字段」生效；设为「隐藏」的字段不会出现在该环节的表单与打印模板中。</p>');
+  return '<div class="perm-rule">字段权限按「对象 × 环节 × 字段」控制，优先级：人员 &gt; 角色 &gt; 部门；未单独配置时继承上级或默认「发起可编辑、审批只读」。</div>' +
+    '<div class="prop-row"><div class="prop-label">查看对象</div><select class="prop-select" onchange="permFieldObj=this.value;renderPermission()">' +
+    objs.map(function (o) { return '<option value="' + esc(o.key) + '"' + (o.key === permFieldObj ? ' selected' : '') + '>' + esc(o.label) + '</option>'; }).join('') +
+    '</select></div>' +
+    '<table class="mini-table"><thead><tr><th>字段</th>' + PERM_STAGES.map(function (s) { return '<th>' + s + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    rows + '</tbody></table>' +
+    '<p class="hint" style="margin-top:10px">「隐藏」字段不出现在该对象的表单、打印模板与导出中；「可见」仅展示不可编辑。</p>';
+}
+
+function setFieldPerm(stage, fid, val) {
+  var p = formPerm(permFormName);
+  if (!p.field[permFieldObj]) p.field[permFieldObj] = {};
+  if (!p.field[permFieldObj][stage]) p.field[permFieldObj][stage] = {};
+  p.field[permFieldObj][stage][fid] = val;
 }
 
 /* ===== 任务办理 ===== */
