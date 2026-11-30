@@ -2314,7 +2314,7 @@ function openFormDetail(name) {
     '<div class="section-title">版本记录</div>' + verHtml +
     '<div class="section-title">权限摘要</div>' +
     '<div class="list-line"><span>管理权限</span><span class="muted">' + permText + '</span></div>' +
-    '<div class="list-line"><span>字段权限</span><span class="muted">按对象 × 环节 × 字段控制，未配置时发起可编辑、审批只读</span></div>' +
+    '<div class="list-line"><span>字段权限</span><span class="muted">按环节 × 字段控制（可编辑 / 必填 / 只读 / 隐藏），发起可编辑、审批默认只读</span></div>' +
     '<div class="section-title">引用流程</div>' + procHtml +
     '<div style="margin-top:14px;display:flex;gap:8px">' +
     (f.type === '在线设计' ? '<button class="btn btn-sm" onclick="openFormDesigner(\'' + f.name + '\')">打开设计器</button>' : '') +
@@ -4890,9 +4890,9 @@ function openMigrateDetail(batch) {
 var FORM_PERM = {};
 var PERM_ROLES = ['流程管理员', '法务专员', '财务专员', '行政主管', '采购主管', '部门负责人'];
 var PERM_STAGES = ['发起', '部门审核', '会签审批', '归档'];
-var PERM_FIELD_LEVELS = ['可见', '可编辑', '只读', '隐藏'];
+var PERM_FIELD_LEVELS = ['可编辑', '必填', '只读', '隐藏'];
 var permFormName = null;
-var permTab = 'manage';
+var permTab = 'use';
 var permFieldObj = '__default';
 var _permAdd = null;
 
@@ -4905,6 +4905,8 @@ function formPerm(name) {
         { id: 'p3', type: '部门', obj: '总裁办', level: '只读', sub: true, exclude: false, source: '继承' }
       ],
       use: { all: true, cats: [], procs: [] },
+      scope: { mode: '全员', depts: [], persons: [], roles: ['流程管理员'], sub: true, exDepts: [], exPersons: [] },
+      data: { view: '全部数据', export: true },
       field: {}
     };
   }
@@ -4913,7 +4915,7 @@ function formPerm(name) {
 
 function openFormPermission(name) {
   permFormName = name;
-  permTab = 'manage';
+  permTab = 'use';
   permFieldObj = '__default';
   FIELDS = fieldsFor(name);
   renderPermission();
@@ -4926,14 +4928,15 @@ function renderPermission() {
       label + (cnt != null ? ' <span class="muted">' + cnt + '</span>' : '') + '</div>';
   };
   var html = '<div class="perm-tabs">' +
-    tab('manage', '管理权限', p.managers.length) +
     tab('use', '使用范围') +
     tab('field', '字段权限') +
+    tab('data', '数据权限') +
+    tab('manage', '管理权限', p.managers.length) +
     '</div><div id="permBody">' +
-    (permTab === 'manage' ? permManageHTML(p) : permTab === 'use' ? permUseHTML(p) : permFieldHTML(p)) +
+    (permTab === 'use' ? permUseHTML(p) : permTab === 'field' ? permFieldHTML(p) : permTab === 'data' ? permDataHTML(p) : permManageHTML(p)) +
     '</div>';
-  simpleDrawer('表单权限 · ' + permFormName, '管理权限 / 使用范围 / 字段权限三层控制', html);
-  document.getElementById('drawer').style.width = '900px';
+  simpleDrawer('表单权限 · ' + permFormName, '参考飞书：使用范围（谁可发起）/ 字段权限（按节点）/ 数据权限 / 管理权限', html);
+  document.getElementById('drawer').style.width = '960px';
 }
 
 function switchPermTab(key) {
@@ -5051,8 +5054,41 @@ function savePermAdd() {
 }
 
 function permUseHTML(p) {
-  var u = p.use;
-  return '<div class="perm-rule">使用范围决定哪些分类 / 流程可以引用该表单；未勾选的分类与流程在绑定表单时不可选。已发布流程继续按原表单运行。</div>' +
+  var s = p.scope, u = p.use;
+  var chip = function (kind, name) {
+    return '<span class="pick-chip">' + esc(name) + '<i onclick="removeScopeObj(\'' + kind + '\',\'' + esc(name) + '\')">×</i></span>';
+  };
+  var scopeBox = '<div class="perm-checks" style="margin-top:8px">' +
+    '<label><input type="radio" name="scopeMode"' + (s.mode === '全员' ? ' checked' : '') + ' onchange="setScopeMode(\'全员\')"> 全部员工</label>' +
+    '<label><input type="radio" name="scopeMode"' + (s.mode === '指定' ? ' checked' : '') + ' onchange="setScopeMode(\'指定\')"> 指定范围</label>' +
+    '</div>';
+  if (s.mode === '指定') {
+    scopeBox +=
+      '<div class="prop-row" style="margin-top:10px"><div class="prop-label">部门</div>' +
+        '<div class="pick-field"><div class="pick-chips">' +
+          (s.depts.length ? s.depts.map(function (d) { return chip('depts', d); }).join('') : '<span class="pick-empty">未选择部门</span>') +
+        '</div><button type="button" class="pick-add" onclick="addScopeObj(\'depts\')">+ 选择部门</button></div></div>' +
+      '<div class="prop-row"><div class="prop-label">人员</div>' +
+        '<div class="pick-field"><div class="pick-chips">' +
+          (s.persons.length ? s.persons.map(function (d) { return chip('persons', d); }).join('') : '<span class="pick-empty">未选择人员</span>') +
+        '</div><button type="button" class="pick-add" onclick="addScopeObj(\'persons\')">+ 选择人员</button></div></div>' +
+      '<div class="prop-row"><div class="prop-label">角色</div><div class="perm-checks">' +
+        PERM_ROLES.map(function (r) {
+          return '<label><input type="checkbox"' + (s.roles.indexOf(r) > -1 ? ' checked' : '') + ' onchange="toggleScopeRole(\'' + r + '\',this.checked)">' + r + '</label>';
+        }).join('') + '</div></div>' +
+      '<div style="max-width:420px"><label class="fd-switch-row">部门包含子部门<input type="checkbox"' + (s.sub ? ' checked' : '') + ' onchange="toggleScopeSub(this.checked)"></label></div>' +
+      '<div class="prop-row"><div class="prop-label">排除对象</div><div class="pick-field"><div class="pick-chips">' +
+        (s.exDepts.concat(s.exPersons).length
+          ? s.exDepts.map(function (d) { return chip('exDepts', d); }).join('') + s.exPersons.map(function (d) { return chip('exPersons', d); }).join('')
+          : '<span class="pick-empty">未设置排除对象</span>') +
+        '</div><button type="button" class="pick-add" onclick="addScopeExclude(\'exDepts\')">+ 排除部门</button>' +
+        '<button type="button" class="pick-add" style="margin-left:6px" onclick="addScopeExclude(\'exPersons\')">+ 排除人员</button></div></div>';
+  }
+  return '<div class="section-title">谁可以使用该表单发起</div>' +
+    '<div class="perm-rule">发起范围（参考飞书「使用范围」）：全部员工，或指定部门 / 人员 / 角色，支持排除对象。不满足条件的人员在新建流程时看不到该流程。</div>' +
+    scopeBox +
+    '<div class="section-title" style="margin-top:20px">可被哪些流程引用</div>' +
+    '<div class="perm-rule">引用范围决定哪些分类 / 流程可以绑定该表单；未勾选的分类与流程在绑定表单时不可选。已发布流程继续按原表单运行。</div>' +
     '<label class="fd-switch-row">全部流程可引用<input type="checkbox"' + (u.all ? ' checked' : '') + ' onchange="setUseAll(this.checked)"></label>' +
     '<div class="section-title">按分类授权</div>' +
     '<div class="perm-checks">' + CATS.map(function (c) {
@@ -5065,6 +5101,50 @@ function permUseHTML(p) {
         ' onchange="toggleUseProc(\'' + m.name + '\',this.checked)">' + m.name + '</label>';
     }).join('') + '</div>' +
     '<p class="hint" style="margin-top:12px">当前：' + (u.all ? '全部流程可引用' : '分类 ' + u.cats.length + ' 个 · 流程 ' + u.procs.length + ' 个') + '。</p>';
+}
+
+function setScopeMode(mode) {
+  formPerm(permFormName).scope.mode = mode;
+  renderPermission();
+}
+
+function addScopeObj(kind) {
+  var p = formPerm(permFormName);
+  var isDept = kind === 'depts';
+  openPick(isDept ? 'dept' : 'person', isDept ? '选择部门' : '选择人员',
+    '限定谁可以使用该表单发起，可多选', p.scope[kind], function (sel) {
+      p.scope[kind] = sel;
+      renderPermission();
+      toast('使用范围已更新');
+    });
+}
+
+function addScopeExclude(kind) {
+  var p = formPerm(permFormName);
+  var isDept = kind === 'exDepts';
+  openPick(isDept ? 'dept' : 'person', isDept ? '选择排除部门' : '选择排除人员',
+    '被排除的对象即使在上面的范围内也不可发起', p.scope[kind], function (sel) {
+      p.scope[kind] = sel;
+      renderPermission();
+      toast('排除对象已更新');
+    });
+}
+
+function removeScopeObj(kind, name) {
+  var s = formPerm(permFormName).scope;
+  s[kind] = s[kind].filter(function (x) { return x !== name; });
+  renderPermission();
+}
+
+function toggleScopeRole(r, checked) {
+  var s = formPerm(permFormName).scope;
+  if (checked) { if (s.roles.indexOf(r) === -1) s.roles.push(r); }
+  else s.roles = s.roles.filter(function (x) { return x !== r; });
+}
+
+function toggleScopeSub(v) {
+  formPerm(permFormName).scope.sub = v;
+  toast(v ? '部门范围包含子部门' : '部门范围不含子部门');
 }
 
 function setUseAll(v) {
@@ -5089,37 +5169,53 @@ function fieldPermVal(obj, stage, f) {
   var p = formPerm(permFormName);
   var st = p.field[obj] && p.field[obj][stage];
   if (st && st[f.id]) return st[f.id];
-  return stage === '发起' ? (f.type === 'note' ? '隐藏' : '可编辑') : '只读';
+  if (stage === '发起') return f.required ? '必填' : (f.type === 'note' ? '隐藏' : '可编辑');
+  return '只读';
 }
 
 function permFieldHTML(p) {
-  var objs = [{ key: '__default', label: '默认（全体）' }].concat(p.managers.filter(function (m) { return !m.exclude; }).map(function (m) {
-    return { key: m.type + ':' + m.obj, label: m.obj + '（' + m.type + '）' };
-  }));
-  if (!objs.some(function (o) { return o.key === permFieldObj; })) permFieldObj = '__default';
   var rows = FIELDS.map(function (f) {
     var cells = PERM_STAGES.map(function (s) {
-      var val = fieldPermVal(permFieldObj, s, f);
+      var val = fieldPermVal('__default', s, f);
       return '<td><select onchange="setFieldPerm(\'' + s + '\',' + f.id + ',this.value)">' +
         PERM_FIELD_LEVELS.map(function (o) { return '<option' + (o === val ? ' selected' : '') + '>' + o + '</option>'; }).join('') +
         '</select></td>';
     }).join('');
-    return '<tr><td>' + esc(f.label) + '</td>' + cells + '</tr>';
+    return '<tr><td>' + esc(f.label) + '<span class="muted" style="margin-left:6px">' + FD_TYPE[f.type].label + '</span></td>' + cells + '</tr>';
   }).join('');
-  return '<div class="perm-rule">字段权限按「对象 × 环节 × 字段」控制，优先级：人员 &gt; 角色 &gt; 部门；未单独配置时继承上级或默认「发起可编辑、审批只读」。</div>' +
-    '<div class="prop-row"><div class="prop-label">查看对象</div><select class="prop-select" onchange="permFieldObj=this.value;renderPermission()">' +
-    objs.map(function (o) { return '<option value="' + esc(o.key) + '"' + (o.key === permFieldObj ? ' selected' : '') + '>' + esc(o.label) + '</option>'; }).join('') +
-    '</select></div>' +
-    '<table class="mini-table"><thead><tr><th>字段</th>' + PERM_STAGES.map(function (s) { return '<th>' + s + '</th>'; }).join('') + '</tr></thead><tbody>' +
+  return '<div class="perm-rule">字段权限按「环节 × 字段」控制（参考飞书审批表单）：发起环节默认必填项可编辑必填、非必填可编辑；审批与归档环节默认只读。可在任意单元格改为可编辑 / 必填 / 只读 / 隐藏。</div>' +
+    '<table class="mini-table"><thead><tr><th style="width:34%">字段</th>' + PERM_STAGES.map(function (s) { return '<th>' + s + '</th>'; }).join('') + '</tr></thead><tbody>' +
     rows + '</tbody></table>' +
-    '<p class="hint" style="margin-top:10px">「隐藏」字段不出现在该对象的表单、打印模板与导出中；「可见」仅展示不可编辑。</p>';
+    '<p class="hint" style="margin-top:10px">「隐藏」字段不出现在该环节的表单、打印模板与导出中；「必填」仅对可编辑字段生效。</p>';
 }
 
 function setFieldPerm(stage, fid, val) {
   var p = formPerm(permFormName);
-  if (!p.field[permFieldObj]) p.field[permFieldObj] = {};
-  if (!p.field[permFieldObj][stage]) p.field[permFieldObj][stage] = {};
-  p.field[permFieldObj][stage][fid] = val;
+  if (!p.field.__default) p.field.__default = {};
+  if (!p.field.__default[stage]) p.field.__default[stage] = {};
+  p.field.__default[stage][fid] = val;
+}
+
+function permDataHTML(p) {
+  var d = p.data;
+  var opt = function (v) {
+    return '<label><input type="radio" name="dataView"' + (d.view === v ? ' checked' : '') + ' onchange="setDataView(\'' + v + '\')"> ' + v + '</label>';
+  };
+  return '<div class="perm-rule">数据权限控制谁能查看该表单提交的单据数据（参考飞书表单「数据权限」）。</div>' +
+    '<div class="section-title">查看范围</div>' +
+    '<div class="perm-checks">' + ['全部数据', '本部门及下级', '仅本人提交'].map(opt).join('') + '</div>' +
+    '<div style="max-width:420px"><label class="fd-switch-row">允许导出数据<input type="checkbox"' + (d.export ? ' checked' : '') + ' onchange="setDataExport(this.checked)"></label></div>' +
+    '<p class="hint" style="margin-top:12px">当前：' + d.view + ' · ' + (d.export ? '允许导出' : '禁止导出') + '。管理权限中的「管理 / 协作者」默认拥有全部数据查看权。</p>';
+}
+
+function setDataView(v) {
+  formPerm(permFormName).data.view = v;
+  renderPermission();
+}
+
+function setDataExport(v) {
+  formPerm(permFormName).data.export = v;
+  toast(v ? '已允许导出数据' : '已禁止导出数据');
 }
 
 /* ===== 任务办理 ===== */
