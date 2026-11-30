@@ -493,9 +493,8 @@
           '<button class="btn-primary" onclick="markRead()">标记已阅</button>';
       }
       if (html) {
-        var info = '单号 ' + esc(item.docNo);
-        if (item.tab !== 'done' && item.person) info += ' · 当前处理人 ' + esc(item.person);
-        foot.innerHTML = '<div class="ap-foot-info">' + info + '</div>' +
+        var info = (item.tab !== 'done' && item.person) ? '当前处理人 ' + esc(item.person) : '';
+        foot.innerHTML = (info ? '<div class="ap-foot-info">' + info + '</div>' : '') +
           '<div class="ap-foot-btns">' + html + '</div>';
         foot.style.display = 'flex';
         document.body.classList.remove('no-foot');
