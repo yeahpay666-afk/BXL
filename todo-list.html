@@ -398,17 +398,6 @@
     .cf-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
     .op-link:hover { text-decoration: underline; }
 
-    .op-btn {
-      padding: 4px 12px;
-      border-radius: 6px;
-      background: #2f6fe4;
-      color: #fff;
-      font-size: 12px;
-      white-space: nowrap;
-    }
-
-    .op-btn:hover { background: #2560cc; }
-
     .btn-reset {
       height: 34px;
       padding: 0 14px;
@@ -648,8 +637,6 @@
 
     .op-link { font-size: 12.5px; color: #2f6fe4; }
     .op-link:hover { color: #2560cc; text-decoration: none; }
-    .op-btn { background: #2f6fe4; border-radius: 3px; }
-    .op-btn:hover { background: #2560cc; }
     .mark-text.timeout, .wait-text.timeout { color: #b42318; }
     .wait-text.near { color: #b45309; }
 
@@ -1195,7 +1182,7 @@
         if (item.status === '待阅') {
           return '<span class="op-link" onclick="openDoc(\'' + item.id + '\',\'view\')">查看</span>';
         }
-        return '<span class="op-btn" onclick="openDoc(\'' + item.id + '\',\'approve\')">办理</span>';
+        return '<span class="op-link" onclick="openDoc(\'' + item.id + '\',\'approve\')">办理</span>';
       }
       if (item.tab === 'mine' && item.status === '审批中') {
         return '<span class="op-link" onclick="openDoc(\'' + item.id + '\',\'view\')">查看进度</span>' +
