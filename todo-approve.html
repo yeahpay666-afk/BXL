@@ -11,6 +11,7 @@
     body { margin: 0; background: #f0f2f5; color: #1f2329; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 13px; }
 
     .ap-page { min-height: 100vh; padding: 70px 16px 76px; display: flex; flex-direction: column; }
+    body.no-foot .ap-page { padding-bottom: 24px; }
     .ap-crumb { font-size: 12px; color: #8c939d; margin-bottom: 10px; flex-shrink: 0; }
     .ap-crumb a { color: #8c939d; text-decoration: none; }
     .ap-crumb a:hover { color: #2f6fe4; }
@@ -353,7 +354,6 @@
     var itemId = params.get('id');
     var item = null;
     var originTab = 'pending';
-    var handled = false;
     var pickKind = '';
     var activePanel = 'flow';
     var currentAttach = -1;
@@ -491,19 +491,18 @@
       } else if (canRead) {
         html = '<button class="btn-ghost" onclick="back()">返回列表</button>' +
           '<button class="btn-primary" onclick="markRead()">标记已阅</button>';
-      } else if (handled) {
-        html = '<button class="btn-ghost" onclick="back()">返回列表</button>';
       }
       if (html) {
         var info = '单号 ' + esc(item.docNo);
         if (item.tab !== 'done' && item.person) info += ' · 当前处理人 ' + esc(item.person);
-        if (handled) info += ' · 已完成处理';
         foot.innerHTML = '<div class="ap-foot-info">' + info + '</div>' +
           '<div class="ap-foot-btns">' + html + '</div>';
         foot.style.display = 'flex';
+        document.body.classList.remove('no-foot');
       } else {
         foot.innerHTML = '';
         foot.style.display = 'none';
+        document.body.classList.add('no-foot');
       }
     }
 
@@ -555,7 +554,6 @@
       }
       if (item.modify) item.modify.unshift({ by: '张建国', time: nowStr(), field: '处理结果', from: '待我审批', to: item.status });
       window.TODO_SAVE_ITEM(item);
-      handled = true;
       render();
       toast('已' + kind + '，单据状态已更新');
     }
@@ -587,7 +585,6 @@
         window.todoEnsureDetail(item);
         if (item.modify) item.modify.unshift({ by: '张建国', time: nowStr(), field: '转办', from: item.person || '—', to: name });
         window.TODO_SAVE_ITEM(item);
-        handled = true;
         render();
         toast('已转办给 ' + name);
         return;
@@ -638,7 +635,6 @@
       window.todoEnsureDetail(item);
       item.modify.unshift({ by: '张建国', time: nowStr(), field: '阅办', from: '待阅', to: '已阅' });
       window.TODO_SAVE_ITEM(item);
-      handled = true;
       render();
       toast('已标记已阅');
     }
