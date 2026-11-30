@@ -1578,6 +1578,12 @@ function switchPage(key, label) {
   });
   document.getElementById('crumbPage').textContent = label;
   window.scrollTo(0, 0);
+  /* 切换页面时按最新内存数据重渲染，保证新建表单 / 发布流程后立即生效 */
+  if (key === 'start') renderStartPage();
+  else if (key === 'model') renderModel();
+  else if (key === 'form') renderForm();
+  else if (key === 'overview') renderInstance();
+  else if (key === 'definition') renderDefinition();
 }
 
 function toggleSideGroup(el) {
@@ -2034,14 +2040,15 @@ function submitStartFlow() {
     if (!String(el.value || '').trim()) return toast('请填写「' + f.label + '」');
   }
   var seq = String(Date.now()).slice(-6);
+  var firstApp = (m.nodeList || []).filter(function (n) { return n.type === 'approval' || n.type === 'countersign'; })[0];
+  var nodeName = firstApp ? firstApp.name : '部门审核';
   INSTANCES.unshift({
     id: 'PI-20261130-' + seq, def: m.name, ver: m.ver, biz: 'SQ-' + seq,
-    starter: '张建国', node: '部门审核', handler: '李娜', start: '11-30 15:20', state: '运行中'
+    starter: '张建国', node: nodeName, handler: '李娜', start: '11-30 15:20', state: '运行中'
   });
-  renderInstance();
+  switchPage('overview', '运行监控');
   gotoPage('instance', 1);
-  backToStart();
-  toast('已新建「' + m.name + '」单据 SQ-' + seq + '，当前进入部门审核，可在运行监控查看');
+  toast('已新建「' + m.name + '」单据 SQ-' + seq + '，当前进入' + nodeName + '，可在下方实例清单查看');
 }
 
 /* 运行监控：实例干预（转办 / 挂起 / 恢复 / 终止） */
@@ -2213,8 +2220,17 @@ function publishFormItem(name) {
   var f = FORMS.filter(function (x) { return x.name === name; })[0];
   if (!f) return;
   f.state = '启用';
+  var vs = ensureFormVersions(f.key);
+  var n = parseInt(String(f.ver).replace('v', ''), 10) || 0;
+  if (n < 1) {
+    /* 草稿直接发布：生成 v1 作为当前版本 */
+    f.ver = 'v1';
+    vs.unshift({ ver: 'v1', status: 'current', at: '11-30 15:20', by: '叶佩', fields: f.fields, note: '首次发布' });
+  } else if (!vs.some(function (v) { return v.status === 'current'; })) {
+    vs.unshift({ ver: f.ver, status: 'current', at: '11-30 15:20', by: '叶佩', fields: f.fields, note: '发布当前版本' });
+  }
   renderForm();
-  toast('「' + name + '」已发布启用，可被流程建模引用');
+  toast('「' + name + '」已发布启用 ' + f.ver + '，可被流程建模引用');
 }
 
 function offlineFormItem(name) {
@@ -3482,6 +3498,10 @@ function openDesigner(id) {
     ? m.state + ' · ' + m.ver + ' · 流程 Key：' + m.key
     : '草稿 · 未发布 · 流程 Key：' + (nf ? nf.key : 'new_process') + (nf ? ' · ' + nf.cat : '');
   if (m) {
+    if (m.nodeList && m.nodeList.length) {
+      /* 已保存过的流程按其真实节点还原，避免再次编辑时丢失配置 */
+      NODES = m.nodeList.map(function (n) { return JSON.parse(JSON.stringify(n)); });
+    } else {
     var ns = nodesFor(m);
     var APPROVER = {
       '发起申请': '发起人', '部门审核': '直属上级', '财务审核': '部门负责人', '质量部审核': '部门负责人',
@@ -3500,6 +3520,7 @@ function openDesigner(id) {
         back: !isStart && !isEnd
       };
     });
+    }
   } else {
     NODES = [
       { type: 'start', name: '发起申请', approver: '发起人', rule: '', form: '默认表单', sla: '', back: false },
@@ -3734,6 +3755,10 @@ function openFlowPreview() {
     '<p class="hint" style="margin-top:12px">预览不校验发布条件；发布前请确认至少包含一个审批节点。</p>');
 }
 
+function cloneNodes() {
+  return NODES.map(function (n) { return JSON.parse(JSON.stringify(n)); });
+}
+
 function saveDesign(kind) {
   var name = document.getElementById('dzName').textContent.trim();
   var nf = newFlowDraft;
@@ -3746,25 +3771,76 @@ function saveDesign(kind) {
       m.name = name;
       m.state = '已发布';
       m.nodes = NODES.length;
+      m.nodeList = cloneNodes();
       m.updated = '11-30 10:20';
       var vs = ensureVersions(m);
       var draft = draftVerOf(m);
-      var target = draft ? draft.ver : ('v' + (Math.max(parseInt(String(m.ver).replace('v', ''), 10) || 0, 0) + (draft ? 0 : 1)));
-      if (!vs.some(function (v) { return v.ver === target; })) {
-        vs.unshift({ ver: target, status: 'current', at: '11-30 10:20', by: m.owner, insts: 0, running: 0, note: '设计器发布' });
+      var maxNum = vs.reduce(function (n, v) { return Math.max(n, parseInt(String(v.ver).replace('v', ''), 10) || 0); }, 0);
+      var target;
+      if (draft && maxNum <= 0) {
+        /* 草稿首次发布：直接升为 v1，避免出现 v0.1 正式版本 */
+        draft.ver = 'v1';
+        draft.status = 'current';
+        draft.at = '11-30 10:20';
+        draft.by = m.owner;
+        draft.note = '首次发布';
+        target = 'v1';
+      } else {
+        target = draft ? draft.ver : ('v' + (maxNum + 1));
+        if (!vs.some(function (v) { return v.ver === target; })) {
+          vs.unshift({ ver: target, status: 'current', at: '11-30 10:20', by: m.owner, insts: 0, running: 0, note: '设计器发布' });
+        }
       }
-      vs.forEach(function (v) { v.status = v.ver === target ? 'current' : 'history'; });
+      vs.forEach(function (v) { if (v !== draft) v.status = v.ver === target ? 'current' : 'history'; });
       m.ver = target;
-      syncDefState(m, '启用');
+      var def = DEFS.filter(function (x) { return x.key === m.key; })[0];
+      if (def) {
+        def.name = m.name;
+        def.ver = target;
+        def.state = '启用';
+      } else {
+        DEFS.unshift({ name: m.name, key: m.key, ver: target, insts: 0, running: 0, at: '11-30 10:20', state: '启用' });
+      }
+      var defSel = document.getElementById('insDef');
+      if (defSel && !Array.prototype.some.call(defSel.options, function (o) { return o.value === m.name; })) {
+        var op = document.createElement('option');
+        op.value = m.name;
+        op.textContent = m.name;
+        defSel.appendChild(op);
+      }
       renderModel();
+      renderDefinition();
+      renderStartPage();
       toast('已发布 ' + m.ver + '，在途实例继续按旧版本流转');
     } else {
-      MODELS.unshift({
+      var nm = {
         id: Date.now(), name: name, key: nf ? nf.key : 'new_process', cat: nf ? nf.cat : '业务类',
-        ver: 'v1', nodes: NODES.length, form: (nf && nf.form) || '默认表单', scope: nf ? nf.scope : '全公司',
+        ver: 'v1', nodes: NODES.length, nodeList: cloneNodes(), form: (nf && nf.form) || '默认表单', scope: nf ? nf.scope : '全公司',
         state: '已发布', updated: '11-30 10:20', owner: nf ? nf.owner : '叶佩', desc: nf ? nf.desc : ''
-      });
+      };
+      MODELS.unshift(nm);
+      /* 回写表单的关联流程，保证表单管理列表与流程建模口径一致 */
+      var fmName = String(nm.form || '').replace(/[（(]URL[)）]/g, '').trim();
+      var fm = FORMS.filter(function (f) { return f.name === fmName; })[0];
+      if (fm) {
+        if (!fm.proc || fm.proc === '—') fm.proc = nm.name;
+        else if (fm.proc.indexOf(nm.name) === -1) fm.proc += ' / ' + nm.name;
+        renderForm();
+      }
+      /* 同步生成流程定义，保证「流程定义与部署」与发起入口都能看到新流程 */
+      if (!DEFS.some(function (d) { return d.key === nm.key; })) {
+        DEFS.unshift({ name: nm.name, key: nm.key, ver: 'v1', insts: 0, running: 0, at: '11-30 10:20', state: '启用' });
+      }
+      var defSel = document.getElementById('insDef');
+      if (defSel && !Array.prototype.some.call(defSel.options, function (o) { return o.value === nm.name; })) {
+        var op = document.createElement('option');
+        op.value = nm.name;
+        op.textContent = nm.name;
+        defSel.appendChild(op);
+      }
       renderModel();
+      renderDefinition();
+      renderStartPage();
       toast('流程已发布 ' + name + ' · v1，可在「流程定义与部署」查看');
     }
     newFlowDraft = null;
@@ -3772,12 +3848,12 @@ function saveDesign(kind) {
   } else {
     if (editModelId) {
       var d = MODELS.find(function (x) { return x.id === editModelId; });
-      if (d) { d.name = name; d.nodes = NODES.length; d.updated = '11-30 10:20'; }
+      if (d) { d.name = name; d.nodes = NODES.length; d.nodeList = cloneNodes(); d.updated = '11-30 10:20'; }
       renderModel();
     } else {
       var draft = {
         id: Date.now(), name: name, key: nf ? nf.key : 'new_process', cat: nf ? nf.cat : '业务类',
-        ver: 'v0.1', nodes: NODES.length, form: (nf && nf.form) || '默认表单', scope: nf ? nf.scope : '全公司',
+        ver: 'v0.1', nodes: NODES.length, nodeList: cloneNodes(), form: (nf && nf.form) || '默认表单', scope: nf ? nf.scope : '全公司',
         state: '草稿', updated: '11-30 10:20', owner: nf ? nf.owner : '叶佩', desc: nf ? nf.desc : ''
       };
       MODELS.unshift(draft);
@@ -3831,6 +3907,7 @@ var FIELDS = [
 ];
 
 var FORM_FIELDS = {};
+FORM_FIELDS['合同评审申请表'] = FIELDS;
 var FORM_VERSIONS = {};
 var fdSel = -1;
 var fdPreview = false;
@@ -4448,8 +4525,10 @@ function saveFormDraft() {
   if (f) f.fields = FIELDS.length;
   if (!draft) {
     if (!f) {
+      FORMS.unshift({ name: name, key: FORM_META.key, type: '在线设计', fields: FIELDS.length, proc: '—', ver: 'v0', state: '草稿' });
       updateFdMeta();
-      toast('草稿已保存，点击「保存并发布」生成 v1');
+      renderForm();
+      toast('表单草稿已保存，可在「表单管理」查看；发布后生成 v1');
       return;
     }
     var max = vs.reduce(function (n, v) { return Math.max(n, parseInt(String(v.ver).replace('v', ''), 10) || 0); }, 0);
