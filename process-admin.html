@@ -169,23 +169,6 @@ tbody tr:last-child td { border-bottom: none; }
 }
 
 /* 流程发起 */
-.start-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-.start-card {
-  background: #fff; border: 1px solid #e5e7eb; border-radius: 3px;
-  padding: 14px 16px; display: flex; align-items: center; gap: 14px; cursor: pointer;
-  transition: border-color .15s, box-shadow .15s;
-}
-.start-card:hover { border-color: #2f6fe4; box-shadow: 0 2px 10px rgba(47,111,228,.08); }
-.start-ico {
-  width: 40px; height: 40px; border-radius: 8px; background: #eff6ff; color: #2f6fe4;
-  display: flex; align-items: center; justify-content: center; font-size: 15px;
-  font-weight: 600; flex-shrink: 0;
-}
-.start-main { flex: 1; min-width: 0; }
-.start-name { font-size: 14px; font-weight: 500; color: #0f172a; display: flex; align-items: center; gap: 8px; }
-.start-desc { font-size: 12px; color: #64748b; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.start-meta { font-size: 11.5px; color: #9aa1ab; margin-top: 5px; display: flex; gap: 12px; flex-wrap: wrap; }
-.start-empty { grid-column: 1 / -1; }
 .start-form-tip {
   font-size: 12px; color: #64748b; background: #f8fafc; border: 1px solid #eef0f3;
   border-radius: 3px; padding: 8px 10px; margin-bottom: 12px; line-height: 1.7;
@@ -864,7 +847,18 @@ tbody tr:hover td { background: #fafbfc; }
         <select class="select" id="stCat" onchange="renderStartPage()"><option value="all">全部分类</option></select>
         <div class="toolbar-right"><span class="hint">共 <b id="stCount">0</b> 个可发起流程</span></div>
       </div>
-      <div class="start-grid" id="startGrid"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:34%">流程名称</th><th>分类</th><th>关联表单</th>
+              <th>当前版本</th><th>负责人</th><th style="width:90px">操作</th>
+            </tr>
+          </thead>
+          <tbody id="startBody"></tbody>
+        </table>
+        <div class="pager" id="startPager"></div>
+      </div>
     </section>
 
     <!-- 运行概览 -->
@@ -1729,22 +1723,23 @@ function renderStartPage() {
     return true;
   });
   document.getElementById('stCount').textContent = rows.length;
-  var grid = document.getElementById('startGrid');
+  if (PAGER.start) PAGER.start.page = 1;
+  var body = document.getElementById('startBody');
   if (!rows.length) {
-    grid.innerHTML = '<div class="empty start-empty">没有符合条件的可发起流程</div>';
+    body.innerHTML = '<tr><td colspan="6" class="empty">没有符合条件的可发起流程</td></tr>';
+    paginate('startBody', 'startPager', 'start', 10);
     return;
   }
-  grid.innerHTML = rows.map(function (m) {
-    return '<div class="start-card" onclick="openStartFlow(' + m.id + ')">' +
-      '<div class="start-ico">' + esc(m.name.replace('中台-', '').slice(0, 1)) + '</div>' +
-      '<div class="start-main">' +
-        '<div class="start-name">' + esc(m.name) + '</div>' +
-        '<div class="start-desc">' + esc(m.desc || '—') + '</div>' +
-        '<div class="start-meta"><span>' + esc(m.cat) + '</span><span>表单：' + esc(m.form) + '</span><span>' + esc(m.ver) + '</span><span>负责人：' + esc(m.owner) + '</span></div>' +
-      '</div>' +
-      '<button class="btn btn-primary btn-sm" onclick="event.stopPropagation();openStartFlow(' + m.id + ')">发起</button>' +
-    '</div>';
+  body.innerHTML = rows.map(function (m) {
+    return '<tr>' +
+      '<td><div class="t-name">' + esc(m.name) + '</div><div class="t-sub">' + esc(m.desc || '—') + '</div></td>' +
+      '<td>' + esc(m.cat) + '</td>' +
+      '<td class="muted">' + esc(m.form) + '</td>' +
+      '<td class="mono">' + esc(m.ver) + '</td>' +
+      '<td>' + esc(m.owner) + '</td>' +
+      '<td><button class="btn-link" onclick="openStartFlow(' + m.id + ')">发起</button></td></tr>';
   }).join('');
+  paginate('startBody', 'startPager', 'start', 10);
 }
 
 function startCtrl(f, i) {
