@@ -229,11 +229,11 @@ tbody tr:last-child td { border-bottom: none; }
 .nd-card-actions {
   display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 16px;
 }
-.nd-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
+.nd-form { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 24px; }
 .nd-form .sf-full { grid-column: 1 / -1; }
 .nd-form .sf-row input, .nd-form .sf-row select, .nd-form .sf-row textarea { width: 100%; box-sizing: border-box; }
 @media (max-width: 900px) {
-  .nd-form { grid-template-columns: 1fr; }
+  .nd-form .sf-row { grid-column: 1 / -1 !important; }
 }
 .nd-empty { font-size: 13px; color: #9aa1ab; padding: 10px 0; }
 
@@ -269,7 +269,7 @@ tbody tr:last-child td { border-bottom: none; }
 .sf-ds-empty { padding: 14px 12px; color: #9aa1ab; font-size: 12px; text-align: center; }
 .sf-ds-info {
   margin-top: 6px; background: #f8fafc; border: 1px solid #eef0f3; border-radius: 3px;
-  padding: 8px 10px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 14px;
+  padding: 8px 10px; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 4px 14px;
   font-size: 11.5px; color: #475569;
 }
 .sf-ds-info b { font-weight: 500; color: #1f2329; }
@@ -506,9 +506,10 @@ tbody tr:last-child td { border-bottom: none; }
 .fd-table-like { border: 1px solid #eef2f7; border-radius: 6px; overflow: hidden; }
 .fd-table-like th, .fd-table-like td { padding: 7px 9px; font-size: 12px; }
 .fd-note { font-size: 12px; color: #64748b; background: #f8fafc; border-radius: 6px; padding: 9px 10px; line-height: 1.6; }
-.fd-half-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
-.fd-half-row .fd-row { flex-direction: column; gap: 4px; }
-.fd-half-row .fd-row-label { width: auto; text-align: left; padding-top: 0; }
+.fd-grid-row { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 10px; }
+.fd-grid-row .fd-row { flex-direction: column; gap: 4px; }
+.fd-grid-row .fd-row-label { width: auto; text-align: left; padding-top: 0; }
+.fd-grid-row .fd-row-ctrl { width: 100%; }
 .fd-group-row { padding: 16px 8px 8px; border-bottom: 1px solid #eef0f3; margin-top: 10px; }
 .fd-group-name { font-size: 13px; font-weight: 600; color: #1f2329; display: flex; align-items: center; gap: 6px; }
 .fd-group-name::before { content: ''; width: 3px; height: 12px; border-radius: 1px; background: #2f6fe4; flex-shrink: 0; }
@@ -794,6 +795,8 @@ tbody tr:hover td { background: #fafbfc; }
 .node.drop-below { box-shadow: inset 0 -2px 0 #2f6fe4; }
 .fd-row.drop-above { box-shadow: inset 0 2px 0 #2f6fe4; }
 .fd-row.drop-below { box-shadow: inset 0 -2px 0 #2f6fe4; }
+.fd-row.drop-left { box-shadow: inset 2px 0 0 #2f6fe4; }
+.fd-row.drop-right { box-shadow: inset -2px 0 0 #2f6fe4; }
 .fd-row.drag-over { background: #f8fbff; }
 #fdCanvas.drop-end { box-shadow: inset 0 -2px 0 #2f6fe4; }
 
@@ -2022,31 +2025,32 @@ function renderStartPage() {
 
 var SF_FULL = { note: 1, group: 1, textarea: 1, daterange: 1, attachment: 1, image: 1, signature: 1, table: 1 };
 
-/* 两列排布：单列字段成对并排，落单的最后一个跨整行，避免右侧留空 */
-function layoutStartFields(fs) {
-  var res = [], run = [];
-  function flush() {
-    var n = run.length;
-    run.forEach(function (x, k) { res.push({ i: x.i, full: n % 2 === 1 && k === n - 1 }); });
-    run = [];
-  }
-  fs.forEach(function (f, i) {
-    if (SF_FULL[f.type] || (f.ds && f.ds.id)) { flush(); res.push({ i: i, full: true }); return; }
-    run.push({ i: i });
-  });
-  flush();
-  return res;
+/* 字段宽度按 12 栅格计算，支持一行多个字段 */
+function widthCols(f) {
+  if (SF_FULL[f.type]) return 12;
+  var w = f.width;
+  if (w === 'half') return 6;
+  if (w === 'third') return 4;
+  if (w === 'quarter') return 3;
+  if (w === 'twothird') return 8;
+  return 12;
 }
 
-function startCtrl(f, i, forceFull) {
+function layoutStartFields(fs) {
+  return fs.map(function (f, i) { return { i: i, span: widthCols(f) }; });
+}
+
+function startCtrl(f, i, span) {
+  span = span || 12;
+  var wrapStyle = ' class="sf-row" style="grid-column: span ' + span + '"';
   if (f.type === 'note') {
-    return '<div class="sf-row sf-full"><div class="fd-note">' + esc(f.desc || f.label) + '</div></div>';
+    return '<div' + wrapStyle + '><div class="fd-note">' + esc(f.desc || f.label) + '</div></div>';
   }
   if (f.type === 'group') {
-    return '<div class="sf-row sf-full" style="margin:18px 0 10px"><div class="fd-group-name">' + esc(f.label) + '</div></div>';
+    return '<div class="sf-row" style="grid-column: span 12;margin:18px 0 10px"><div class="fd-group-name">' + esc(f.label) + '</div></div>';
   }
   if (f._readonly) {
-    return '<div class="sf-row' + ((forceFull || SF_FULL[f.type]) ? ' sf-full' : '') + '">' +
+    return '<div' + wrapStyle + '>' +
       '<div class="sf-label">' + esc(f.label) + '</div>' +
       '<div class="sf-readonly">—</div></div>';
   }
@@ -2058,7 +2062,7 @@ function startCtrl(f, i, forceFull) {
       '<div class="sf-ds-panel" id="sfdsp_' + i + '"></div>' +
       '<div class="sf-ds-info" id="sfdsinfo_' + i + '" style="display:none"></div>' +
       '</div>';
-    return '<div class="sf-row' + ((forceFull || SF_FULL[f.type]) ? ' sf-full' : '') + '">' + lab + dsInput + '</div>';
+    return '<div' + wrapStyle + '>' + lab + dsInput + '</div>';
   }
   var input;
   switch (f.type) {
@@ -2111,7 +2115,7 @@ function startCtrl(f, i, forceFull) {
     default:
       input = '<input class="prop-input" id="' + id + '" placeholder="' + esc(f.placeholder || '请输入') + '">';
   }
-  return '<div class="sf-row' + ((forceFull || SF_FULL[f.type]) ? ' sf-full' : '') + '">' + lab + input + '</div>';
+  return '<div' + wrapStyle + '>' + lab + input + '</div>';
 }
 
 function jumpExternalForm(name) {
@@ -2256,7 +2260,7 @@ function openStartFlow(id) {
     } else {
       body = '<div class="start-form-tip">带 <span class="req">*</span> 为必填项；人员、部门、附件、签名等控件点击即可选择或上传。</div>' +
         '<div class="nd-form">' + layoutStartFields(fs2).map(function (it) {
-          return startCtrl(fs2[it.i], it.i, it.full);
+          return startCtrl(fs2[it.i], it.i, it.span);
         }).join('') + '</div>';
     }
   }
@@ -4496,15 +4500,15 @@ var FORM_META = {
 };
 
 var FIELDS = [
-  { id: 1, label: '合同名称', type: 'text', required: true, placeholder: '请输入合同名称', desc: '', options: [] },
-  { id: 2, label: '合同编号', type: 'text', required: false, placeholder: '如 HT-2026-0891', desc: '', options: [] },
-  { id: 3, label: '客户名称', type: 'text', required: true, placeholder: '搜索客户名称 / 编号', desc: '', options: [],
+  { id: 1, label: '合同名称', type: 'text', required: true, placeholder: '请输入合同名称', desc: '', options: [], width: 'half' },
+  { id: 2, label: '合同编号', type: 'text', required: false, placeholder: '如 HT-2026-0891', desc: '', options: [], width: 'half' },
+  { id: 3, label: '客户名称', type: 'text', required: true, placeholder: '搜索客户名称 / 编号', desc: '', options: [], width: 'full',
     ds: { id: 'DS-0001', display: '客户名称', value: '客户编号', search: '客户名称/客户编号/统一社会信用代码', showDetail: true, maps: [] } },
-  { id: 4, label: '合同金额', type: 'amount', required: true, placeholder: '请输入合同金额', desc: '超过 50 万元将进入总裁审批', options: [] },
-  { id: 5, label: '合同类型', type: 'select', required: true, placeholder: '请选择合同类型', desc: '', options: ['销售合同', '采购合同', '框架协议'] },
-  { id: 6, label: '签约日期', type: 'date', required: true, placeholder: '请选择签约日期', desc: '', options: [], def: { type: 'date', value: '' } },
-  { id: 7, label: '经办人', type: 'person', required: false, placeholder: '请选择经办人', desc: '', options: [] },
-  { id: 8, label: '合同附件', type: 'attachment', required: false, placeholder: '', desc: '', options: [] }
+  { id: 4, label: '合同金额', type: 'amount', required: true, placeholder: '请输入合同金额', desc: '超过 50 万元将进入总裁审批', options: [], width: 'half' },
+  { id: 5, label: '合同类型', type: 'select', required: true, placeholder: '请选择合同类型', desc: '', options: ['销售合同', '采购合同', '框架协议'], width: 'half' },
+  { id: 6, label: '签约日期', type: 'date', required: true, placeholder: '请选择签约日期', desc: '', options: [], width: 'half', def: { type: 'date', value: '' } },
+  { id: 7, label: '经办人', type: 'person', required: false, placeholder: '请选择经办人', desc: '', options: [], width: 'half' },
+  { id: 8, label: '合同附件', type: 'attachment', required: false, placeholder: '', desc: '', options: [], width: 'full' }
 ];
 
 /* 数据源目录：由 API中心「数据源管理」统一维护，流程中心只读引用 */
@@ -4813,19 +4817,25 @@ function renderFields() {
   var i = 0;
   while (i < FIELDS.length) {
     var f = FIELDS[i];
-    if (f.type !== 'group' && f.width === 'half') {
-      var cells = [fieldRowHTML(f, i)];
-      if (i + 1 < FIELDS.length && FIELDS[i + 1].type !== 'group' && FIELDS[i + 1].width === 'half') {
-        cells.push(fieldRowHTML(FIELDS[i + 1], i + 1));
-        i += 2;
-      } else {
-        i += 1;
-      }
-      html += '<div class="fd-half-row">' + cells.join('') + '</div>';
-    } else {
+    if (f.type === 'group' || widthCols(f) >= 12) {
       html += fieldRowHTML(f, i);
       i += 1;
+      continue;
     }
+    var cells = [];
+    var used = 0;
+    while (i < FIELDS.length) {
+      var nf = FIELDS[i];
+      if (nf.type === 'group') break;
+      var sp = widthCols(nf);
+      if (sp >= 12 || used + sp > 12) break;
+      cells.push({ f: nf, i: i, span: sp });
+      used += sp;
+      i += 1;
+    }
+    html += '<div class="fd-grid-row">' + cells.map(function (cell) {
+      return '<div class="fd-grid-cell" style="grid-column: span ' + cell.span + '">' + fieldRowHTML(cell.f, cell.i) + '</div>';
+    }).join('') + '</div>';
   }
   c.innerHTML = html + (FIELDS.length ? '' : '<div class="empty">从左侧控件库添加字段</div>');
 }
@@ -4863,8 +4873,11 @@ function renderProps() {
       }).join('') + '</select></div>' +
       '<div class="fd-prop"><div class="fd-prop-label">字段宽度</div>' +
       '<select class="fd-prop-select" onchange="setFieldProp(\'width\',this.value)">' +
-      '<option value="full"' + (f.width !== 'half' ? ' selected' : '') + '>整行</option>' +
-      '<option value="half"' + (f.width === 'half' ? ' selected' : '') + '>半行（两列并排）</option></select></div>' +
+      '<option value="full"' + (!f.width || f.width === 'full' ? ' selected' : '') + '>整行</option>' +
+      '<option value="half"' + (f.width === 'half' ? ' selected' : '') + '>1/2 行（两列）</option>' +
+      '<option value="twothird"' + (f.width === 'twothird' ? ' selected' : '') + '>2/3 行</option>' +
+      '<option value="third"' + (f.width === 'third' ? ' selected' : '') + '>1/3 行（三列）</option>' +
+      '<option value="quarter"' + (f.width === 'quarter' ? ' selected' : '') + '>1/4 行（四列）</option></select></div>' +
       '<div class="fd-prop"><div class="fd-prop-label">提示文字</div>' +
       '<input class="fd-prop-input" value="' + esc(f.placeholder) + '" placeholder="如：请输入合同名称" oninput="setFieldProp(\'placeholder\',this.value)"></div>' +
       '<div class="fd-prop"><div class="fd-prop-label">字段说明</div>' +
@@ -5227,13 +5240,14 @@ function fdDragStart(e, i) {
 function fdDragOver(e, i) {
   if (!fdCompType && fdDrag < 0) return;
   e.preventDefault();
-  document.querySelectorAll('.fd-row').forEach(function (r) { r.classList.remove('drag-over', 'drop-above', 'drop-below'); });
+  document.querySelectorAll('.fd-row').forEach(function (r) { r.classList.remove('drag-over', 'drop-above', 'drop-below', 'drop-left', 'drop-right'); });
   var c = document.getElementById('fdCanvas');
   if (c) c.classList.remove('drop-end');
   var rect = e.currentTarget.getBoundingClientRect();
-  var after = e.clientY > rect.top + rect.height / 2;
+  var inGrid = !!(e.currentTarget.closest && e.currentTarget.closest('.fd-grid-row'));
+  var after = inGrid ? (e.clientX > rect.left + rect.width / 2) : (e.clientY > rect.top + rect.height / 2);
   fdDropIndex = after ? i + 1 : i;
-  if (e.currentTarget.classList) e.currentTarget.classList.add(after ? 'drop-below' : 'drop-above');
+  if (e.currentTarget.classList) e.currentTarget.classList.add(inGrid ? (after ? 'drop-right' : 'drop-left') : (after ? 'drop-below' : 'drop-above'));
 }
 
 function fdDrop(e, i) {
@@ -5269,7 +5283,7 @@ function fdCanvasDragOver(e) {
   if (e.target && e.target.closest && e.target.closest('.fd-row')) return;
   e.preventDefault();
   fdDropIndex = FIELDS.length;
-  document.querySelectorAll('.fd-row').forEach(function (r) { r.classList.remove('drag-over', 'drop-above', 'drop-below'); });
+  document.querySelectorAll('.fd-row').forEach(function (r) { r.classList.remove('drag-over', 'drop-above', 'drop-below', 'drop-left', 'drop-right'); });
   var c = document.getElementById('fdCanvas');
   if (c) c.classList.add('drop-end');
 }
@@ -5307,7 +5321,7 @@ function fdDragEnd() {
   fdCompType = null;
   fdDropIndex = -1;
   document.querySelectorAll('.fd-row').forEach(function (r) {
-    r.classList.remove('dragging', 'drag-over', 'drop-above', 'drop-below');
+    r.classList.remove('dragging', 'drag-over', 'drop-above', 'drop-below', 'drop-left', 'drop-right');
   });
   var c = document.getElementById('fdCanvas');
   if (c) c.classList.remove('drop-end');
