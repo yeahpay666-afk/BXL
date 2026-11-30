@@ -656,6 +656,13 @@ tbody tr:hover td { background: #fafbfc; }
 
 .pill.blue { background: #f2f6fc; color: #2f6fe4; border-color: #dde6f3; }
 .progress > i { background: #2f6fe4; }
+
+/* ===== 分类管理表单 ===== */
+.cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.cat-grid .prop-row { margin-bottom: 12px; }
+.req { color: #b42318; font-style: normal; }
+.prop-input[readonly] { background: #f7f8fa; color: #8b939e; cursor: not-allowed; }
+.cat-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; padding-top: 14px; border-top: 1px solid #eef2f7; }
 </style>
 </head>
 <body>
@@ -1121,7 +1128,7 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="drawer-sub" id="dSub">—</div>
     </div>
     <div style="display:flex;gap:6px;align-items:center">
-      <button class="btn btn-sm" onclick="openDesigner()">编辑流程</button>
+      <button class="btn btn-sm" id="dEditFlow" onclick="openDesigner()">编辑流程</button>
       <button class="drawer-close" onclick="closeDrawer()">×</button>
     </div>
   </div>
@@ -1829,6 +1836,7 @@ function nodesFor(m) {
 function openDrawer(id) {
   var m = MODELS.find(function (x) { return x.id === id; });
   document.querySelector('#drawer .drawer-tabs').style.display = 'flex';
+  document.getElementById('dEditFlow').style.display = '';
   document.getElementById('dTitle').textContent = m.name;
   document.getElementById('dSub').textContent = m.cat + ' · ' + m.key + ' · ' + m.ver + ' · ' + m.state;
   document.getElementById('dp-base').innerHTML =
@@ -1908,6 +1916,7 @@ function openDrawer(id) {
 function showTrace(id) {
   var i = INSTANCES.find(function (x) { return x.id === id; });
   document.querySelector('#drawer .drawer-tabs').style.display = 'flex';
+  document.getElementById('dEditFlow').style.display = 'none';
   document.getElementById('dTitle').textContent = i.id;
   document.getElementById('dSub').textContent = i.def + ' ' + i.ver + ' · ' + i.biz + ' · ' + i.state;
   document.getElementById('dp-base').innerHTML =
@@ -2725,6 +2734,7 @@ function simpleDrawer(title, sub, html) {
   document.getElementById('dTitle').textContent = title;
   document.getElementById('dSub').textContent = sub;
   document.querySelector('#drawer .drawer-tabs').style.display = 'none';
+  document.getElementById('dEditFlow').style.display = 'none';
   document.querySelectorAll('#drawer .d-panel').forEach(function (p) { p.classList.remove('active'); });
   var base = document.getElementById('dp-base');
   base.innerHTML = html;
@@ -2734,18 +2744,69 @@ function simpleDrawer(title, sub, html) {
 }
 
 function openCategoryManage() {
+  window._editingCat = null;
   var rows = CATS.map(function (c) {
     return '<tr><td class="t-name">' + c.name + '</td><td class="mono">' + c.code + '</td><td>' + c.count + '</td>' +
       '<td>' + c.sort + '</td><td>' + c.owner + '</td>' +
       '<td><span class="pill ' + (c.state === '启用' ? 'on' : 'off') + '">' + c.state + '</span></td>' +
-      '<td><button class="btn-link" onclick="toast(\'编辑分类（原型占位）\')">编辑</button>' +
-      '<button class="btn-link danger" onclick="toast(\'已停用该分类\')">停用</button></td></tr>';
+      '<td><button class="btn-link" onclick="openCategoryForm(\'' + c.code + '\')">编辑</button>' +
+      '<button class="btn-link' + (c.state === '启用' ? ' danger' : '') + '" onclick="toggleCategory(\'' + c.code + '\')">' + (c.state === '启用' ? '停用' : '启用') + '</button></td></tr>';
   }).join('');
   simpleDrawer('流程分类', '共 ' + CATS.length + ' 个分类 · 有流程的分类不可删除',
     '<table class="mini-table"><thead><tr><th>分类名称</th><th>编码</th><th>流程数</th><th>排序</th><th>负责人</th><th>状态</th><th style="width:100px">操作</th></tr></thead>' +
     '<tbody>' + rows + '</tbody></table>' +
-    '<div style="margin-top:12px"><button class="btn btn-sm" onclick="toast(\'新建分类（原型占位）\')">+ 新建分类</button></div>' +
+    '<div style="margin-top:12px"><button class="btn btn-sm" onclick="openCategoryForm()">+ 新建分类</button></div>' +
     '<p class="hint" style="margin-top:10px">分类用于流程建模与迁移批次划分；停用后不可新建流程，在途实例不受影响。</p>');
+}
+
+function openCategoryForm(code) {
+  var c = code ? CATS.find(function (x) { return x.code === code; }) : null;
+  window._editingCat = c ? c.code : null;
+  var nextSort = CATS.reduce(function (m, x) { return Math.max(m, x.sort); }, 0) + 1;
+  simpleDrawer(c ? '编辑分类' : '新建分类',
+    c ? '编码不可修改 · 被流程引用的分类建议停用而非删除' : '分类用于流程建模与迁移批次划分，编码创建后不可修改',
+    '<div class="cat-grid">' +
+      '<div class="prop-row"><div class="prop-label">分类名称 <i class="req">*</i></div><input class="prop-input" id="catName" maxlength="20" placeholder="如：质量类" value="' + (c ? c.name : '') + '"></div>' +
+      '<div class="prop-row"><div class="prop-label">分类编码 <i class="req">*</i></div><input class="prop-input" id="catCode" maxlength="10" placeholder="大写字母，如 QA"' + (c ? ' readonly' : '') + ' value="' + (c ? c.code : '') + '" oninput="this.value=this.value.toUpperCase()"></div>' +
+      '<div class="prop-row"><div class="prop-label">负责人 <i class="req">*</i></div><input class="prop-input" id="catOwner" maxlength="20" placeholder="如：王强" value="' + (c ? c.owner : '') + '"></div>' +
+      '<div class="prop-row"><div class="prop-label">排序</div><input class="prop-input" id="catSort" type="number" min="1" value="' + (c ? c.sort : nextSort) + '"></div>' +
+      '<div class="prop-row"><div class="prop-label">状态</div><select class="prop-select" id="catState"><option' + (!c || c.state === '启用' ? ' selected' : '') + '>启用</option><option' + (c && c.state === '停用' ? ' selected' : '') + '>停用</option></select></div>' +
+    '</div>' +
+    '<div class="prop-row"><div class="prop-label">分类说明</div><textarea class="prop-area" id="catDesc" maxlength="100" placeholder="选填，说明该分类的适用范围">' + (c && c.desc ? c.desc : '') + '</textarea></div>' +
+    '<div class="cat-actions"><button class="btn" onclick="openCategoryManage()">取消</button><button class="btn btn-primary" onclick="saveCategory()">保存</button></div>');
+}
+
+function saveCategory() {
+  var name = document.getElementById('catName').value.trim();
+  var code = document.getElementById('catCode').value.trim().toUpperCase();
+  var owner = document.getElementById('catOwner').value.trim();
+  var sort = parseInt(document.getElementById('catSort').value, 10) || CATS.length + 1;
+  var state = document.getElementById('catState').value;
+  var desc = document.getElementById('catDesc').value.trim();
+  var editing = window._editingCat;
+  if (!name) return toast('请填写分类名称');
+  if (!/^[A-Z][A-Z0-9]{1,9}$/.test(code)) return toast('编码需 2-10 位大写字母或数字，且以字母开头');
+  if (!owner) return toast('请填写负责人');
+  if (CATS.some(function (c) { return c.name === name && c.code !== editing; })) return toast('分类名称「' + name + '」已存在');
+  if (CATS.some(function (c) { return c.code === code && c.code !== editing; })) return toast('编码「' + code + '」已存在');
+  if (editing) {
+    var c = CATS.find(function (x) { return x.code === editing; });
+    c.name = name; c.owner = owner; c.sort = sort; c.state = state; c.desc = desc;
+  } else {
+    CATS.push({ name: name, code: code, count: 0, sort: sort, owner: owner, state: state, desc: desc });
+  }
+  CATS.sort(function (a, b) { return a.sort - b.sort; });
+  var msg = editing ? '分类「' + name + '」已更新' : '分类「' + name + '」已创建，可开始在该分类下建模';
+  openCategoryManage();
+  toast(msg);
+}
+
+function toggleCategory(code) {
+  var c = CATS.find(function (x) { return x.code === code; });
+  if (!c) return;
+  c.state = c.state === '启用' ? '停用' : '启用';
+  openCategoryManage();
+  toast(c.state === '启用' ? '分类「' + c.name + '」已启用' : '分类「' + c.name + '」已停用，不可再新建流程');
 }
 
 /* ===== 迁移批次明细 ===== */
