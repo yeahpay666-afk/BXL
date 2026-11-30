@@ -232,6 +232,18 @@ tbody tr:last-child td { border-bottom: none; }
   font-size: 12px; color: #64748b; background: #f8fafc; border: 1px solid #eef0f3;
   border-radius: 3px; padding: 8px 10px; margin-bottom: 12px; line-height: 1.7;
 }
+.sf-embed-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  font-size: 12px; color: #64748b; background: #f8fafc;
+  border: 1px solid #eef0f3; border-bottom: none; border-radius: 3px 3px 0 0; padding: 8px 12px;
+}
+.sf-embed-link { color: #2f6fe4; cursor: pointer; }
+.sf-embed-link:hover { text-decoration: underline; }
+.sf-embed {
+  height: 560px; border: 1px solid #eef0f3; border-radius: 0 0 3px 3px;
+  overflow: hidden; background: #fff; margin-bottom: 4px;
+}
+.sf-embed iframe { width: 100%; height: 100%; border: 0; display: block; }
 .sf-row { margin-bottom: 14px; }
 .sf-label { font-size: 12.5px; color: #334155; margin-bottom: 6px; }
 .sf-label .req { color: #b42318; }
@@ -1526,10 +1538,10 @@ var FORMS = [
   { name: '合同评审-法务会签页', key: 'contract_review_legal', type: '在线设计', fields: 5, proc: '中台-合同评审', ver: 'v1', state: '启用' },
   { name: '费用预支申请单', key: 'expense_advance_form', type: '在线设计', fields: 6, proc: '中台-费用预支', ver: 'v2', state: '启用' },
   { name: '供应商准入表', key: 'supplier_onboard_form', type: '在线设计', fields: 9, proc: '中台-供应商引入', ver: 'v1', state: '启用' },
-  { name: '印章借用申请', key: 'seal_borrow_form', type: 'URL表单', fields: 0, proc: '中台-印章借用', ver: 'v1', state: '启用' },
+  { name: '印章借用申请', key: 'seal_borrow_form', type: 'URL表单', fields: 0, proc: '中台-印章借用', ver: 'v1', state: '启用', url: 'https://example.com', openMode: '内嵌页面' },
   { name: '用印申请表', key: 'seal_apply_form', type: '在线设计', fields: 7, proc: '中台-用印申请', ver: 'v1', state: '启用' },
   { name: '资产领用单', key: 'asset_claim_form', type: '在线设计', fields: 5, proc: '中台-资产领用', ver: 'v1', state: '草稿' },
-  { name: '项目立项申请', key: 'project_init_form', type: 'URL表单', fields: 0, proc: '中台-项目立项', ver: 'v2', state: '启用' }
+  { name: '项目立项申请', key: 'project_init_form', type: 'URL表单', fields: 0, proc: '中台-项目立项', ver: 'v2', state: '启用', url: 'https://example.com', openMode: '新窗口' }
 ];
 
 var DEFS = [
@@ -1965,8 +1977,16 @@ function openStartFlow(id) {
   document.getElementById('ndSub').textContent = m.cat + ' · ' + m.ver + ' · 表单：' + m.form;
   var body;
   if (isUrl) {
-    body = '<div class="start-form-tip">该流程使用 URL 表单，填写内容由外部系统承载；点击下方按钮跳转，未配置地址时请先到「表单管理」配置。</div>' +
-      '<div class="sf-row"><div class="sf-ph" onclick="jumpExternalForm(\'' + esc(formNameOf(m)) + '\')">前往外部表单填写</div></div>';
+    var uf = FORMS.filter(function (x) { return x.name === formNameOf(m); })[0] || {};
+    if (uf.openMode === '内嵌页面' && uf.url) {
+      body = '<div class="start-form-tip">该流程使用 URL 表单，当前以「内嵌页面」打开；若下方无法加载，通常是外部系统未允许嵌入，请点击右侧「在新窗口打开」。</div>' +
+        '<div class="sf-embed-bar"><span>内嵌页面 · ' + esc(uf.name || formNameOf(m)) + '</span>' +
+        '<span class="sf-embed-link" onclick="jumpExternalForm(\'' + esc(formNameOf(m)) + '\')">在新窗口打开 ↗</span></div>' +
+        '<div class="sf-embed"><iframe src="' + esc(uf.url) + '" title="外部表单" referrerpolicy="no-referrer"></iframe></div>';
+    } else {
+      body = '<div class="start-form-tip">该流程使用 URL 表单，填写内容由外部系统承载，点击下方按钮将打开外部页面；未配置地址时请先到「表单管理」配置。</div>' +
+        '<div class="sf-row"><div class="sf-ph" onclick="jumpExternalForm(\'' + esc(formNameOf(m)) + '\')">前往外部表单填写</div></div>';
+    }
   } else if (!fs.length) {
     body = '<div class="start-form-tip">该流程暂未配置表单字段，提交后将直接进入第一个审批环节。</div>';
   } else {
@@ -2281,6 +2301,10 @@ function openFormDetail(name) {
     '<dt>表单名称</dt><dd>' + f.name + '</dd>' +
     '<dt>表单 Key</dt><dd class="mono">' + f.key + '</dd>' +
     '<dt>表单类型</dt><dd>' + f.type + '</dd>' +
+    (f.type === 'URL表单'
+      ? '<dt>表单地址</dt><dd class="mono">' + (f.url || '未配置') + '</dd>' +
+        '<dt>打开方式</dt><dd>' + (f.openMode || '新窗口') + '</dd>'
+      : '') +
     '<dt>当前版本</dt><dd class="mono">' + f.ver + '</dd>' +
     '<dt>字段数量</dt><dd>' + (f.type === 'URL表单' ? '—' : f.fields) + '</dd>' +
     '<dt>关联流程</dt><dd>' + (f.proc || '—') + '</dd>' +
@@ -2694,10 +2718,16 @@ function saveRuleEdit() {
 function openUrlFormEdit(name) {
   var f = FORMS.filter(function (x) { return x.name === name; })[0];
   if (!f) return;
-  simpleDrawer('配置表单地址 · ' + name, 'URL 表单由外部系统承载，中台保存地址并用于新建单据跳转',
+  simpleDrawer('配置表单地址 · ' + name, 'URL 表单由外部系统承载，中台保存地址与打开方式，用于新建单据跳转',
     '<div class="prop-row"><div class="prop-label">表单地址 <i class="req">*</i></div>' +
       '<input class="prop-input" id="ufeUrl" value="' + esc(f.url || '') + '" placeholder="https://"></div>' +
-    '<p class="hint">保存后，新建该流程时点击「前往外部表单」将打开此地址；建议同时校验回调参数与字段映射。</p>' +
+    '<div class="prop-row"><div class="prop-label">打开方式</div>' +
+      '<select class="prop-select" id="ufeMode">' +
+        '<option value="新窗口"' + (f.openMode !== '内嵌页面' ? ' selected' : '') + '>新窗口（默认）</option>' +
+        '<option value="内嵌页面"' + (f.openMode === '内嵌页面' ? ' selected' : '') + '>内嵌页面（iframe）</option>' +
+      '</select>' +
+      '<div class="hint" style="margin-top:4px">内嵌页面需外部系统允许被嵌入；无法加载时发起页会提示改用新窗口打开。</div></div>' +
+    '<p class="hint">保存后，新建该流程时按打开方式渲染内嵌页面或新窗口跳转；建议同时校验回调参数与字段映射。</p>' +
     '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">取消</button>' +
     '<button class="btn btn-primary" onclick="saveUrlFormEdit(\'' + esc(name) + '\')">保存</button></div>');
 }
@@ -2706,10 +2736,12 @@ function saveUrlFormEdit(name) {
   var f = FORMS.filter(function (x) { return x.name === name; })[0];
   if (!f) return;
   var url = document.getElementById('ufeUrl').value.trim();
+  var modeEl = document.getElementById('ufeMode');
   if (!/^https?:\/\/.+/.test(url)) return toast('请填写以 http(s):// 开头的表单地址');
   f.url = url;
+  if (modeEl) f.openMode = modeEl.value;
   closeDrawer();
-  toast('「' + name + '」表单地址已保存');
+  toast('「' + name + '」表单地址与打开方式已保存');
 }
 
 /* 迁移：映射配置 / 任务日志 / 归档报告 */
@@ -2824,7 +2856,9 @@ function onFormTypeChange() {
     '<div class="prop-row"><div class="prop-label">表单名称 <i class="req">*</i></div><input class="prop-input" id="ufName" maxlength="30" placeholder="如：印章借用申请"></div>' +
     '<div class="prop-row"><div class="prop-label">表单 Key <i class="req">*</i></div><input class="prop-input" id="ufKey" value="form_' + String(Date.now()).slice(-6) + '"></div>' +
     '</div>' +
-    '<div class="prop-row"><div class="prop-label">表单地址 <i class="req">*</i></div><input class="prop-input" id="ufUrl" placeholder="https://"></div>';
+    '<div class="prop-row"><div class="prop-label">表单地址 <i class="req">*</i></div><input class="prop-input" id="ufUrl" placeholder="https://"></div>' +
+    '<div class="prop-row"><div class="prop-label">打开方式</div><select class="prop-select" id="ufMode"><option value="新窗口">新窗口（默认）</option><option value="内嵌页面">内嵌页面（iframe）</option></select>' +
+    '<div class="hint" style="margin-top:4px">内嵌页面需外部系统允许被嵌入（未设置 X-Frame-Options 限制），否则会自动提示改用新窗口打开。</div></div>';
 }
 
 function formTypeNext() {
@@ -2833,11 +2867,13 @@ function formTypeNext() {
   var name = document.getElementById('ufName').value.trim();
   var key = document.getElementById('ufKey').value.trim();
   var url = document.getElementById('ufUrl').value.trim();
+  var modeEl = document.getElementById('ufMode');
+  var mode = modeEl ? modeEl.value : '新窗口';
   if (!name) return toast('请填写表单名称');
   if (!/^[a-z][a-z0-9_]{2,31}$/.test(key)) return toast('表单 Key 需 3-32 位小写字母开头');
   if (!/^https?:\/\/.+/.test(url)) return toast('请填写以 http(s):// 开头的表单地址');
   if (FORMS.some(function (f) { return f.name === name; })) return toast('表单名称「' + name + '」已存在');
-  FORMS.unshift({ name: name, key: key, type: 'URL表单', fields: 0, proc: '—', ver: 'v1', state: '启用' });
+  FORMS.unshift({ name: name, key: key, type: 'URL表单', fields: 0, proc: '—', ver: 'v1', state: '启用', url: url, openMode: mode });
   renderForm();
   closeDrawer();
   toast('URL 表单「' + name + '」已创建并启用');
