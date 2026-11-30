@@ -217,7 +217,13 @@ tbody tr:last-child td { border-bottom: none; }
 .nd-head-left { display: flex; align-items: center; gap: 14px; }
 .nd-card {
   background: #fff; border: 1px solid #e5e7eb; border-radius: 3px;
-  padding: 18px 20px; max-width: 880px;
+  padding: 18px 20px; width: 100%;
+}
+.nd-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
+.nd-form .sf-full { grid-column: 1 / -1; }
+.nd-form .sf-row input, .nd-form .sf-row select, .nd-form .sf-row textarea { width: 100%; box-sizing: border-box; }
+@media (max-width: 900px) {
+  .nd-form { grid-template-columns: 1fr; }
 }
 .nd-foot { display: flex; gap: 8px; margin-top: 18px; padding-top: 14px; border-top: 1px solid #f1f5f9; }
 .nd-empty { font-size: 13px; color: #9aa1ab; padding: 10px 0; }
@@ -1811,12 +1817,30 @@ function renderStartPage() {
   }).join('');
 }
 
-function startCtrl(f, i) {
+var SF_FULL = { note: 1, group: 1, textarea: 1, daterange: 1, attachment: 1, image: 1, signature: 1, table: 1 };
+
+/* 两列排布：单列字段成对并排，落单的最后一个跨整行，避免右侧留空 */
+function layoutStartFields(fs) {
+  var res = [], run = [];
+  function flush() {
+    var n = run.length;
+    run.forEach(function (x, k) { res.push({ i: x.i, full: n % 2 === 1 && k === n - 1 }); });
+    run = [];
+  }
+  fs.forEach(function (f, i) {
+    if (SF_FULL[f.type]) { flush(); res.push({ i: i, full: true }); return; }
+    run.push({ i: i });
+  });
+  flush();
+  return res;
+}
+
+function startCtrl(f, i, forceFull) {
   if (f.type === 'note') {
-    return '<div class="sf-row"><div class="fd-note">' + esc(f.desc || f.label) + '</div></div>';
+    return '<div class="sf-row sf-full"><div class="fd-note">' + esc(f.desc || f.label) + '</div></div>';
   }
   if (f.type === 'group') {
-    return '<div class="sf-row" style="margin:18px 0 10px"><div class="fd-group-name">' + esc(f.label) + '</div></div>';
+    return '<div class="sf-row sf-full" style="margin:18px 0 10px"><div class="fd-group-name">' + esc(f.label) + '</div></div>';
   }
   var id = 'sf_' + i;
   var lab = '<div class="sf-label">' + (f.required ? '<span class="req">*</span>' : '') + esc(f.label) + '</div>';
@@ -1871,7 +1895,7 @@ function startCtrl(f, i) {
     default:
       input = '<input class="prop-input" id="' + id + '" placeholder="' + esc(f.placeholder || '请输入') + '">';
   }
-  return '<div class="sf-row">' + lab + input + '</div>';
+  return '<div class="sf-row' + ((forceFull || SF_FULL[f.type]) ? ' sf-full' : '') + '">' + lab + input + '</div>';
 }
 
 function jumpExternalForm(name) {
@@ -1921,7 +1945,9 @@ function openStartFlow(id) {
     body = '<div class="start-form-tip">该流程暂未配置表单字段，提交后将直接进入第一个审批环节。</div>';
   } else {
     body = '<div class="start-form-tip">带 <span class="req">*</span> 为必填项；人员、部门、附件、签名等控件点击即可选择或上传。</div>' +
-      fs.map(function (f, i) { return startCtrl(f, i); }).join('');
+      '<div class="nd-form">' + layoutStartFields(fs).map(function (it) {
+        return startCtrl(fs[it.i], it.i, it.full);
+      }).join('') + '</div>';
   }
   body += '<div class="nd-foot"><button class="btn" onclick="backToStart()">取消</button>' +
     '<button class="btn btn-primary" onclick="submitStartFlow()">提交</button></div>';
