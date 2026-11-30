@@ -1818,8 +1818,19 @@ var _startFields = null;
 
 function startableModels() {
   return MODELS.filter(function (m) {
-    return m.state === '已发布' && defAllowsStart(m) && scopeAllowsStart(formNameOf(m));
+    return m.state === '已发布' && defAllowsStart(m) && formAllowsStart(m) && scopeAllowsStart(formNameOf(m));
   });
+}
+
+function formOfModel(m) {
+  var n = formNameOf(m);
+  return FORMS.filter(function (f) { return f.name === n; })[0] || null;
+}
+
+/* 关联表单停用后，流程不再允许新发起 */
+function formAllowsStart(m) {
+  var f = formOfModel(m);
+  return !f || f.state === '启用';
 }
 
 function defOfModel(m) {
@@ -1935,12 +1946,12 @@ function renderStartPage() {
   var wrap = document.getElementById('startGrid');
   if (!rows.length) {
     var hiddenAny = MODELS.filter(function (m) {
-      return m.state === '已发布' && (!defAllowsStart(m) || !scopeAllowsStart(formNameOf(m)));
+      return m.state === '已发布' && (!defAllowsStart(m) || !formAllowsStart(m) || !scopeAllowsStart(formNameOf(m)));
     }).length;
     wrap.innerHTML = '<div class="nf-empty"><div class="empty">' +
       (nfTab === 'fav'
         ? '还没有收藏的流程，<span style="color:#2f6fe4;cursor:pointer" onclick="switchNfTab(\'all\')">去全部流程收藏</span>'
-        : (hiddenAny && !kw ? '没有可发起的流程（定义已挂起 / 停用，或不在表单使用范围）' : '没有匹配的流程')) +
+        : (hiddenAny && !kw ? '没有可发起的流程（定义 / 表单已停用挂起，或不在表单使用范围）' : '没有匹配的流程')) +
       '</div></div>';
     return;
   }
@@ -2086,6 +2097,8 @@ function openStartFlow(id) {
   if (m.state !== '已发布') { toast('该流程当前为「' + m.state + '」，不可新建'); return; }
   var mdef = defOfModel(m);
   if (mdef && mdef.state !== '启用') { toast('该流程定义已' + mdef.state + '，暂不可发起'); return; }
+  var mform = formOfModel(m);
+  if (mform && mform.state !== '启用') { toast('该流程关联的表单已' + mform.state + '，暂不可发起'); return; }
   if (!scopeAllowsStart(formNameOf(m))) { toast('你不在该表单的使用范围内，无法发起'); return; }
   _startModelId = id;
   _startFields = null;
@@ -2202,6 +2215,9 @@ function submitStartFlow() {
   syncDefCounts();
   renderDefinition();
   switchPage('overview', '运行监控');
+  var insSel = document.getElementById('insDef');
+  if (insSel) insSel.value = m.name;
+  renderInstance();
   gotoPage('instance', 1);
   toast('已新建「' + m.name + '」单据 SQ-' + seq + '，当前进入' + nodeName + '，可在下方实例清单查看');
 }
@@ -2528,6 +2544,11 @@ function openDefDetail(key) {
     '<dt>状态</dt><dd><span class="pill ' + pill(d.state) + '">' + d.state + '</span></dd>' +
     '<dt>流程负责人</dt><dd>' + (m ? m.owner : '—') + '</dd>' +
     '<dt>关联表单</dt><dd>' + (m ? m.form : '—') + '</dd>' +
+    (m && m.bizLink
+      ? '<dt>业务对象</dt><dd>' + esc(m.bizLink.object) + ' · 主键 ' + esc(m.bizLink.key) + '</dd>' +
+        '<dt>单据号规则</dt><dd class="mono">' + esc(m.bizLink.rule) + '</dd>'
+      : '') +
+    (m && m.flowVars && m.flowVars.length ? '<dt>流程变量</dt><dd>' + m.flowVars.length + ' 个</dd>' : '') +
     '</dl>' +
     '<div class="section-title">版本记录</div>' + verHtml +
     '<div class="section-title">运行实例</div>' + instHtml +
@@ -2535,6 +2556,7 @@ function openDefDetail(key) {
     '<div style="margin-top:14px;display:flex;gap:8px">' +
     (m ? '<button class="btn btn-sm" onclick="openDrawer(' + m.id + ')">查看流程模型</button>' : '') +
     '<button class="btn btn-sm" onclick="openDefDebug(\'' + d.key + '\')">发起调试</button>' +
+    (m && m.state === '已发布' ? '<button class="btn btn-sm" onclick="offlineModel(' + m.id + ');closeDrawer()">停用流程</button>' : '') +
     '<button class="btn btn-sm" onclick="openDefExport(\'' + d.key + '\')">导出流程包</button></div>');
 }
 
@@ -3400,7 +3422,9 @@ function openDrawer(id) {
     '</dl>' +
     '<p class="hint" style="margin-top:14px">中台自建流程：节点、表单、办理人规则均在中台维护；发布新版本不影响在途实例。</p>';
 
-  var ns = nodesFor(m);
+  var ns = (m.nodeList && m.nodeList.length)
+    ? m.nodeList.map(function (n) { return { t: n.name, d: (n.key ? n.key + ' · ' : '') + nodeDesc(n) }; })
+    : nodesFor(m);
   document.getElementById('dp-nodes').innerHTML =
     '<div class="timeline">' + ns.map(function (n, i) {
       return '<div class="tl-item' + (i === 0 ? ' ok' : '') + '"><div class="tl-title">' + n.t + '</div><div class="tl-desc">' + n.d + '</div></div>';
@@ -3472,9 +3496,22 @@ function openFormPicker(modelId) {
 function pickModelForm(formName) {
   var m = MODELS.find(function (x) { return x.id === window._pickFormModelId; });
   if (!m) return;
+  var oldForm = m.form ? String(m.form).replace(/[（(]URL[)）]/g, '').trim() : '';
   m.form = formName;
   m.updated = '11-30 15:20';
+  /* 同步表单「关联流程」：移出旧表单、写入新表单 */
+  if (oldForm && oldForm !== formName) {
+    var of = FORMS.filter(function (f) { return f.name === oldForm; })[0];
+    if (of && of.proc) of.proc = of.proc.split(' / ').filter(function (x) { return x !== m.name && x !== m.name + '（URL）'; }).join(' / ') || '—';
+  }
+  var nf = FORMS.filter(function (f) { return f.name === formName; })[0];
+  if (nf) {
+    if (!nf.proc || nf.proc === '—') nf.proc = m.name;
+    else if (nf.proc.indexOf(m.name) === -1) nf.proc += ' / ' + m.name;
+  }
   renderModel();
+  renderForm();
+  renderStartPage();
   closeDrawer();
   openDrawer(m.id);
   toast('已引用表单「' + formName + '」，发布新版本后对新建单据生效');
@@ -3792,6 +3829,14 @@ function createFlowNext() {
   if (!name) return toast('请填写流程名称');
   if (MODELS.some(function (m) { return m.name === name; })) return toast('流程名称「' + name + '」已存在');
   if (!owner) return toast('请填写流程管理员');
+  /* 表单引用范围校验：按分类限制表单可被哪些流程绑定 */
+  var formName = document.getElementById('nfForm').value;
+  if (formName) {
+    var fp = FORM_PERM[formName];
+    if (fp && fp.use && !fp.use.all && fp.use.cats.indexOf(catName) === -1) {
+      return toast('表单「' + formName + '」的引用范围不含分类「' + catName + '」，请先在表单权限中放开');
+    }
+  }
   if (scope === '指定部门' && !_nfDepts.length) return toast('请选择适用部门');
   if (scope === '指定人员' && !_nfPeople.length) return toast('请选择适用人员');
   var scopeText = '全公司';
@@ -4400,9 +4445,23 @@ function saveFormBaseInfo() {
   var old = FORM_META.name;
   FORM_META.name = name;
   FORM_META.desc = document.getElementById('fbDesc').value.trim();
-  if (old !== name && FORM_FIELDS[old]) {
-    FORM_FIELDS[name] = FORM_FIELDS[old];
-    delete FORM_FIELDS[old];
+  if (old !== name) {
+    if (FORM_FIELDS[old]) {
+      FORM_FIELDS[name] = FORM_FIELDS[old];
+      delete FORM_FIELDS[old];
+    }
+    if (FORM_PERM[old]) {
+      FORM_PERM[name] = FORM_PERM[old];
+      delete FORM_PERM[old];
+    }
+    /* 同步引用该表单的流程，避免表单改名后与流程失联 */
+    MODELS.forEach(function (m) {
+      if (!m.form) return;
+      var base = String(m.form).replace(/[（(]URL[)）]/g, '').trim();
+      if (base === old) m.form = String(m.form).indexOf('URL') > -1 ? name + '（URL）' : name;
+    });
+    renderModel();
+    renderStartPage();
   }
   var f = FORMS.filter(function (x) { return x.key === FORM_META.key; })[0];
   if (f) f.name = name;
@@ -5219,6 +5278,17 @@ function openCategoryForm(code) {
     '<div class="cat-actions"><button class="btn" onclick="openCategoryManage()">取消</button><button class="btn btn-primary" onclick="saveCategory()">保存</button></div>');
 }
 
+function syncMdCatOption(name) {
+  var sel = document.getElementById('mdCat');
+  if (!sel || !name) return;
+  if (!Array.prototype.some.call(sel.options, function (o) { return o.value === name; })) {
+    var o = document.createElement('option');
+    o.value = name;
+    o.textContent = name;
+    sel.appendChild(o);
+  }
+}
+
 function saveCategory() {
   var name = document.getElementById('catName').value.trim();
   var code = document.getElementById('catCode').value.trim().toUpperCase();
@@ -5234,11 +5304,19 @@ function saveCategory() {
   if (CATS.some(function (c) { return c.code === code && c.code !== editing; })) return toast('编码「' + code + '」已存在');
   if (editing) {
     var c = CATS.find(function (x) { return x.code === editing; });
+    var oldName = c.name;
     c.name = name; c.owner = owner; c.sort = sort; c.state = state; c.desc = desc;
+    /* 分类改名同步到已有流程，避免筛选与发起分组丢失 */
+    if (oldName !== name) {
+      MODELS.forEach(function (m) { if (m.cat === oldName) m.cat = name; });
+    }
   } else {
     CATS.push({ name: name, code: code, count: 0, sort: sort, owner: owner, state: state, desc: desc });
   }
   CATS.sort(function (a, b) { return a.sort - b.sort; });
+  syncMdCatOption(name);
+  renderModel();
+  renderStartPage();
   var msg = editing ? '分类「' + name + '」已更新' : '分类「' + name + '」已创建，可开始在该分类下建模';
   openCategoryManage();
   toast(msg);
