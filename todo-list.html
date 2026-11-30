@@ -375,7 +375,7 @@
     .pill.revoke { background: #f1f5f9; color: #64748b; }
     .pill.back { background: #fffbeb; color: #b45309; }
 
-    .op-cell { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+    .op-cell { display: flex; align-items: center; justify-content: flex-end; gap: 10px; white-space: nowrap; }
 
     .op-link { color: #2f6fe4; cursor: pointer; font-size: 13px; }
     .op-link.danger { color: #b42318; }
@@ -451,8 +451,11 @@
       color: var(--text-primary);
     }
 
+    .table-scroll { overflow-x: auto; overflow-y: hidden; }
+
     .todo-table {
       width: 100%;
+      min-width: 1160px;
       border-collapse: collapse;
       table-layout: fixed;
     }
@@ -477,6 +480,24 @@
     }
 
     .todo-table tbody tr:hover td { background: #f8fafc; }
+
+    /* 操作列固定在右侧，横向滚动时其他列滑动、操作始终可见 */
+    .todo-table th:last-child,
+    .todo-table tbody tr:not(.empty-row) td:last-child {
+      position: sticky;
+      right: 0;
+      background: #fff;
+      box-shadow: -10px 0 10px -10px rgba(15,23,42,.18);
+      z-index: 1;
+    }
+
+    .todo-table th:last-child {
+      background: #f8fafc;
+      text-align: right;
+      z-index: 2;
+    }
+
+    .todo-table tbody tr:hover td:last-child { background: #f8fafc; }
 
     /* 翻页符 */
     .pager {
@@ -760,25 +781,27 @@
     </div>
 
     <div class="list-card">
-      <table class="todo-table" style="min-width:1120px">
-        <colgroup id="tableCols"></colgroup>
-        <thead>
-          <tr>
-            <th>单据</th>
-            <th>来源系统</th>
-            <th>类型</th>
-            <th>当前环节</th>
-            <th id="thPerson">提交人 / 部门</th>
-            <th style="text-align:right">金额</th>
-            <th>提交时间</th>
-            <th id="thWait">最后更新</th>
-            <th id="thStatus">状态</th>
-            <th id="thDocStatus" style="display:none">单据状态</th>
-            <th>操作</th>
-          </tr>
-        </thead>
-        <tbody id="todoTbody"></tbody>
-      </table>
+      <div class="table-scroll">
+        <table class="todo-table">
+          <colgroup id="tableCols"></colgroup>
+          <thead>
+            <tr>
+              <th>单据</th>
+              <th>来源系统</th>
+              <th>类型</th>
+              <th>当前环节</th>
+              <th id="thPerson">提交人 / 部门</th>
+              <th style="text-align:right">金额</th>
+              <th>提交时间</th>
+              <th id="thWait">最后更新</th>
+              <th id="thStatus">状态</th>
+              <th id="thDocStatus" style="display:none">单据状态</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="todoTbody"></tbody>
+        </table>
+      </div>
       <div class="pager" id="todoPager"></div>
     </div>
   </main>
@@ -1030,8 +1053,8 @@
       // 三个 Tab 的列宽不同：已办多一列「单据状态」
       var COLS = {
         pending: ['21%', '9%', '10%', '12%', '12%', '9%', '9%', '7%', '11%'],
-        mine: ['17%', '8%', '9%', '11%', '11%', '8%', '9%', '9%', '6%', '12%'],
-        done: ['15%', '8%', '9%', '10%', '10%', '8%', '8%', '8%', '6%', '6%', '12%']
+        mine: ['15%', '8%', '9%', '11%', '10%', '8%', '9%', '9%', '8%', '13%'],
+        done: ['13%', '7%', '8%', '9%', '10%', '8%', '8%', '8%', '8%', '7%', '14%']
       };
       document.getElementById('tableCols').innerHTML = COLS[state.tab].map(function (w) {
         return '<col style="width:' + w + '">';
