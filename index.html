@@ -3243,89 +3243,23 @@ body { background: #f4f5f7; color: #1f2329; }
                 <div class="todo-tabs">
                   <div class="todo-tab active" data-todo-tab="approval" onclick="switchTodoTab('approval')">
                     待办事项
-                    <span class="num">15</span>
+                    <span class="num" id="homeNumPending">0</span>
                   </div>
                   <div class="todo-tab" data-todo-tab="mine" onclick="switchTodoTab('mine')">
                     我发起的
-                    <span class="num">11</span>
+                    <span class="num" id="homeNumMine">0</span>
                   </div>
                   <div class="todo-tab" data-todo-tab="done" onclick="switchTodoTab('done')">
                     已办事项
-                    <span class="num">9</span>
+                    <span class="num" id="homeNumDone">0</span>
                   </div>
                 </div>
       
-                <div class="todo-list" id="todoListApproval">
-                  <div class="todo-list-item" onclick="goBizSystem('每刻')">
-                    <span class="todo-type">费用类</span>
-                    <span class="todo-row-title">差旅报销申请</span>
-                    <span class="todo-sys maycur">每刻</span>
-                    <span class="todo-status wait">待审批</span>
-                    <span class="todo-time">2026/11/20   10:24:00</span>
-                  </div>
-                  <div class="todo-list-item" onclick="location.href='todo-list.html?tab=pending'">
-                    <span class="todo-type">合同类</span>
-                    <span class="todo-row-title">年度框架协议评审</span>
-                    <span class="todo-sys">中台 BPM</span>
-                    <span class="todo-status wait">待审批</span>
-                    <span class="todo-time">2026/11/27   9:20:00</span>
-                  </div>
-                  <div class="todo-list-item" onclick="goBizSystem('OA')">
-                    <span class="todo-type">人事类</span>
-                    <span class="todo-row-title">员工入职流程</span>
-                    <span class="todo-sys oa">OA</span>
-                    <span class="todo-status reject">已驳回</span>
-                    <span class="todo-time">2026/11/19   16:00:00</span>
-                  </div>
-                </div>
-      
-                <div class="todo-list" id="todoListMine" style="display:none;">
-                  <div class="todo-list-item" onclick="goBizSystem('每刻')">
-                    <span class="todo-type">付款类</span>
-                    <span class="todo-row-title">供应商付款申请</span>
-                    <span class="todo-sys maycur">每刻</span>
-                    <span class="todo-status mid">审批中</span>
-                    <span class="todo-time">2026/11/20   11:20:00</span>
-                  </div>
-                  <div class="todo-list-item" onclick="goBizSystem('OA')">
-                    <span class="todo-type">合同类</span>
-                    <span class="todo-row-title">年度框架协议审批</span>
-                    <span class="todo-sys oa">OA</span>
-                    <span class="todo-status mid">审批中</span>
-                    <span class="todo-time">2026/11/19   15:40:00</span>
-                  </div>
-                  <div class="todo-list-item" onclick="goBizSystem('OA')">
-                    <span class="todo-type">预算类</span>
-                    <span class="todo-row-title">部门预算调整申请</span>
-                    <span class="todo-sys oa">OA</span>
-                    <span class="todo-status done">已通过</span>
-                    <span class="todo-time">2026/10/28   9:00:00</span>
-                  </div>
-                </div>
+                <div class="todo-list" id="todoListApproval"></div>
 
-                <div class="todo-list" id="todoListDone" style="display:none;">
-                  <div class="todo-list-item" onclick="goBizSystem('OA')">
-                    <span class="todo-type">采购类</span>
-                    <span class="todo-row-title">采购订单审批</span>
-                    <span class="todo-sys oa">OA</span>
-                    <span class="todo-status reject">已退回</span>
-                    <span class="todo-time">2026/11/24   10:20:00</span>
-                  </div>
-                  <div class="todo-list-item" onclick="goBizSystem('每刻')">
-                    <span class="todo-type">合同类</span>
-                    <span class="todo-row-title">合同付款申请</span>
-                    <span class="todo-sys maycur">每刻</span>
-                    <span class="todo-status mid">已转办</span>
-                    <span class="todo-time">2026/11/23   16:45:00</span>
-                  </div>
-                  <div class="todo-list-item" onclick="goBizSystem('每刻')">
-                    <span class="todo-type">费用类</span>
-                    <span class="todo-row-title">差旅费用报销单</span>
-                    <span class="todo-sys maycur">每刻</span>
-                    <span class="todo-status done">已同意</span>
-                    <span class="todo-time">2026/11/22   9:30:00</span>
-                  </div>
-                </div>
+                <div class="todo-list" id="todoListMine" style="display:none;"></div>
+
+                <div class="todo-list" id="todoListDone" style="display:none;"></div>
               </div>
       <div class="portal-card">
                 <div class="portal-card-header quick-entry-header">
@@ -3903,7 +3837,52 @@ body { background: #f4f5f7; color: #1f2329; }
     </div>
   </div>
 
+  <script src="todo-data.js"></script>
   <script>
+    // 我的待办：与「我的待办」页共用 todo-data.js，首页展示各 Tab 前 3 条，计数不写死
+    var HOME_TODO_TAB = { pending: 'todoListApproval', mine: 'todoListMine', done: 'todoListDone' };
+    var HOME_STATUS_CLS = {
+      '待我审批': 'wait', '待阅': 'wait', '审批中': 'mid', '已转办': 'mid',
+      '已通过': 'done', '已同意': 'done', '已阅': 'done',
+      '已驳回': 'reject', '已退回': 'reject', '已撤销': 'revoke'
+    };
+    var HOME_SYS_CLS = { '每刻': 'maycur', 'OA': 'oa', '中台': '' };
+    var HOME_SYS_TEXT = { '每刻': '每刻', 'OA': 'OA', '中台': '中台 BPM' };
+
+    function renderHomeTodo() {
+      var counts = { pending: 0, mine: 0, done: 0 };
+      var preview = { pending: [], mine: [], done: [] };
+      Object.keys(counts).forEach(function (tab) {
+        var rows = window.todoSorted ? window.todoSorted(tab) : [];
+        counts[tab] = rows.length;
+        preview[tab] = rows.slice(0, 3);
+      });
+      var numMap = { pending: 'homeNumPending', mine: 'homeNumMine', done: 'homeNumDone' };
+      Object.keys(numMap).forEach(function (k) {
+        var el = document.getElementById(numMap[k]);
+        if (el) el.textContent = counts[k];
+      });
+      Object.keys(HOME_TODO_TAB).forEach(function (tab) {
+        var box = document.getElementById(HOME_TODO_TAB[tab]);
+        if (!box) return;
+        box.innerHTML = preview[tab].length ? preview[tab].map(function (it) {
+          return '<div class="todo-list-item" onclick="location.href=\'todo-list.html?tab=' + tab + '&id=' + it.id + '\'">' +
+            '<span class="todo-type">' + it.type + '</span>' +
+            '<span class="todo-row-title">' + it.title + '</span>' +
+            '<span class="todo-sys ' + (HOME_SYS_CLS[it.sys] || '') + '">' + (HOME_SYS_TEXT[it.sys] || it.sys) + '</span>' +
+            '<span class="todo-status ' + (HOME_STATUS_CLS[it.status] || 'wait') + '">' + it.status + '</span>' +
+            '<span class="todo-time">' + it.sub + '</span>' +
+          '</div>';
+        }).join('') : '<div style="padding:20px;text-align:center;color:#9aa1ab;font-size:12px">暂无数据</div>';
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', renderHomeTodo);
+    } else {
+      renderHomeTodo();
+    }
+
     // 我的待办：Tab 切换（与列表页口径一致：待办事项 / 我发起的 / 已办事项）
     function switchTodoTab(tab) {
       document.querySelectorAll('.todo-tab').forEach(function(t) {

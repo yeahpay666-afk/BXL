@@ -375,9 +375,27 @@
     .pill.revoke { background: #f1f5f9; color: #64748b; }
     .pill.back { background: #fffbeb; color: #b45309; }
 
-    .op-cell { display: flex; align-items: center; gap: 12px; }
+    .op-cell { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
 
     .op-link { color: #2f6fe4; cursor: pointer; font-size: 13px; }
+    .op-link.danger { color: #b42318; }
+
+    /* 通用确认弹层 */
+    .cf-mask {
+      position: fixed; inset: 0; background: rgba(15,23,42,.35);
+      z-index: 2400; display: none;
+    }
+    .cf-mask.show { display: block; }
+    .cf-box {
+      position: fixed; left: 50%; top: 38%; transform: translate(-50%,-50%);
+      width: 400px; max-width: 92vw; background: #fff; border-radius: 6px;
+      box-shadow: 0 12px 40px rgba(15,23,42,.2); z-index: 2401;
+      display: none; padding: 20px 22px 16px;
+    }
+    .cf-box.show { display: block; }
+    .cf-title { font-size: 15px; font-weight: 600; color: #1f2329; }
+    .cf-text { font-size: 13px; color: #475569; line-height: 1.8; margin-top: 10px; }
+    .cf-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
     .op-link:hover { text-decoration: underline; }
 
     .op-btn {
@@ -814,62 +832,23 @@
     </div>
   </div>
 
+  <!-- 通用确认弹层 -->
+  <div class="cf-mask" id="cfMask" onclick="closeConfirm()"></div>
+  <div class="cf-box" id="cfBox">
+    <div class="cf-title" id="cfTitle">确认操作</div>
+    <div class="cf-text" id="cfText"></div>
+    <div class="cf-foot">
+      <button class="btn-reset" onclick="closeConfirm()">取消</button>
+      <button class="btn-primary" id="cfOk" onclick="runConfirm()">确认</button>
+    </div>
+  </div>
+
   <div id="toast" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(30,41,59,0.92);color:#fff;font-size:13px;padding:12px 22px;border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,0.22);display:none;z-index:3000;max-width:80vw;text-align:center;line-height:1.6;"></div>
 
+  <script src="todo-data.js"></script>
   <script>
-    // ===== 演示数据：待我处理 15 条（每刻 7 / 泛微 OA 5 / 中台 BPM 3）、我提交的 12 条 =====
-    var DATA = [
-      // ---- 待我处理 ----
-      { id: 'p1', tab: 'pending', title: '供应商准入资质审批', docNo: 'OA-2026-11-0801', type: '采购', sys: 'OA', node: '法务审核', person: '王强', dept: '采购中心', initiator: '王强', amount: '', sub: '11-22 16:30', waitText: '3 天', waitMin: 4320, waitLevel: 'timeout', status: '待我审批' },
-      { id: 'p2', tab: 'pending', title: '差旅费用报销单', docNo: 'MX-20261123-0017', type: '费用报销', sys: '每刻', node: '财务复核', person: '何璐', dept: '财务部', initiator: '何璐', amount: '980.00', sub: '11-23 09:05', waitText: '2 天 6 小时', waitMin: 3240, waitLevel: 'timeout', status: '待我审批' },
-      { id: 'p3', tab: 'pending', title: '员工培训费用报销', docNo: 'MX-20261122-0005', type: '费用报销', sys: '每刻', node: '部门负责人审批', person: '赵敏', dept: '人力资源部', initiator: '赵敏', amount: '1,260.00', sub: '11-23 11:22', waitText: '2 天 4 小时', waitMin: 3120, waitLevel: 'timeout', status: '待我审批' },
-      { id: 'p4', tab: 'pending', title: '客户招待费报销', docNo: 'MX-20261124-0033', type: '费用报销', sys: '每刻', node: '部门负责人审批', person: '郑涛', dept: '销售部', initiator: '郑涛', amount: '2,180.00', sub: '11-23 15:20', waitText: '2 天 1 小时', waitMin: 2940, waitLevel: 'timeout', status: '待我审批' },
-      { id: 'p5', tab: 'pending', title: '项目费用预支申请', docNo: 'MX-20261124-0042', type: '费用报销', sys: '每刻', node: '分管副总审批', person: '周航', dept: '研发中心', initiator: '周航', amount: '15,000.00', sub: '11-24 08:30', waitText: '1 天 8 小时', waitMin: 1920, waitLevel: 'near', status: '待我审批' },
-      { id: 'p6', tab: 'pending', title: '年度框架采购合同审批', docNo: 'OA-2026-11-0871', type: '合同', sys: 'OA', node: '法务审核', person: '陈曦', dept: '法务部', initiator: '陈曦', amount: '', sub: '11-24 14:02', waitText: '1 天 2 小时', waitMin: 1560, waitLevel: 'near', status: '待阅' },
-      { id: 'p7', tab: 'pending', title: '设备维修付款申请', docNo: 'MX-20261123-0009', type: '付款申请', sys: '每刻', node: '财务负责人', person: '马俊', dept: '生产中心', initiator: '马俊', amount: '46,500.00', sub: '11-24 10:48', waitText: '1 天 2 小时', waitMin: 1560, waitLevel: 'near', status: '待我审批' },
-      { id: 'p8', tab: 'pending', title: '供应商付款申请单', docNo: 'MX-20261124-0011', type: '付款申请', sys: '每刻', node: '财务复核', person: '王强', dept: '采购中心', initiator: '王强', amount: '128,000.00', sub: '11-24 17:40', waitText: '22 小时', waitMin: 1320, waitLevel: 'normal', status: '待我审批' },
-      { id: 'p9', tab: 'pending', title: '包装材料采购申请', docNo: 'MX-20261125-0006', type: '采购', sys: '每刻', node: '部门负责人审批', person: '刘敏', dept: '采购中心', initiator: '刘敏', amount: '8,600.00', sub: '11-25 09:20', waitText: '5 小时', waitMin: 300, waitLevel: 'normal', status: '待我审批' },
-      { id: 'p10', tab: 'pending', title: '员工入职流程', docNo: 'OA-2026-11-0902', type: '人事', sys: 'OA', node: '人事专员', person: '李娜', dept: '人力资源部', initiator: '李娜', amount: '', sub: '11-25 08:40', waitText: '6 小时', waitMin: 360, waitLevel: 'normal', status: '待我审批' },
-      { id: 'p11', tab: 'pending', title: '印刷油墨采购申请', docNo: 'OA-2026-11-0890', type: '采购', sys: 'OA', node: '财务复核', person: '赵敏', dept: '生产中心', initiator: '赵敏', amount: '23,800.00', sub: '11-24 15:10', waitText: '18 小时', waitMin: 1080, waitLevel: 'normal', status: '待我审批' },
-      { id: 'p12', tab: 'pending', title: '设备租赁合同审批', docNo: 'OA-2026-11-0855', type: '合同', sys: 'OA', node: '法务审核', person: '周航', dept: '法务部', initiator: '周航', amount: '', sub: '11-24 11:30', waitText: '22 小时', waitMin: 1320, waitLevel: 'normal', status: '待我审批' },
-      { id: 'p13', tab: 'pending', title: '年度框架协议评审', docNo: 'HT-2026-11-0891', type: '合同评审', sys: '中台', node: '法务会签', person: '王强', dept: '法务部', initiator: '李娜', amount: '', sub: '11-27 09:20', waitText: '4 小时', waitMin: 240, waitLevel: 'normal', status: '待我审批' },
-      { id: 'p14', tab: 'pending', title: '客户拜访差旅预支', docNo: 'FY-2026-0451', type: '费用预支', sys: '中台', node: '财务审核', person: '赵磊', dept: '财务部', initiator: '赵磊', amount: '15,000.00', sub: '11-27 08:40', waitText: '5 小时', waitMin: 300, waitLevel: 'normal', status: '待我审批' },
-      { id: 'p15', tab: 'pending', title: '合同用印申请', docNo: 'YY-2026-0233', type: '用印申请', sys: '中台', node: '部门审核', person: '刘洋', dept: '商务部', initiator: '刘洋', amount: '', sub: '11-26 17:30', waitText: '20 小时', waitMin: 1200, waitLevel: 'near', status: '待我审批' },
-
-      // ---- 我提交的 ----
-      { id: 'm1', tab: 'mine', title: '差旅报销单', docNo: 'MX-20261125-0011', type: '费用报销', sys: '每刻', node: '部门负责人审批', person: '张磊', dept: '市场部', initiator: '张建国', amount: '3,200.00', sub: '11-25 09:12', waitText: '—', waitMin: 0, waitLevel: 'normal', lastUpdate: '11-25 10:05', status: '审批中' },
-      { id: 'm2', tab: 'mine', title: '客户合同用印申请', docNo: 'OA-2026-11-0763', type: '合同', sys: 'OA', node: '法务审核', person: '陈曦', dept: '法务部', initiator: '张建国', amount: '', sub: '11-21 10:15', waitText: '—', waitMin: 0, waitLevel: 'normal', lastUpdate: '11-24 16:20', status: '审批中' },
-      { id: 'm3', tab: 'mine', title: '项目付款申请单', docNo: 'MX-20261120-0022', type: '付款申请', sys: '每刻', node: '财务复核', person: '财务共享中心', dept: '', initiator: '张建国', amount: '260,000.00', sub: '11-20 14:30', waitText: '—', waitMin: 0, waitLevel: 'normal', lastUpdate: '11-24 09:40', status: '审批中' },
-      { id: 'm4', tab: 'mine', title: '采购订单审批', docNo: 'OA-2026-11-0705', type: '采购', sys: 'OA', node: '已完成', person: '', dept: '', initiator: '张建国', amount: '32,000.00', sub: '11-18 09:00', waitText: '—', waitMin: 0, waitLevel: 'normal', lastUpdate: '11-18 16:42', status: '已通过' },
-      { id: 'm5', tab: 'mine', title: '市场活动费用报销', docNo: 'MX-20261115-0018', type: '费用报销', sys: '每刻', node: '已完成', person: '', dept: '', initiator: '张建国', amount: '12,400.00', sub: '11-15 11:20', waitText: '—', waitMin: 0, waitLevel: 'normal', lastUpdate: '11-17 10:08', status: '已通过' },
-      { id: 'm6', tab: 'mine', title: '员工调岗审批', docNo: 'OA-2026-11-0650', type: '人事', sys: 'OA', node: '已退回发起人', person: '', dept: '', initiator: '张建国', amount: '', sub: '11-13 15:40', waitText: '—', waitMin: 0, waitLevel: 'normal', lastUpdate: '11-14 09:30', status: '已驳回' },
-      { id: 'm7', tab: 'mine', title: '差旅费用报销单', docNo: 'MX-20261112-0007', type: '费用报销', sys: '每刻', node: '已完成', person: '', dept: '', initiator: '张建国', amount: '4,600.00', sub: '11-12 08:50', waitText: '—', waitMin: 0, waitLevel: 'normal', lastUpdate: '11-13 14:02', status: '已通过' },
-      { id: 'm8', tab: 'mine', title: '办公租赁付款申请', docNo: 'MX-20261110-0002', type: '付款申请', sys: '每刻', node: '已撤回', person: '', dept: '', initiator: '张建国', amount: '18,000.00', sub: '11-10 16:10', waitText: '—', waitMin: 0, waitLevel: 'normal', lastUpdate: '11-10 17:05', status: '已撤销' },
-      { id: 'm9', tab: 'mine', title: '项目预算追加申请', docNo: 'OA-2026-11-0588', type: '预算', sys: 'OA', node: '已完成', person: '', dept: '', initiator: '张建国', amount: '', sub: '11-08 10:20', waitText: '—', waitMin: 0, waitLevel: 'normal', lastUpdate: '11-25 09:30', status: '已通过' },
-      { id: 'm10', tab: 'mine', title: '供应商准入申请', docNo: 'OA-2026-11-0521', type: '采购', sys: 'OA', node: '已完成', person: '', dept: '', initiator: '张建国', amount: '', sub: '11-05 09:10', waitText: '—', waitMin: 0, waitLevel: 'normal', lastUpdate: '11-07 15:20', status: '已通过' },
-      { id: 'm12', tab: 'mine', title: '供应商引入评审', docNo: 'GY-2026-11-0078', type: '供应商准入', sys: '中台', node: '质量部审核', person: '周敏', dept: '质量部', initiator: '张建国', amount: '', sub: '11-26 10:20', waitText: '—', waitMin: 0, waitLevel: 'normal', lastUpdate: '11-27 09:05', status: '审批中' },
-
-      // ---- 已办事项（近 90 天，我处理过的）----
-      { id: 'd1', tab: 'done', title: '客户合同用印申请', docNo: 'OA-2026-11-0740', type: '合同', sys: 'OA', node: '法务审核', person: '', dept: '', initiator: '张建国', amount: '', sub: '11-14 09:00', handleTime: '11-14 15:20', status: '已同意', docStatus: '已通过', srcStatus: '已归档' },
-      { id: 'd2', tab: 'done', title: '差旅费用报销单', docNo: 'MX-20261112-0014', type: '报销申请单', sys: '每刻', node: '财务复核', person: '', dept: '', initiator: '李思远', amount: '2,860.00', sub: '11-12 10:30', handleTime: '11-13 09:05', status: '已同意', docStatus: '已通过', srcStatus: '已结束' },
-      { id: 'd3', tab: 'done', title: '员工入职流程', docNo: 'OA-2026-11-0688', type: '人事管理类', sys: 'OA', node: '人事专员', person: '', dept: '', initiator: '陈雨欣', amount: '', sub: '11-11 14:00', handleTime: '11-12 11:40', status: '已同意', docStatus: '审批中', srcStatus: '未归档' },
-      { id: 'd4', tab: 'done', title: '供应商准入资质审批', docNo: 'OA-2026-11-0662', type: '资源开发/管理类', sys: 'OA', node: '法务审核', person: '', dept: '', initiator: '王强', amount: '', sub: '11-09 09:20', handleTime: '11-09 16:10', status: '已驳回', docStatus: '已驳回', srcStatus: '被退回' },
-      { id: 'd5', tab: 'done', title: '采购付款申请单', docNo: 'MX-20261106-0008', type: '对公支付单', sys: '每刻', node: '财务负责人', person: '', dept: '', initiator: '马俊', amount: '56,000.00', sub: '11-06 15:30', handleTime: '11-07 10:20', status: '已同意', docStatus: '已通过', srcStatus: '已结束' },
-      { id: 'd6', tab: 'done', title: '年度框架采购合同审批', docNo: 'OA-2026-11-0601', type: '法务类', sys: 'OA', node: '法务审核', person: '', dept: '', initiator: '陈曦', amount: '', sub: '11-04 11:10', handleTime: '11-05 09:50', status: '已阅', docStatus: '审批中', srcStatus: '已传阅' },
-      { id: 'd7', tab: 'done', title: '采购订单审批', docNo: 'OA-2026-11-0722', type: '业务类', sys: 'OA', node: '采购总监', person: '', dept: '', initiator: '刘敏', amount: '86,000.00', sub: '11-10 10:00', handleTime: '11-10 15:30', status: '已退回', docStatus: '审批中', srcStatus: '已退回上一节点' },
-      { id: 'd8', tab: 'done', title: '合同付款申请', docNo: 'OA-2026-11-0588', type: '财务审批类', sys: 'OA', node: '财务经理', person: '', dept: '', initiator: '张建国', amount: '240,000.00', sub: '11-06 09:20', handleTime: '11-06 14:10', status: '已转办', docStatus: '审批中', srcStatus: '已转办给财务总监' },
-      { id: 'd9', tab: 'done', title: '合同评审-年度框架协议', docNo: 'HT-2026-11-0862', type: '合同评审', sys: '中台', node: '法务会签', person: '', dept: '', initiator: '陈曦', amount: '', sub: '11-14 09:30', handleTime: '11-14 15:20', status: '已同意', docStatus: '已通过', srcStatus: '已结束' }
-    ];
-
-    // 业务单号关联：同一业务单号只保留最新一条（撤回后重新提交的场景）
-    DATA.forEach(function (it) {
-      it.bizNo = it.bizNo || it.docNo;
-      if (!it.srcStatus) {
-        it.srcStatus = it.status === '已通过' ? (it.sys === 'OA' ? '已归档' : '已结束') : it.status;
-      }
-    });
-    DATA.find(function (it) { return it.id === 'm8'; }).bizNo = 'BIZ-2026-1108';
-    DATA.push({ id: 'm11', tab: 'mine', bizNo: 'BIZ-2026-1108', title: '办公租赁付款申请', docNo: 'MX-20261126-0003', type: '对公支付单', sys: '每刻', node: '财务复核', person: '财务共享中心', dept: '', initiator: '张建国', amount: '18,000.00', sub: '11-26 09:10', waitText: '—', waitMin: 0, waitLevel: 'normal', lastUpdate: '11-26 09:40', status: '审批中', srcStatus: '待办中' });
+    // 待办数据与首页概览共用 todo-data.js，保证三 Tab 计数一致
+    var DATA = window.TODO_DATA;
 
     // L2 标记（仅演示：被退回 / 被督办）
     DATA.forEach(function (it) {
@@ -969,15 +948,7 @@
     }
 
     function listOfTab(tab) {
-      var map = {};
-      DATA.filter(function (item) { return item.tab === tab; }).forEach(function (item) {
-        var key = item.bizNo || item.docNo;
-        var curT = item.lastUpdate || item.handleTime || item.sub;
-        var prev = map[key];
-        var prevT = prev ? (prev.lastUpdate || prev.handleTime || prev.sub) : '';
-        if (!prev || curT > prevT) map[key] = item;
-      });
-      return Object.keys(map).map(function (k) { return map[k]; });
+      return window.todoListOf(tab);
     }
 
     function catOf(item) {
@@ -1107,9 +1078,9 @@
 
       // 三个 Tab 的列宽不同：已办多一列「单据状态」
       var COLS = {
-        pending: ['24%', '9%', '10%', '12%', '12%', '9%', '9%', '7%', '8%'],
-        mine: ['22%', '8%', '9%', '11%', '11%', '8%', '9%', '9%', '6%', '7%'],
-        done: ['20%', '8%', '9%', '10%', '10%', '8%', '8%', '8%', '6%', '6%', '7%']
+        pending: ['21%', '9%', '10%', '12%', '12%', '9%', '9%', '7%', '11%'],
+        mine: ['17%', '8%', '9%', '11%', '11%', '8%', '9%', '9%', '6%', '12%'],
+        done: ['15%', '8%', '9%', '10%', '10%', '8%', '8%', '8%', '6%', '6%', '12%']
       };
       document.getElementById('tableCols').innerHTML = COLS[state.tab].map(function (w) {
         return '<col style="width:' + w + '">';
@@ -1165,11 +1136,7 @@
           waitCell +
           '<td><span class="pill ' + statusCls + '" title="源系统原文：' + (item.srcStatus || item.status) + '">' + item.status + '</span></td>' +
           docStatusCell +
-          '<td>' + (item.sys === '中台'
-            ? (isPending
-              ? '<span class="op-btn" onclick="openApproveDrawer(\'' + item.id + '\')">办理</span>'
-              : '<span class="op-link" onclick="openApproveDrawer(\'' + item.id + '\')">查看记录</span>')
-            : '<span class="op-link" onclick="viewDetail(\'' + item.id + '\')">查看详情</span>') + '</td>' +
+          '<td class="op-cell">' + opCell(item) + '</td>' +
           '</tr>';
       }).join('');
       paginate('todoTbody', 'todoPager', 'todo', 10);
@@ -1241,6 +1208,67 @@
       openBiz(item, 'view');
     }
 
+    /* 操作列：按来源系统与状态决定可执行动作 */
+    function opCell(item) {
+      if (item.tab === 'pending' && item.sys === '中台') {
+        if (item.status === '待阅') {
+          return '<span class="op-link" onclick="openApproveDrawer(\'' + item.id + '\')">查看</span>';
+        }
+        return '<span class="op-btn" onclick="openApproveDrawer(\'' + item.id + '\')">办理</span>';
+      }
+      if (item.tab === 'mine' && item.sys === '中台' && item.status === '审批中') {
+        return '<span class="op-link" onclick="openApproveDrawer(\'' + item.id + '\')">查看进度</span>' +
+          '<span class="op-link" onclick="remindItem(\'' + item.id + '\')">催办</span>' +
+          '<span class="op-link danger" onclick="withdrawItem(\'' + item.id + '\')">撤回</span>';
+      }
+      if (item.sys === '中台') {
+        return '<span class="op-link" onclick="openApproveDrawer(\'' + item.id + '\')">查看记录</span>';
+      }
+      return '<span class="op-link" onclick="viewDetail(\'' + item.id + '\')">查看详情</span>';
+    }
+
+    function remindItem(id) {
+      var it = findItem(id);
+      if (!it) return;
+      showToast('已催办：' + (it.person || '当前处理人') + '，将收到待办提醒');
+    }
+
+    var confirmCb = null;
+
+    function askConfirm(title, text, cb) {
+      confirmCb = cb || null;
+      document.getElementById('cfTitle').textContent = title;
+      document.getElementById('cfText').textContent = text;
+      document.getElementById('cfMask').classList.add('show');
+      document.getElementById('cfBox').classList.add('show');
+    }
+
+    function closeConfirm() {
+      confirmCb = null;
+      document.getElementById('cfMask').classList.remove('show');
+      document.getElementById('cfBox').classList.remove('show');
+    }
+
+    function runConfirm() {
+      var cb = confirmCb;
+      closeConfirm();
+      if (cb) cb();
+    }
+
+    function withdrawItem(id) {
+      var it = findItem(id);
+      if (!it) return;
+      askConfirm('撤回单据', '撤回后「' + it.title + '」将退回发起人，需重新提交；在途审批将全部终止。', function () {
+        it.status = '已撤销';
+        it.node = '已撤回';
+        it.srcStatus = '已撤回';
+        it.lastUpdate = '11-30 15:20';
+        it.person = '';
+        render();
+        showToast('已撤回该单据');
+      });
+    }
+
     var toastTimer = null;
     function showToast(msg) {
       var el = document.getElementById('toast');
@@ -1305,12 +1333,26 @@
       showToast('已' + action + '，单据已转入「已办事项」');
     }
 
-    var initTab = new URLSearchParams(location.search).get('tab');
+    var params = new URLSearchParams(location.search);
+    var initTab = params.get('tab');
+    var initId = params.get('id');
     if (initTab === 'approval') initTab = 'pending';
+    var target = initId ? findItem(initId) : null;
+    if (target) initTab = target.tab;
     if (initTab && ['pending', 'mine', 'done'].indexOf(initTab) > -1) {
       switchTab(initTab);
     } else {
       render();
+    }
+    // 从首页概览带单据 ID 进入时，自动打开对应操作
+    if (target) {
+      setTimeout(function () {
+        if (target.sys === '中台') {
+          openApproveDrawer(target.id);
+        } else {
+          viewDetail(target.id);
+        }
+      }, 120);
     }
   </script>
 </body>
