@@ -202,10 +202,28 @@ tbody tr:last-child td { border-bottom: none; }
 }
 .nf-item:hover { background: #f5f9ff; color: #2f6fe4; }
 .nf-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nf-fav { font-style: normal; color: #cbd5e1; font-size: 13px; opacity: 0; flex-shrink: 0; }
-.nf-item:hover .nf-fav { opacity: 1; }
+.nf-act, .nf-fav {
+  font-style: normal; color: #9aa1ab; font-size: 13px; opacity: 0;
+  flex-shrink: 0; width: 16px; text-align: center; line-height: 1;
+}
+.nf-act:hover { color: #2f6fe4; }
+.nf-item:hover .nf-act, .nf-item:hover .nf-fav { opacity: 1; }
+.nf-fav { color: #cbd5e1; }
 .nf-fav.on { opacity: 1; color: #f5a623; }
 .nf-empty { grid-column: 1 / -1; background: #fff; border: 1px solid #e5e7eb; border-radius: 3px; }
+
+/* 新建单据页 */
+.nd-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 14px; margin-bottom: 14px;
+}
+.nd-head-left { display: flex; align-items: center; gap: 14px; }
+.nd-card {
+  background: #fff; border: 1px solid #e5e7eb; border-radius: 3px;
+  padding: 18px 20px; max-width: 880px;
+}
+.nd-foot { display: flex; gap: 8px; margin-top: 18px; padding-top: 14px; border-top: 1px solid #f1f5f9; }
+.nd-empty { font-size: 13px; color: #9aa1ab; padding: 10px 0; }
 
 .start-form-tip {
   font-size: 12px; color: #64748b; background: #f8fafc; border: 1px solid #eef0f3;
@@ -877,7 +895,6 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="page-head">
         <div>
           <div class="page-title">新建流程</div>
-          <div class="page-desc">按分类选择已发布的流程，填写表单后新建一条流程单据；草稿、已挂起、已停用的流程不在此展示，存量 OA / HR 流程仍在原业务系统发起</div>
         </div>
       </div>
       <div class="nf-bar">
@@ -891,6 +908,21 @@ tbody tr:hover td { background: #fafbfc; }
         </div>
       </div>
       <div class="nf-wrap" id="startGrid"></div>
+    </section>
+
+    <!-- 新建单据 -->
+    <section class="page" id="page-newdoc">
+      <div class="nd-head">
+        <div class="nd-head-left">
+          <button class="btn btn-sm" onclick="backToStart()">‹ 返回</button>
+          <div>
+            <div class="page-title" id="ndTitle">—</div>
+            <div class="page-desc" id="ndSub">—</div>
+          </div>
+        </div>
+        <button class="btn" onclick="downloadFlowForm(_startModelId)">下载表单模板</button>
+      </div>
+      <div class="nd-card" id="ndForm"></div>
     </section>
 
     <!-- 运行概览 -->
@@ -1793,6 +1825,7 @@ function renderStartPage() {
         var fav = FAV_FLOWS.indexOf(m.id) > -1;
         return '<div class="nf-item" title="' + esc(m.desc || '') + '" onclick="openStartFlow(' + m.id + ')">' +
           '<span class="nf-name">' + esc(m.name) + '</span>' +
+          '<i class="nf-act" title="下载表单模板" onclick="event.stopPropagation();downloadFlowForm(' + m.id + ')">↓</i>' +
           '<i class="nf-fav' + (fav ? ' on' : '') + '" title="' + (fav ? '取消收藏' : '收藏') + '" onclick="event.stopPropagation();toggleFav(' + m.id + ')">' + (fav ? '★' : '☆') + '</i>' +
         '</div>';
       }).join('') + '</div>' +
@@ -1865,10 +1898,12 @@ function startCtrl(f, i) {
 function openStartFlow(id) {
   var m = MODELS.find(function (x) { return x.id === id; });
   if (!m) return;
-  if (m.state !== '已发布') { toast('该流程当前为「' + m.state + '」，不可发起'); return; }
+  if (m.state !== '已发布') { toast('该流程当前为「' + m.state + '」，不可新建'); return; }
   _startModelId = id;
   var isUrl = /URL/.test(m.form || '');
   var fs = isUrl ? [] : startFieldsOf(m);
+  document.getElementById('ndTitle').textContent = m.name;
+  document.getElementById('ndSub').textContent = m.cat + ' · ' + m.ver + ' · 表单：' + m.form;
   var body;
   if (isUrl) {
     body = '<div class="start-form-tip">该流程使用 URL 表单，字段由外部系统提供；原型中以「前往外部表单」模拟跳转。</div>' +
@@ -1879,10 +1914,43 @@ function openStartFlow(id) {
     body = '<div class="start-form-tip">带 <span class="req">*</span> 为必填项；人员、部门、附件、签名等为原型占位控件，点击可模拟选择。</div>' +
       fs.map(function (f, i) { return startCtrl(f, i); }).join('');
   }
-  simpleDrawer('新建 · ' + m.name, m.cat + ' · ' + m.ver + ' · 表单：' + m.form,
-    body +
-    '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">取消</button>' +
-    '<button class="btn btn-primary" onclick="submitStartFlow()">提交</button></div>');
+  body += '<div class="nd-foot"><button class="btn" onclick="backToStart()">取消</button>' +
+    '<button class="btn btn-primary" onclick="submitStartFlow()">提交</button></div>';
+  document.getElementById('ndForm').innerHTML = body;
+  switchPage('newdoc', '新建单据');
+  window.scrollTo(0, 0);
+}
+
+function backToStart() {
+  switchPage('start', '新建流程');
+}
+
+function downloadFlowForm(id) {
+  var m = MODELS.find(function (x) { return x.id === id; });
+  if (!m) return;
+  var fs = /URL/.test(m.form || '') ? [] : startFieldsOf(m);
+  var cell = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
+  var lines = [
+    cell('流程名称') + ',' + cell(m.name),
+    cell('流程分类') + ',' + cell(m.cat),
+    cell('关联表单') + ',' + cell(m.form),
+    cell('当前版本') + ',' + cell(m.ver),
+    '',
+    [cell('字段'), cell('类型'), cell('必填'), cell('说明')].join(',')
+  ];
+  fs.forEach(function (f) {
+    lines.push([cell(f.label), cell((FD_TYPE[f.type] || {}).label || f.type), cell(f.required ? '是' : '否'), cell(f.desc || '')].join(','));
+  });
+  var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = m.name + '-表单模板.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  toast('已下载「' + m.name + '」表单模板');
 }
 
 function submitStartFlow() {
@@ -1912,9 +1980,9 @@ function submitStartFlow() {
     id: 'PI-20261130-' + seq, def: m.name, ver: m.ver, biz: 'SQ-' + seq,
     starter: '张建国', node: '部门审核', handler: '李娜', start: '11-30 15:20', state: '运行中'
   });
-  closeDrawer();
   renderInstance();
   gotoPage('instance', 1);
+  backToStart();
   toast('已新建「' + m.name + '」单据 SQ-' + seq + '，当前进入部门审核，可在运行监控查看');
 }
 
