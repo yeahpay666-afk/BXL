@@ -253,6 +253,40 @@ tbody tr:last-child td { border-bottom: none; }
   overflow: hidden; background: #fff; margin-bottom: 4px;
 }
 .sf-embed iframe { width: 100%; height: 100%; border: 0; display: block; }
+/* 数据源字段（API中心维护，流程中心引用） */
+.sf-ds { position: relative; }
+.sf-ds-panel {
+  display: none; position: absolute; left: 0; right: 0; top: calc(100% + 4px);
+  background: #fff; border: 1px solid #dcdfe5; border-radius: 3px;
+  box-shadow: 0 6px 18px rgba(15,23,42,.12); z-index: 30; max-height: 220px; overflow: auto;
+}
+.sf-ds-panel.show { display: block; }
+.sf-ds-opt { padding: 8px 12px; cursor: pointer; font-size: 12.5px; display: flex; align-items: center; gap: 8px; }
+.sf-ds-opt:hover { background: #f5f9ff; }
+.sf-ds-opt b { font-weight: 500; color: #1f2329; }
+.sf-ds-opt span { color: #9aa1ab; font-size: 11px; }
+.sf-ds-opt .lv { margin-left: auto; font-size: 11px; color: #2560cc; background: #eff6ff; border-radius: 8px; padding: 0 6px; }
+.sf-ds-empty { padding: 14px 12px; color: #9aa1ab; font-size: 12px; text-align: center; }
+.sf-ds-info {
+  margin-top: 6px; background: #f8fafc; border: 1px solid #eef0f3; border-radius: 3px;
+  padding: 8px 10px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 14px;
+  font-size: 11.5px; color: #475569;
+}
+.sf-ds-info b { font-weight: 500; color: #1f2329; }
+.ds-badge {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: #2560cc;
+  background: #eff6ff; border: 1px solid #dbeafe; border-radius: 8px; padding: 0 6px;
+  margin-left: 6px; font-weight: 400; vertical-align: middle; white-space: nowrap;
+}
+.fd-ds-link { color: #2f6fe4; cursor: pointer; font-size: 12px; text-decoration: none; }
+.fd-ds-link:hover { text-decoration: underline; }
+.fd-ds-map { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.fd-ds-map select {
+  flex: 1; min-width: 0; height: 28px; border: 1px solid #e2e8f0; border-radius: 4px;
+  font-size: 12px; background: #fff; color: #334155;
+}
+.fd-ds-map .x { border: none; background: none; color: #9aa1ab; cursor: pointer; padding: 0 4px; }
+.fd-ds-map .x:hover { color: #b42318; }
 .sf-row { margin-bottom: 14px; }
 .sf-label { font-size: 12.5px; color: #334155; margin-bottom: 6px; }
 .sf-label .req { color: #b42318; }
@@ -1996,7 +2030,7 @@ function layoutStartFields(fs) {
     run = [];
   }
   fs.forEach(function (f, i) {
-    if (SF_FULL[f.type]) { flush(); res.push({ i: i, full: true }); return; }
+    if (SF_FULL[f.type] || (f.ds && f.ds.id)) { flush(); res.push({ i: i, full: true }); return; }
     run.push({ i: i });
   });
   flush();
@@ -2017,6 +2051,14 @@ function startCtrl(f, i, forceFull) {
   }
   var id = 'sf_' + i;
   var lab = '<div class="sf-label">' + (f.required ? '<span class="req">*</span>' : '') + esc(f.label) + '</div>';
+  if (f.type === 'text' && f.ds && f.ds.id) {
+    var dsInput = '<div class="sf-ds" id="sfds_' + i + '">' +
+      '<input class="prop-input" id="' + id + '" autocomplete="off" placeholder="' + esc(f.placeholder || '搜索并选择') + '" onfocus="dsStartOpen(' + i + ')" oninput="dsStartFilter(' + i + ',this.value)" onblur="dsStartBlur(' + i + ')">' +
+      '<div class="sf-ds-panel" id="sfdsp_' + i + '"></div>' +
+      '<div class="sf-ds-info" id="sfdsinfo_' + i + '" style="display:none"></div>' +
+      '</div>';
+    return '<div class="sf-row' + ((forceFull || SF_FULL[f.type]) ? ' sf-full' : '') + '">' + lab + dsInput + '</div>';
+  }
   var input;
   switch (f.type) {
     case 'textarea':
@@ -2099,6 +2141,73 @@ function pickStartFile(i, kind) {
   el.style.borderStyle = 'solid';
   el.setAttribute('data-filled', '1');
   toast(kind + '已添加（原型演示）');
+}
+
+/* 数据源字段：远程搜索与联动展示（演示数据来自 API中心 客户主数据） */
+function dsStartOpen(i) {
+  dsStartRender(i, document.getElementById('sf_' + i).value);
+}
+function dsStartFilter(i, kw) {
+  var el = document.getElementById('sf_' + i);
+  if (el) el.removeAttribute('data-dsval');
+  var info = document.getElementById('sfdsinfo_' + i);
+  if (info) info.style.display = 'none';
+  dsStartRender(i, kw);
+}
+function dsStartRender(i, kw) {
+  var f = _startFields && _startFields[i];
+  var panel = document.getElementById('sfdsp_' + i);
+  if (!f || !f.ds || !panel) return;
+  var cat = dsCatalogOf(f.ds.id);
+  if (!cat) return;
+  var kw2 = String(kw || '').trim().toLowerCase();
+  var rows = dsRowsOf(f.ds.id).filter(function (r) {
+    if (!kw2) return true;
+    var hay = (f.ds.search || cat.fields[0]).split('/').map(function (k) {
+      return String(r[k.trim()] == null ? '' : r[k.trim()]);
+    }).join(' ');
+    return hay.toLowerCase().indexOf(kw2) > -1;
+  });
+  panel.innerHTML = rows.length ? rows.map(function (r) {
+    return '<div class="sf-ds-opt" onmousedown="event.preventDefault()" onclick="dsStartPick(' + i + ',\'' + esc(String(r[f.ds.value])) + '\')">' +
+      '<b>' + esc(r[f.ds.display]) + '</b><span>' + esc(r[f.ds.value] + (r['所属区域'] ? ' · ' + r['所属区域'] : '')) + '</span>' +
+      (r['客户等级'] ? '<span class="lv">' + esc(r['客户等级']) + ' 级</span>' : '') + '</div>';
+  }).join('') : '<div class="sf-ds-empty">没有匹配的数据</div>';
+  panel.classList.add('show');
+}
+function dsStartPick(i, code) {
+  var f = _startFields && _startFields[i];
+  if (!f || !f.ds) return;
+  var cat = dsCatalogOf(f.ds.id);
+  var row = dsRowsOf(f.ds.id).filter(function (r) { return String(r[f.ds.value]) === String(code); })[0];
+  if (!row || !cat) return;
+  var input = document.getElementById('sf_' + i);
+  if (input) {
+    input.value = row[f.ds.display];
+    input.setAttribute('data-dsval', row[f.ds.value]);
+  }
+  var panel = document.getElementById('sfdsp_' + i);
+  if (panel) panel.classList.remove('show');
+  var info = document.getElementById('sfdsinfo_' + i);
+  if (info && f.ds.showDetail !== false) {
+    info.style.display = 'grid';
+    info.innerHTML = cat.fields.slice(0, 6).map(function (k) {
+      return '<div><span style="color:#9aa1ab">' + esc(k) + '：</span><b>' + esc(row[k] == null ? '—' : row[k]) + '</b></div>';
+    }).join('');
+  }
+  (f.ds.maps || []).forEach(function (m) {
+    var target = _startFields.map(function (x, idx) { return { x: x, idx: idx }; }).filter(function (o) { return o.x.label === m.to; })[0];
+    if (!target) return;
+    var el = document.getElementById('sf_' + target.idx);
+    if (el && row[m.from] != null) el.value = row[m.from];
+  });
+  toast('已带出「' + row[f.ds.display] + '」的相关数据');
+}
+function dsStartBlur(i) {
+  setTimeout(function () {
+    var p = document.getElementById('sfdsp_' + i);
+    if (p) p.classList.remove('show');
+  }, 160);
 }
 
 function openStartFlow(id) {
@@ -2221,6 +2330,11 @@ function submitStartFlow() {
     }
     var el = document.getElementById('sf_' + i);
     if (!el) continue;
+    if (f.ds && f.ds.id) {
+      if (!String(el.value || '').trim()) return toast('请选择「' + f.label + '」');
+      if (!el.getAttribute('data-dsval')) return toast('「' + f.label + '」需从数据源中选择');
+      continue;
+    }
     if (!String(el.value || '').trim()) return toast('请填写「' + f.label + '」');
   }
   var seq = String(Date.now()).slice(-6);
@@ -4382,13 +4496,34 @@ var FORM_META = {
 var FIELDS = [
   { id: 1, label: '合同名称', type: 'text', required: true, placeholder: '请输入合同名称', desc: '', options: [] },
   { id: 2, label: '合同编号', type: 'text', required: false, placeholder: '如 HT-2026-0891', desc: '', options: [] },
-  { id: 3, label: '客户名称', type: 'text', required: true, placeholder: '请输入客户名称', desc: '', options: [] },
+  { id: 3, label: '客户名称', type: 'text', required: true, placeholder: '搜索客户名称 / 编号', desc: '', options: [],
+    ds: { id: 'DS-0001', display: '客户名称', value: '客户编号', search: '客户名称/客户编号/统一社会信用代码', showDetail: true, maps: [] } },
   { id: 4, label: '合同金额', type: 'amount', required: true, placeholder: '请输入合同金额', desc: '超过 50 万元将进入总裁审批', options: [] },
   { id: 5, label: '合同类型', type: 'select', required: true, placeholder: '请选择合同类型', desc: '', options: ['销售合同', '采购合同', '框架协议'] },
   { id: 6, label: '签约日期', type: 'date', required: true, placeholder: '请选择签约日期', desc: '', options: [] },
   { id: 7, label: '经办人', type: 'person', required: false, placeholder: '请选择经办人', desc: '', options: [] },
   { id: 8, label: '合同附件', type: 'attachment', required: false, placeholder: '', desc: '', options: [] }
 ];
+
+/* 数据源目录：由 API中心「数据源管理」统一维护，流程中心只读引用 */
+var DS_CATALOG = [
+  { id: 'DS-0001', name: '客户主数据', system: 'CRM', fields: ['客户名称', '客户编号', '统一社会信用代码', '客户等级', '所属区域', '联系人', '联系电话', '信用额度'] },
+  { id: 'DS-0002', name: '供应商主数据', system: 'SRM', fields: ['供应商名称', '供应商编码', '准入状态', '评级', '联系人', '联系电话'] },
+  { id: 'DS-0003', name: '物料主数据', system: 'T100', fields: ['物料名称', '物料编码', '规格型号', '单位', '库存数量'] },
+  { id: 'DS-0004', name: '员工主数据', system: 'HR', fields: ['姓名', '工号', '部门', '岗位', '直属上级'] }
+];
+/* 演示数据（真实环境由接口实时返回） */
+var DS_ROWS = {
+  'DS-0001': [
+    { '客户名称': '华美包装有限公司', '客户编号': 'C-100231', '统一社会信用代码': '91440300MA5F2K8X1Q', '客户等级': 'A', '所属区域': '华南', '联系人': '林伟', '联系电话': '138-0000-2231', '信用额度': '5,000,000' },
+    { '客户名称': '宏泰印务（东莞）有限公司', '客户编号': 'C-100187', '统一社会信用代码': '91441900MA4W8P2C3D', '客户等级': 'B', '所属区域': '华南', '联系人': '陈静', '联系电话': '139-0000-1187', '信用额度': '2,000,000' },
+    { '客户名称': '金鹏实业集团股份有限公司', '客户编号': 'C-100342', '统一社会信用代码': '91310115MA1K3N7Y6T', '客户等级': 'A', '所属区域': '华东', '联系人': '周明', '联系电话': '137-0000-3342', '信用额度': '8,000,000' },
+    { '客户名称': '天成日化科技有限公司', '客户编号': 'C-100458', '统一社会信用代码': '91330106MA2B5R9L4F', '客户等级': 'C', '所属区域': '华中', '联系人': '王蓉', '联系电话': '136-0000-4458', '信用额度': '800,000' }
+  ]
+};
+function dsRowsOf(id) {
+  return DS_ROWS[id] || [];
+}
 
 var FORM_FIELDS = {};
 FORM_FIELDS['合同评审申请表'] = FIELDS;
@@ -4662,7 +4797,8 @@ function fieldRowHTML(f, i) {
   }
   return '<div class="fd-row' + (f.width === 'half' ? ' fd-half' : '') + sel + '" data-i="' + i + '"' + drag +
     ' onclick="selectField(' + i + ')">' +
-    '<div class="fd-row-label"><span class="fd-row-label-text">' + (f.required ? '<span class="req">*</span>' : '') + esc(f.label) + '</span></div>' +
+    '<div class="fd-row-label"><span class="fd-row-label-text">' + (f.required ? '<span class="req">*</span>' : '') + esc(f.label) +
+    (f.ds && f.ds.id ? '<span class="ds-badge">⇄ ' + esc((dsCatalogOf(f.ds.id) || {}).name || '数据源') + '</span>' : '') + '</span></div>' +
     '<div class="fd-row-ctrl">' + ctrlHTML(f) +
     (f.desc && f.type !== 'note' ? '<div class="hint" style="margin-top:4px;font-size:11px">' + esc(f.desc) + '</div>' : '') +
     '</div>' + actions + '</div>';
@@ -4753,6 +4889,38 @@ function renderProps() {
       }).join('') +
       '<button class="fd-add-opt" onclick="addColumn()">+ 添加列</button></div>';
   }
+  if (f.type === 'text') {
+    var ds = f.ds || null;
+    html += '<div class="fd-prop"><div class="fd-prop-label">数据来源</div>' +
+      '<select class="fd-prop-select" onchange="setDsProp(\'mode\',this.value)">' +
+      '<option value="manual"' + (!ds ? ' selected' : '') + '>手工录入</option>' +
+      '<option value="ds"' + (ds ? ' selected' : '') + '>关联数据源</option></select></div>';
+    if (ds) {
+      var dsCat = dsCatalogOf(ds.id) || DS_CATALOG[0];
+      var dsTargets = dsTargetFields(f.label);
+      html += '<div class="fd-prop"><div class="fd-prop-label">数据源<span class="muted">API中心维护</span></div>' +
+        '<select class="fd-prop-select" onchange="setDsProp(\'id\',this.value)">' +
+        DS_CATALOG.map(function (c) {
+          return '<option value="' + c.id + '"' + (ds.id === c.id ? ' selected' : '') + '>' + esc(c.name) + ' · ' + c.system + '</option>';
+        }).join('') + '</select>' +
+        '<div style="margin-top:6px"><a class="fd-ds-link" href="api-center.html" target="_blank">前往 API中心 维护数据源 ↗</a></div></div>' +
+        '<div class="fd-prop"><div class="fd-prop-label">显示字段</div><select class="fd-prop-select" onchange="setDsProp(\'display\',this.value)">' +
+        dsCat.fields.map(function (k) { return '<option' + (ds.display === k ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="fd-prop"><div class="fd-prop-label">存储字段</div><select class="fd-prop-select" onchange="setDsProp(\'value\',this.value)">' +
+        dsCat.fields.map(function (k) { return '<option' + (ds.value === k ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="fd-prop"><div class="fd-prop-label">搜索字段</div><input class="fd-prop-input" value="' + esc(ds.search || dsCat.fields[0]) + '" placeholder="多个用 / 分隔" onchange="setDsProp(\'search\',this.value)"></div>' +
+        '<label class="fd-switch-row">选中后展示数据详情<input type="checkbox"' + (ds.showDetail !== false ? ' checked' : '') + ' onchange="setDsProp(\'showDetail\',this.checked)"></label>' +
+        '<div class="fd-prop"><div class="fd-prop-label">联动回填<span class="muted">数据源字段 → 表单字段</span></div>' +
+        (ds.maps || []).map(function (m, mi) {
+          return '<div class="fd-ds-map"><select onchange="setDsMap(' + mi + ',\'from\',this.value)">' +
+            dsCat.fields.map(function (k) { return '<option' + (m.from === k ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') +
+            '</select><span style="color:#9aa1ab">→</span><select onchange="setDsMap(' + mi + ',\'to\',this.value)">' +
+            dsTargets.map(function (t) { return '<option' + (m.to === t.label ? ' selected' : '') + '>' + esc(t.label) + '</option>'; }).join('') +
+            '</select><button class="x" onclick="delDsMap(' + mi + ')">×</button></div>';
+        }).join('') +
+        '<button class="fd-add-opt" onclick="addDsMap()">+ 添加回填</button></div>';
+    }
+  }
   html += '<div class="fd-prop"><div class="fd-prop-label">字段 Key</div><div class="fd-key">field_' + f.id + '</div></div>' +
     '<button class="fd-del-field" onclick="delField(' + fdSel + ')">删除字段</button>';
   box.innerHTML = html;
@@ -4786,6 +4954,61 @@ function setFieldProp(k, v) {
     return;
   }
   renderFields();
+}
+
+/* 数据源引用配置（数据源本体在 API中心 维护） */
+function dsCatalogOf(id) {
+  return DS_CATALOG.filter(function (x) { return x.id === id; })[0];
+}
+function dsTargetFields(selfLabel) {
+  return FIELDS.filter(function (x) { return x.type === 'text' && x.label !== selfLabel; });
+}
+function setDsProp(k, v) {
+  var f = FIELDS[fdSel];
+  if (!f) return;
+  if (k === 'mode') {
+    if (v === 'manual') {
+      delete f.ds;
+    } else if (!f.ds) {
+      f.ds = { id: 'DS-0001', display: '客户名称', value: '客户编号', search: '客户名称', showDetail: true, maps: [] };
+    }
+  } else {
+    if (!f.ds) f.ds = { id: 'DS-0001', display: '客户名称', value: '客户编号', search: '客户名称', showDetail: true, maps: [] };
+    f.ds[k] = v;
+    if (k === 'id') {
+      var c = dsCatalogOf(v);
+      if (c) {
+        f.ds.display = c.fields[0];
+        f.ds.value = c.fields[1] || c.fields[0];
+        f.ds.search = c.fields[0];
+        f.ds.maps = [];
+      }
+    }
+  }
+  renderFields();
+  renderProps();
+}
+function addDsMap() {
+  var f = FIELDS[fdSel];
+  if (!f || !f.ds) return;
+  var c = dsCatalogOf(f.ds.id);
+  var targets = dsTargetFields(f.label);
+  if (!c || !targets.length) return toast('当前表单暂无可回填的文本字段');
+  f.ds.maps = f.ds.maps || [];
+  f.ds.maps.push({ from: c.fields[0], to: targets[0].label });
+  renderProps();
+}
+function setDsMap(i, k, v) {
+  var f = FIELDS[fdSel];
+  if (!f || !f.ds || !f.ds.maps || !f.ds.maps[i]) return;
+  f.ds.maps[i][k] = v;
+  renderProps();
+}
+function delDsMap(i) {
+  var f = FIELDS[fdSel];
+  if (!f || !f.ds || !f.ds.maps) return;
+  f.ds.maps.splice(i, 1);
+  renderProps();
 }
 
 function setFormMeta(k, v) {

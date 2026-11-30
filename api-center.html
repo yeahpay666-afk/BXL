@@ -271,6 +271,12 @@
     .btn.sm.danger:hover { border-color:#f53f3f; }
     .page-content { display:none; }
     .page-content.on { display:block; }
+
+    /* 数据源管理 */
+    .ds-name { font-weight:600; color:#1f2329; }
+    .ds-sub { color:#86909c; font-size:11px; margin-top:2px; }
+    .ds-refs { color:#4e5969; font-size:12px; }
+    .ds-empty { text-align:center; color:#86909c; padding:40px 0; font-size:12px; }
   </style>
 </head>
 <body>
@@ -331,6 +337,7 @@
           <div class="api-nav-group-title">API 中心</div>
           <div class="api-nav-item active" onclick="switchPage('overview',this)">API概览</div>
           <div class="api-nav-item" onclick="switchPage('api-manage',this)">接口管理</div>
+          <div class="api-nav-item" onclick="switchPage('datasource',this)">数据源管理</div>
         </div>
         <div class="api-nav-group">
           <div class="api-nav-group-title">规则配置</div>
@@ -578,10 +585,31 @@
     </div>
   </div>
 
+  <!-- ===== 数据源管理 ===== -->
+  <div class="api-content page-content" id="page-datasource">
+    <div class="page-header"><h2>数据源管理</h2><span class="spacer"></span><button class="btn" onclick="toast('已导出数据源清单 CSV')">导出</button><button class="btn primary" onclick="dsNew()">＋ 新建数据源</button></div>
+    <div class="stat-cards" id="ds-stats"></div>
+    <div class="card">
+      <div class="filter">
+        <div class="search"><input type="text" id="ds-kw" placeholder="搜索数据源名称 / 编码" oninput="dsRender()"></div>
+        <select id="ds-sys" onchange="dsRender()"><option value="">全部系统</option><option>CRM</option><option>SRM</option><option>T100</option><option>HR</option><option>聚水潭</option></select>
+        <select id="ds-st" onchange="dsRender()"><option value="">全部状态</option><option>启用</option><option>停用</option></select>
+      </div>
+      <table>
+        <thead><tr><th>数据源</th><th>编码</th><th>所属系统</th><th>接入方式</th><th>数据集</th><th>引用方</th><th>状态</th><th>更新时间</th><th>操作</th></tr></thead>
+        <tbody id="ds-body"></tbody>
+      </table>
+      <div class="pager"><span id="ds-total">共 0 条</span><div class="pages"><a class="disabled">‹</a><a class="on">1</a><a class="disabled">›</a></div></div>
+    </div>
+  </div>
+
 
 
   </div><!-- /api-main -->
   </div><!-- /api-layout -->
+
+  <!-- 数据源配置弹窗 -->
+  <div class="mask" id="m-ds" onclick="if(event.target===this)closeModal('m-ds')"><div class="modal wide"><div class="mh">数据源配置<span class="x" onclick="closeModal('m-ds')">✕</span></div><div class="mb" id="ds-detail"></div><div class="mf"><button class="btn" onclick="closeModal('m-ds')">取消</button><button class="btn primary" onclick="dsSave()">保存配置</button></div></div></div>
 
   <!-- 鉴权规则配置弹窗 -->
   <div class="mask" id="m-auth" onclick="if(event.target===this)closeModal('m-auth')"><div class="modal"><div class="mh">鉴权规则配置<span class="x" onclick="closeModal('m-auth')">✕</span></div><div class="mb">
@@ -986,6 +1014,170 @@
       t.textContent = msg; t.style.background = type === 'warn' ? '#ff7d00' : (type === 'info' ? '#1677ff' : '#00b42a');
       t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2600);
     }
+
+    // ---------- 数据源管理 ----------
+    let DS_DATA = [
+      { id:'DS-0001', name:'客户主数据', sys:'CRM', type:'REST API', path:'/api/v1/crm/customer',
+        desc:'客户名称、编号、等级、区域等主数据', refs:['流程中心 · 合同评审申请表'], status:'启用', at:'11-28 11:40' },
+      { id:'DS-0002', name:'供应商主数据', sys:'SRM', type:'REST API', path:'/api/v1/srm/supplier',
+        desc:'供应商资质、评级与准入状态', refs:['流程中心 · 表单','报表中心'], status:'启用', at:'11-27 15:30' },
+      { id:'DS-0003', name:'物料主数据', sys:'T100', type:'数据库视图', path:'v_material_master',
+        desc:'物料编码、规格、单位与库存属性', refs:['报表中心'], status:'启用', at:'11-26 09:10' },
+      { id:'DS-0004', name:'员工主数据', sys:'HR', type:'REST API', path:'/api/v1/hr/employee',
+        desc:'在职员工、部门、岗位与直属上级', refs:['流程中心 · 表单'], status:'启用', at:'11-25 17:20' },
+      { id:'DS-0005', name:'仓库库存快照', sys:'聚水潭', type:'REST API', path:'/api/v1/jst/stock',
+        desc:'分仓库存与在途数量，按小时同步', refs:[], status:'停用', at:'11-20 10:05' }
+    ];
+    const DS_FIELDS = {
+      'DS-0001': [
+        { n:'客户名称', t:'文本', pk:false, search:true, display:true, store:false },
+        { n:'客户编号', t:'文本', pk:true, search:true, display:false, store:true },
+        { n:'统一社会信用代码', t:'文本', pk:false, search:true },
+        { n:'客户等级', t:'枚举' },
+        { n:'所属区域', t:'文本' },
+        { n:'联系人', t:'文本' },
+        { n:'联系电话', t:'文本' },
+        { n:'信用额度', t:'金额' }
+      ],
+      'DS-0002': [
+        { n:'供应商名称', t:'文本', pk:false, search:true, display:true },
+        { n:'供应商编码', t:'文本', pk:true, search:true, store:true },
+        { n:'准入状态', t:'枚举' },
+        { n:'评级', t:'枚举' },
+        { n:'联系人', t:'文本' },
+        { n:'联系电话', t:'文本' }
+      ]
+    };
+    const DS_DEFAULT_FIELDS = [
+      { n:'名称', t:'文本', pk:false, search:true, display:true },
+      { n:'编码', t:'文本', pk:true, search:true, store:true },
+      { n:'状态', t:'枚举' }
+    ];
+    let dsDraft = null, dsCur = '';
+
+    function dsFields(id){ return DS_FIELDS[id] || DS_DEFAULT_FIELDS; }
+    function dsFind(id){ return DS_DATA.filter(d => d.id === id)[0]; }
+
+    function dsRender(){
+      const kw = (document.getElementById('ds-kw').value || '').trim().toLowerCase();
+      const sys = document.getElementById('ds-sys').value;
+      const st = document.getElementById('ds-st').value;
+      const rows = DS_DATA.filter(d => {
+        if (sys && d.sys !== sys) return false;
+        if (st && d.status !== st) return false;
+        if (kw && (d.name + d.id + d.desc).toLowerCase().indexOf(kw) < 0) return false;
+        return true;
+      });
+      const enabled = DS_DATA.filter(d => d.status === '启用').length;
+      const quoted = DS_DATA.filter(d => d.refs.length).length;
+      document.getElementById('ds-stats').innerHTML =
+        '<div class="sc"><div class="lbl">数据源总数</div><div class="num">' + DS_DATA.length + '</div></div>' +
+        '<div class="sc"><div class="lbl">启用中</div><div class="num" style="color:#00b42a">' + enabled + '</div></div>' +
+        '<div class="sc"><div class="lbl">被引用</div><div class="num">' + quoted + '</div></div>' +
+        '<div class="sc"><div class="lbl">今日调用</div><div class="num">12.6 万</div></div>';
+      document.getElementById('ds-total').textContent = '共 ' + rows.length + ' 条';
+      document.getElementById('ds-body').innerHTML = rows.length ? rows.map(d => {
+        const on = d.status === '启用';
+        return '<tr>' +
+          '<td><div class="ds-name">' + d.name + '</div><div class="ds-sub">' + d.desc + '</div></td>' +
+          '<td class="mono">' + d.id + '</td>' +
+          '<td><span class="badge b-blue">' + d.sys + '</span></td>' +
+          '<td>' + d.type + '</td>' +
+          '<td>' + dsFields(d.id).length + ' 个字段</td>' +
+          '<td class="ds-refs">' + (d.refs.length ? d.refs.join('、') : '—') + '</td>' +
+          '<td><span class="badge ' + (on ? 'b-green' : 'b-gray') + '">' + d.status + '</span></td>' +
+          '<td class="dim">' + d.at + '</td>' +
+          '<td><button class="btn sm" onclick="dsOpen(\'' + d.id + '\')">配置</button>' +
+          '<button class="btn sm ' + (on ? 'danger' : '') + '" onclick="dsToggle(\'' + d.id + '\')">' + (on ? '停用' : '启用') + '</button></td>' +
+        '</tr>';
+      }).join('') : '<tr><td colspan="9"><div class="ds-empty">没有匹配的数据源</div></td></tr>';
+    }
+
+    function dsToggle(id){
+      const d = dsFind(id); if (!d) return;
+      d.status = d.status === '启用' ? '停用' : '启用';
+      d.at = '11-30 17:40';
+      dsRender();
+      toast('数据源「' + d.name + '」已' + d.status + (d.status === '停用' ? '，流程中心将不可再引用' : ''), d.status === '停用' ? 'warn' : 'info');
+    }
+
+    function dsNew(){
+      dsCur = '';
+      dsDraft = { id:'DS-' + String(DS_DATA.length + 1).padStart(4, '0'), name:'', sys:'CRM', type:'REST API', path:'', desc:'', refs:[], status:'启用', at:'11-30 17:40' };
+      dsRenderDetail(dsDraft);
+      openModal('m-ds');
+    }
+
+    function dsOpen(id){
+      const d = dsFind(id); if (!d) return;
+      dsCur = id;
+      dsDraft = null;
+      dsRenderDetail(d);
+      openModal('m-ds');
+    }
+
+    function dsRenderDetail(d){
+      const flags = f => [
+        f.pk ? '<span class="badge b-purple">主键</span>' : '',
+        f.search ? '<span class="badge b-blue">搜索</span>' : '',
+        f.display ? '<span class="badge b-green">显示</span>' : '',
+        f.store ? '<span class="badge b-orange">存储</span>' : ''
+      ].join(' ') || '<span class="dim">—</span>';
+      const fields = dsFields(d.id);
+      document.getElementById('ds-detail').innerHTML =
+        '<div class="seg"><h4>基本信息</h4><div class="frow">' +
+          '<div class="fi" style="flex:1.4"><label>数据源名称 <span class="req">*</span></label><input type="text" id="ds-f-name" value="' + (d.name || '') + '" placeholder="如：客户主数据"></div>' +
+          '<div class="fi"><label>编码</label><input type="text" value="' + d.id + '" disabled></div>' +
+          '<div class="fi"><label>所属系统</label><select id="ds-f-sys">' + ['CRM','SRM','T100','HR','聚水潭'].map(s => '<option' + (d.sys === s ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></div>' +
+          '<div class="fi"><label>接入方式</label><select id="ds-f-type">' + ['REST API','数据库视图','定时同步'].map(t => '<option' + (d.type === t ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div>' +
+          '<div class="fi"><label>状态</label><select id="ds-f-st"><option' + (d.status === '启用' ? ' selected' : '') + '>启用</option><option' + (d.status === '停用' ? ' selected' : '') + '>停用</option></select></div>' +
+        '</div></div>' +
+        '<div class="seg"><h4>连接配置</h4><div class="frow">' +
+          '<div class="fi" style="flex:2"><label>接口地址 / 视图</label><input type="text" class="code" id="ds-f-path" value="' + (d.path || '') + '" placeholder="/api/v1/crm/customer"></div>' +
+          '<div class="fi"><label>鉴权方式</label><select><option>API Key + 签名</option><option>OAuth2</option><option>数据库账号</option></select></div>' +
+          '<div class="fi"><label>超时（ms）</label><input type="number" value="3000"></div>' +
+          '<div class="fi"><label>失败重试</label><select><option>2 次</option><option>1 次</option><option>不重试</option></select></div>' +
+          '<div class="fi"><label>缓存时长（秒）</label><input type="number" value="300"></div>' +
+        '</div></div>' +
+        '<div class="seg"><h4>数据集字段<span class="dim" style="margin-left:8px;font-weight:400;font-size:11px">' + fields.length + ' 个字段</span></h4>' +
+          '<table class="mini"><thead><tr><th>字段</th><th>类型</th><th>能力标记</th></tr></thead><tbody>' +
+          fields.map(f => '<tr><td>' + f.n + '</td><td>' + f.t + '</td><td>' + flags(f) + '</td></tr>').join('') +
+          '</tbody></table></div>' +
+        '<div class="seg"><h4>使用授权</h4><div class="checkline">' +
+          (d.refs.length ? d.refs.map(r => '<span class="badge b-blue">' + r + '</span>').join(' ') : '<span class="dim">暂未被引用</span>') +
+          '<span class="badge b-gray">报表中心（仅查看）</span></div>' +
+          '<div style="color:#86909c;font-size:11.5px;margin-top:8px">引用方只读：字段显示 / 存储 / 搜索与联动映射在引用方配置，连接、字段与授权在本页维护。</div></div>';
+    }
+
+    function dsSave(){
+      const name = (document.getElementById('ds-f-name') || {}).value || '';
+      if (!name.trim()) return toast('请填写数据源名称', 'warn');
+      if (dsDraft) {
+        dsDraft.name = name.trim();
+        dsDraft.sys = document.getElementById('ds-f-sys').value;
+        dsDraft.type = document.getElementById('ds-f-type').value;
+        dsDraft.status = document.getElementById('ds-f-st').value;
+        dsDraft.path = document.getElementById('ds-f-path').value;
+        DS_DATA.unshift(dsDraft);
+        dsDraft = null;
+        toast('数据源已创建，可在流程中心引用');
+      } else {
+        const d = dsFind(dsCur);
+        if (d) {
+          d.name = name.trim();
+          d.sys = document.getElementById('ds-f-sys').value;
+          d.type = document.getElementById('ds-f-type').value;
+          d.status = document.getElementById('ds-f-st').value;
+          d.path = document.getElementById('ds-f-path').value;
+          d.at = '11-30 17:40';
+        }
+        toast('数据源配置已保存，引用方实时生效');
+      }
+      closeModal('m-ds');
+      dsRender();
+    }
+
+    dsRender();
 
     // 初始化默认接口详情
     renderApiDetail('API-0001');
