@@ -352,6 +352,8 @@
     var params = new URLSearchParams(location.search);
     var itemId = params.get('id');
     var item = null;
+    var originTab = 'pending';
+    var handled = false;
     var pickKind = '';
     var activePanel = 'flow';
     var currentAttach = -1;
@@ -379,8 +381,7 @@
     }
 
     function back() {
-      var tab = item && item.tab ? item.tab : 'pending';
-      location.href = 'todo-list.html?tab=' + tab;
+      location.href = 'todo-list.html?tab=' + originTab;
     }
 
     function init() {
@@ -392,6 +393,7 @@
         return;
       }
       window.todoEnsureDetail(item);
+      originTab = item.tab;
       render();
     }
 
@@ -489,10 +491,14 @@
       } else if (canRead) {
         html = '<button class="btn-ghost" onclick="back()">返回列表</button>' +
           '<button class="btn-primary" onclick="markRead()">标记已阅</button>';
+      } else if (handled) {
+        html = '<button class="btn-ghost" onclick="back()">返回列表</button>';
       }
       if (html) {
-        foot.innerHTML = '<div class="ap-foot-info">单号 ' + esc(item.docNo) +
-          (item.person ? ' · 当前处理人 ' + esc(item.person) : '') + '</div>' +
+        var info = '单号 ' + esc(item.docNo);
+        if (item.tab !== 'done' && item.person) info += ' · 当前处理人 ' + esc(item.person);
+        if (handled) info += ' · 已完成处理';
+        foot.innerHTML = '<div class="ap-foot-info">' + info + '</div>' +
           '<div class="ap-foot-btns">' + html + '</div>';
         foot.style.display = 'flex';
       } else {
@@ -549,8 +555,9 @@
       }
       if (item.modify) item.modify.unshift({ by: '张建国', time: nowStr(), field: '处理结果', from: '待我审批', to: item.status });
       window.TODO_SAVE_ITEM(item);
-      toast('已' + kind + '，可在「已办事项」查看');
-      setTimeout(function () { location.href = 'todo-list.html?tab=done'; }, 500);
+      handled = true;
+      render();
+      toast('已' + kind + '，单据状态已更新');
     }
 
     function openPick(kind) {
@@ -580,8 +587,9 @@
         window.todoEnsureDetail(item);
         if (item.modify) item.modify.unshift({ by: '张建国', time: nowStr(), field: '转办', from: item.person || '—', to: name });
         window.TODO_SAVE_ITEM(item);
+        handled = true;
+        render();
         toast('已转办给 ' + name);
-        setTimeout(function () { location.href = 'todo-list.html?tab=done'; }, 500);
         return;
       }
       item.flow.push({ name: '加签 · ' + name, by: name, avatar: name.slice(0, 1), action: '待处理', state: 'current', time: '' });
@@ -630,8 +638,9 @@
       window.todoEnsureDetail(item);
       item.modify.unshift({ by: '张建国', time: nowStr(), field: '阅办', from: '待阅', to: '已阅' });
       window.TODO_SAVE_ITEM(item);
-      toast('已阅，可在「已办事项」查看');
-      setTimeout(function () { location.href = 'todo-list.html?tab=done'; }, 500);
+      handled = true;
+      render();
+      toast('已标记已阅');
     }
 
     function resubmit() {
@@ -649,8 +658,8 @@
       window.todoEnsureDetail(item);
       item.modify.unshift({ by: '张建国', time: nowStr(), field: '重新提交', from: '已驳回', to: '已补充材料，重新提交' });
       window.TODO_SAVE_ITEM(item);
+      render();
       toast('已重新提交，单据进入审批中');
-      setTimeout(function () { location.href = 'todo-list.html?tab=mine'; }, 600);
     }
 
     /* ===== 附件查看 / 下载 ===== */
