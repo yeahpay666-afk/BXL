@@ -991,14 +991,11 @@ tbody tr:hover td { background: #fafbfc; }
 <div class="layout">
   <!-- 左侧二级菜单 -->
   <aside class="side">
-    <div class="side-group" onclick="toggleSideGroup(this)">流程管理</div>
-    <div class="side-item active" data-page="start" onclick="switchPage('start','新建流程')">新建流程</div>
-
     <div class="side-group" onclick="toggleSideGroup(this)">配置管理</div>
     <div class="side-item" data-page="form" onclick="switchPage('form','表单管理')">表单管理</div>
     <div class="side-item" data-page="model" onclick="switchPage('model','流程建模')">流程建模</div>
     <div class="side-item" data-page="definition" onclick="switchPage('definition','流程定义与部署')">流程定义与部署</div>
-    <div class="side-item" data-page="overview" onclick="switchPage('overview','运行监控')">运行监控</div>
+    <div class="side-item active" data-page="overview" onclick="switchPage('overview','运行监控')">运行监控</div>
 
     <div class="side-group" onclick="toggleSideGroup(this)">流程治理</div>
     <div class="side-item" data-page="rule" onclick="switchPage('rule','规则与事件')">规则与事件</div>
@@ -1008,10 +1005,10 @@ tbody tr:hover td { background: #fafbfc; }
   </aside>
 
   <main class="main">
-    <div class="crumb"><a href="index.html">首页</a> <b>›</b> <span id="crumbMid">流程中心</span> <b>›</b> <span id="crumbPage">新建流程</span></div>
+    <div class="crumb"><a href="index.html">首页</a> <b>›</b> <span id="crumbMid">流程中心</span> <b>›</b> <span id="crumbPage">运行监控</span></div>
 
     <!-- 新建流程 -->
-    <section class="page active" id="page-start">
+    <section class="page" id="page-start">
       <div class="page-head">
         <div>
           <div class="page-title" id="startPageTitle">新建流程</div>
@@ -1049,14 +1046,14 @@ tbody tr:hover td { background: #fafbfc; }
     </section>
 
     <!-- 运行概览 -->
-    <section class="page" id="page-overview">
+    <section class="page active" id="page-overview">
       <div class="page-head">
         <div>
           <div class="page-title">运行监控</div>
         </div>
         <div class="page-actions">
           <button class="btn" onclick="switchPage('migrate','迁移与归档')">查看迁移进度</button>
-          <button class="btn btn-primary" onclick="openCreateFlow()">+ 新建流程</button>
+          <button class="btn btn-primary" onclick="openCreateFlow()">+ 新建流程模型</button>
         </div>
       </div>
       <div class="toolbar">
@@ -1090,7 +1087,7 @@ tbody tr:hover td { background: #fafbfc; }
         </div>
         <div class="page-actions">
           <button class="btn" onclick="openCategoryManage()">分类管理</button>
-          <button class="btn btn-primary" onclick="openCreateFlow()">+ 新建流程</button>
+          <button class="btn btn-primary" onclick="openCreateFlow()">+ 新建流程模型</button>
         </div>
       </div>
       <div class="toolbar">
@@ -2359,7 +2356,7 @@ function saveStartDraft() {
 }
 
 function backToStart() {
-  switchPage('start', '新建流程');
+  switchPage('start', USER_MODE ? '发起流程' : '新建流程');
 }
 
 function downloadFlowForm(id) {
@@ -3968,7 +3965,7 @@ function openCreateFlow() {
     FORMS.filter(function (f) { return f.state === '启用'; }).map(function (f) {
       return '<option value="' + esc(f.name) + '">' + esc(f.name) + '（' + f.type + '）</option>';
     }).join('');
-  simpleDrawer('新建流程', '第 1 步 / 共 2 步 · 填写基础信息，下一步进入表单与流程设计',
+  simpleDrawer('新建流程模型', '第 1 步 / 共 2 步 · 填写基础信息，下一步进入表单与流程设计',
     '<div class="cat-grid">' +
       '<div class="prop-row"><div class="prop-label">流程名称 <i class="req">*</i></div><input class="prop-input" id="nfName" maxlength="30" placeholder="如：合同评审流程"></div>' +
       '<div class="prop-row"><div class="prop-label">业务分类 <i class="req">*</i></div><select class="prop-select" id="nfCat">' + options + '</select></div>' +
