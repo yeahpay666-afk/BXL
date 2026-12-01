@@ -1716,7 +1716,7 @@ var MODELS = [
   { id: 1, name: '中台-合同评审', key: 'contract_review', cat: '法务类', ver: 'v3', nodes: 6, form: '合同评审申请表', scope: '全公司', state: '已发布', updated: '11-27 09:20', owner: '叶佩', desc: '合同金额分级审批，法务会签',
     flowVars: [{ key: 'amount', label: '合同金额', type: 'number', def: '' }, { key: 'contractType', label: '合同类型', type: 'text', def: '' }],
     formBindings: [
-      { key: 'contract_review', bizType: '合同评审', globalForm: '合同评审申请表', stageForms: { '法务会签': '合同评审-法务会签页' } }
+      { key: 'contract_review', bizType: '合同评审', globalForm: '合同评审申请表' }
     ] },
   { id: 2, name: '中台-费用预支', key: 'expense_advance', cat: '财务类', ver: 'v2', nodes: 5, form: '费用预支申请单', scope: '全公司', state: '已发布', updated: '11-26 16:40', owner: '叶佩', desc: '预支金额与天数双条件分支' },
   { id: 3, name: '中台-供应商引入', key: 'supplier_onboard', cat: '采购类', ver: 'v1', nodes: 7, form: '供应商准入表', scope: '采购部 / 质量部', state: '已发布', updated: '11-25 14:10', owner: '叶佩', desc: '资质审核 + 现场评审' },
@@ -2235,22 +2235,11 @@ function formVerNo(name) {
   return f ? (f.ver || 'v1') : '—';
 }
 
-function stageNamesOf(m) {
-  if (m.nodeList && m.nodeList.length) {
-    return m.nodeList.filter(function (n) { return n.type === 'approval' || n.type === 'countersign'; }).map(function (n) { return n.name; });
-  }
-  return ['部门审核', '财务审核', '法务会签', '总裁审批'];
-}
-
 /* 发布流程时生成流程表单版本快照，与流程版本一一对应 */
 function recordFormVersion(m) {
   var binds = ensureFormBindings(m);
-  var items = binds.map(function (b) {
-    var st = {};
-    Object.keys(b.stageForms || {}).forEach(function (k) {
-      if (b.stageForms[k]) st[k] = { form: b.stageForms[k], ver: formVerNo(b.stageForms[k]) };
-    });
-    return { key: b.key, bizType: b.bizType, globalForm: b.globalForm, globalVer: formVerNo(b.globalForm), stageForms: st };
+  var items = binds.slice(0, 1).map(function (b) {
+    return { key: b.key, bizType: b.bizType, globalForm: b.globalForm, globalVer: formVerNo(b.globalForm) };
   });
   m.formVersions = m.formVersions || [];
   m.formVersions.unshift({ pver: m.ver, at: nowMd(), items: items });
@@ -3928,15 +3917,6 @@ function fbSetGlobal(v) {
   renderFormBinding();
 }
 
-function fbSetStage(node, v) {
-  var m = MODELS.filter(function (x) { return x.id === _fbModelId; })[0];
-  if (!m) return;
-  var b = ensureSingleBinding(m);
-  b.stageForms = b.stageForms || {};
-  if (v) b.stageForms[node] = v; else delete b.stageForms[node];
-  renderFormBinding();
-}
-
 function renderFormBinding() {
   var m = MODELS.filter(function (x) { return x.id === _fbModelId; })[0];
   if (!m) return;
@@ -3948,35 +3928,20 @@ function renderFormBinding() {
   var bf = FORMS.filter(function (f) { return f.name === b.globalForm; })[0];
   var statePill = !b.globalForm ? '<span class="pill off">未选择</span>'
     : (!bf ? '<span class="pill off">无效</span>' : (bf.state === '启用' ? '<span class="pill on">启用</span>' : '<span class="pill danger">已停用</span>'));
-  var stages = stageNamesOf(m);
-  var tree = '<div class="fb-node root"><span class="fb-badge">全局</span><b>全局表单</b>' +
-    '<span class="fb-ver">' + esc(b.globalForm || '未选择业务表单') + ' · 全部环节生效</span></div>' +
-    stages.map(function (s2) {
-      var v = (b.stageForms || {})[s2] || '';
-      return '<div class="fb-node child"><span class="fb-badge">环节</span><b>' + esc(s2) + '</b>' +
-        '<select class="prop-select" onchange="fbSetStage(\'' + esc(s2) + '\',this.value)">' +
-        '<option value="">继承全局表单</option>' + forms.map(function (f) {
-          return '<option value="' + esc(f.name) + '"' + (f.name === v ? ' selected' : '') + '>' + esc(f.name) + '（' + (f.ver || 'v1') + '）</option>';
-        }).join('') + '</select>' +
-        '<span class="fb-ver">' + (v ? formVerNo(v) : '继承全局') + '</span></div>';
-    }).join('');
   var versions = (m.formVersions || []).slice(0, 6).map(function (v) {
     var it = (v.items || [])[0];
-    var txt = it
-      ? esc(it.globalForm) + ' @' + esc(it.globalVer) + (Object.keys(it.stageForms || {}).length ? ' · 环节 ' + Object.keys(it.stageForms).length + ' 个' : '')
-      : '<span class="muted">—</span>';
+    var txt = it ? esc(it.globalForm) + ' @' + esc(it.globalVer) : '<span class="muted">—</span>';
     return '<tr><td class="mono">' + esc(v.pver) + '</td><td>' + esc(v.at) + '</td><td>' + txt + '</td></tr>';
   }).join('') || '<tr><td colspan="3" class="empty">尚未发布，发布后自动生成表单版本</td></tr>';
   var html = '<div class="section-title">业务表单</div>' +
-    '<div class="fb-sum"><span class="muted">一个审批流对应一张业务表单，发起时按此表单填写</span>' + statePill + '</div>' +
+    '<div class="fb-sum"><span class="muted">一个审批流对应一张业务表单，发起与各审批环节均使用该表单</span>' + statePill + '</div>' +
     '<div class="prop-row"><div class="prop-label">业务表单</div><select class="prop-select" onchange="fbSetGlobal(this.value)">' + formOpts + '</select></div>' +
     '<div class="prop-row"><div class="prop-label">表单 Key</div><input class="prop-input mono" value="' + esc(b.key) + '" readonly></div>' +
-    '<div class="section-title">表单树</div><div class="fb-tree">' + tree + '</div>' +
     '<div class="section-title">版本对应</div>' +
     '<table class="mini-table"><thead><tr><th style="width:90px">流程版本</th><th style="width:120px">发布时间</th><th>表单版本</th></tr></thead><tbody>' + versions + '</tbody></table>' +
     '<div class="hint" style="margin-top:10px">发布流程定义时自动记录表单版本快照；在途实例继续按发起时的版本执行。</div>' +
     '<div class="cat-actions"><button class="btn btn-primary" onclick="closeDrawer();toast(\'关联表单已保存\')">保存并关闭</button></div>';
-  simpleDrawer('关联表单 · ' + m.name, '一个审批流绑定一张业务表单；环节未指定时继承全局表单', html);
+  simpleDrawer('关联表单 · ' + m.name, '一个审批流绑定一张业务表单', html);
   document.getElementById('drawer').style.width = '960px';
 }
 
@@ -4699,7 +4664,6 @@ function openDesigner(id) {
     ];
   }
   ensureNodeKeys(NODES);
-  if (m) syncNodesFromBindings(m);
   FLOW_VARS = (m && m.flowVars && m.flowVars.length)
     ? m.flowVars.map(function (v) { return { key: v.key, label: v.label, type: v.type, def: v.def || '', from: v.from || '' }; })
     : (m ? [
@@ -4759,7 +4723,7 @@ function renderCanvas() {
 }
 
 function nodeDesc(n) {
-  if (n.type === 'start') return '发起人：全体员工 · 表单：' + n.form;
+  if (n.type === 'start') return '发起人：全体员工，使用流程绑定的业务表单';
   if (n.type === 'end') return '流程完成，回写业务状态并归档';
   if (n.type === 'condition') return '条件：' + (n.cond || '未配置，可在右侧引用流程变量');
   if (n.type === 'cc') return '抄送：' + (n.approver || '发起人直属上级');
@@ -4870,15 +4834,6 @@ function copyNode(e, i) {
   copy.name = src.name + ' 副本';
   NODES.splice(i + 1, 0, copy);
   ensureNodeKeys(NODES);
-  /* 环节表单按节点名存放，复制时一并带上 */
-  if (editModelId) {
-    var m = MODELS.filter(function (x) { return x.id === editModelId; })[0];
-    if (m) {
-      var cbs = ensureFormBindings(m);
-      var st = cbs.length ? (cbs[0].stageForms || {}) : {};
-      if (st[src.name]) st[copy.name] = st[src.name];
-    }
-  }
   curNode = i + 1;
   renderCanvas();
   renderFlowProps();
@@ -4972,19 +4927,6 @@ function renderFlowProps() {
         '<select class="prop-select"><option>抄送</option></select></div>';
     }
   }
-  var stageVal = stageFormOf(n);
-  html += '<div class="prop-row"><div class="prop-label">使用表单</div>' +
-    '<select class="prop-select" onchange="setNodeStageForm(this.value)">' +
-    '<option value=""' + (!stageVal ? ' selected' : '') + '>继承全局表单</option>' +
-    FORMS.filter(function (f) { return f.state === '启用'; }).map(function (f) {
-      return '<option value="' + esc(f.name) + '"' + (f.name === stageVal ? ' selected' : '') + '>' + esc(f.name) + '（' + (f.ver || 'v1') + '）</option>';
-    }).join('') + '</select></div>';
-  if (n.type === 'approval' || n.type === 'countersign') {
-    html += '<div class="prop-row"><div class="prop-label">处理时限（小时）</div><input class="prop-input" value="' + n.sla + '" placeholder="留空表示不限制" oninput="setProp(\'sla\',this.value)"></div>';
-    html += '<div class="prop-check"><input type="checkbox"' + (n.back ? ' checked' : '') + ' onchange="setProp(\'back\',this.checked)"> 允许退回（上一步 / 指定环节 / 发起人）</div>';
-    html += '<div class="prop-check"><input type="checkbox"> 允许加签 / 转办</div>';
-    html += '<div class="prop-check"><input type="checkbox" checked> 相同处理人自动跳过</div>';
-  }
   if (n.type === 'condition') {
     var varChips = FLOW_VARS.length
       ? FLOW_VARS.map(function (v) {
@@ -5031,48 +4973,7 @@ function setProp(k, v) {
   if (!NODES[curNode]) return;
   var oldName = NODES[curNode].name;
   NODES[curNode][k] = v;
-  /* 节点改名时同步迁移环节表单的键，避免表单关联树失效 */
-  if (k === 'name' && editModelId && oldName !== v) {
-    var rm = MODELS.filter(function (x) { return x.id === editModelId; })[0];
-    if (rm) {
-      var rbs = ensureFormBindings(rm);
-      var st = rbs.length ? (rbs[0].stageForms || {}) : {};
-      if (st[oldName]) { st[v] = st[oldName]; delete st[oldName]; }
-    }
-  }
   renderCanvas();
-}
-
-/* 环节表单以「表单关联」树为唯一数据源：设计器只读写绑定里的 stageForms */
-function stageFormOf(n) {
-  var m = editModelId ? MODELS.filter(function (x) { return x.id === editModelId; })[0] : null;
-  if (m) {
-    var bs = ensureFormBindings(m);
-    return bs.length ? ((bs[0].stageForms || {})[n.name] || '') : '';
-  }
-  return (n.form && n.form !== '继承全局表单' && n.form !== '默认表单') ? n.form : '';
-}
-
-function setNodeStageForm(v) {
-  var n = NODES[curNode];
-  if (!n) return;
-  n.form = v || '继承全局表单';
-  var m = editModelId ? MODELS.filter(function (x) { return x.id === editModelId; })[0] : null;
-  if (m) {
-    var bs = ensureFormBindings(m);
-    if (!bs.length) { toast('请先在「关联表单」中新增表单绑定'); return; }
-    var b = bs[0];
-    b.stageForms = b.stageForms || {};
-    if (v) b.stageForms[n.name] = v; else delete b.stageForms[n.name];
-    m.updated = nowMd();
-  }
-  renderFlowProps();
-}
-
-function syncNodesFromBindings(m) {
-  var bs = ensureFormBindings(m);
-  var st = bs.length ? (bs[0].stageForms || {}) : {};
-  NODES.forEach(function (n) { n.form = st[n.name] || '继承全局表单'; });
 }
 
 /* 办理方式 / 通过规则 / 串行顺序 */
@@ -5107,17 +5008,6 @@ function pickNodeOrders() {
     renderFlowProps();
     renderCanvas();
   });
-}
-
-function syncBindingsFromNodes(m) {
-  var bs = ensureFormBindings(m);
-  if (!bs.length) return;
-  var b = bs[0];
-  var st = {};
-  NODES.forEach(function (n) {
-    if (n.form && n.form !== '继承全局表单' && n.form !== '默认表单') st[n.name] = n.form;
-  });
-  b.stageForms = st;
 }
 
 function setNodeKey(oldKey, val) {
@@ -5258,7 +5148,6 @@ function saveDesign(kind, skipFormCheck) {
       m.nodeList = cloneNodes();
       m.flowVars = cloneVars();
       m.updated = '11-30 10:20';
-      syncBindingsFromNodes(m);
       var vs = ensureVersions(m);
       var draft = draftVerOf(m);
       var maxNum = vs.reduce(function (n, v) { return Math.max(n, parseInt(String(v.ver).replace('v', ''), 10) || 0); }, 0);
@@ -5323,7 +5212,6 @@ function saveDesign(kind, skipFormCheck) {
         state: '已发布', updated: '11-30 10:20', owner: nf ? nf.owner : '系统管理员', desc: nf ? nf.desc : ''
       };
       MODELS.unshift(nm);
-      syncBindingsFromNodes(nm);
       /* 回写表单的关联流程，保证表单管理列表与流程建模口径一致 */
       var fmName = String(nm.form || '').replace(/[（(]URL[)）]/g, '').trim();
       var fm = FORMS.filter(function (f) { return f.name === fmName; })[0];
@@ -5355,7 +5243,7 @@ function saveDesign(kind, skipFormCheck) {
   } else {
     if (editModelId) {
       var d = MODELS.find(function (x) { return x.id === editModelId; });
-      if (d) { d.name = name; d.nodes = NODES.length; d.nodeList = cloneNodes(); d.flowVars = cloneVars(); d.updated = '11-30 10:20'; syncBindingsFromNodes(d); }
+      if (d) { d.name = name; d.nodes = NODES.length; d.nodeList = cloneNodes(); d.flowVars = cloneVars(); d.updated = '11-30 10:20'; }
       renderModel();
     } else {
       var draft = {
@@ -5364,7 +5252,6 @@ function saveDesign(kind, skipFormCheck) {
         state: '草稿', updated: '11-30 10:20', owner: nf ? nf.owner : '系统管理员', desc: nf ? nf.desc : ''
       };
       MODELS.unshift(draft);
-      syncBindingsFromNodes(draft);
       editModelId = draft.id;
       renderModel();
     }
