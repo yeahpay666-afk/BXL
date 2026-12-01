@@ -1559,7 +1559,7 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="dz-meta" id="dzMeta">草稿 · 未发布 · 流程 Key：contract_review</div>
     </div>
     <div class="sp"></div>
-    <button class="btn" onclick="openDesignerForm()">流程表单</button>
+    <button class="btn" onclick="openDesignerForm()">关联表单</button>
     <button class="btn" onclick="openFlowVars()">流程变量</button>
     <button class="btn" onclick="openFlowPreview()">预览</button>
     <button class="btn" onclick="saveDesign('草稿')">保存草稿</button>
@@ -1966,7 +1966,7 @@ function publishModel(id, skipFormCheck) {
   var m = MODELS.find(function (x) { return x.id === id; });
   if (!m) return;
   if (!hasFormBinding(m) && !skipFormCheck) {
-    return openFlowConfirm('未配置流程表单',
+    return openFlowConfirm('未配置关联表单',
       '发布后流程为已发布状态，但在配置表单前不可发起、不可调试。是否仍然发布？',
       '仍然发布', function () { publishModel(id, true); });
   }
@@ -2174,7 +2174,7 @@ function debugModel(id) {
   var m = MODELS.filter(function (x) { return x.id === id; })[0];
   if (!m) return;
   if (m.state !== '已发布') return toast('仅已发布的流程可调试');
-  if (!hasFormBinding(m)) return toast('请先在「流程表单」中配置表单后再调试');
+  if (!hasFormBinding(m)) return toast('请先在「关联表单」中配置表单后再调试');
   var def = DEFS.filter(function (d) { return d.key === m.key; })[0];
   if (!def) return toast('流程定义尚未生成，请重新发布');
   if (def.state !== '启用') return toast('流程定义为「' + def.state + '」，暂不可调试');
@@ -3992,8 +3992,8 @@ function renderFormBinding() {
     '<div class="section-title">版本对应</div>' +
     '<table class="mini-table"><thead><tr><th style="width:90px">流程版本</th><th style="width:120px">发布时间</th><th>表单版本</th></tr></thead><tbody>' + versions + '</tbody></table>' +
     '<div class="hint" style="margin-top:10px">发布流程定义时自动记录表单版本快照；在途实例继续按发起时的版本执行。</div>' +
-    '<div class="cat-actions"><button class="btn btn-primary" onclick="closeDrawer();toast(\'流程表单已保存\')">保存并关闭</button></div>';
-  simpleDrawer('流程表单 · ' + m.name, '流程版本与表单版本同步；全局表单对全部环节生效，环节表单只覆盖指定环节', html);
+    '<div class="cat-actions"><button class="btn btn-primary" onclick="closeDrawer();toast(\'关联表单已保存\')">保存并关闭</button></div>';
+  simpleDrawer('关联表单 · ' + m.name, '流程版本与表单版本同步；全局表单对全部环节生效，环节表单只覆盖指定环节', html);
   document.getElementById('drawer').style.width = '960px';
 }
 
@@ -5238,7 +5238,7 @@ function saveDesign(kind, skipFormCheck) {
       })()
       : !!(newFlowDraft && newFlowDraft.formBindings && newFlowDraft.formBindings.some(function (b) { return !!b.globalForm; }));
     if (!hasBind) {
-      return openFlowConfirm('未配置流程表单',
+      return openFlowConfirm('未配置关联表单',
         '发布后流程为已发布状态，但在配置表单前不可发起、不可调试。是否仍然发布？',
         '仍然发布', function () { saveDesign('发布', true); });
     }
