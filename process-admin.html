@@ -15,6 +15,9 @@ ul { list-style: none; }
 button { cursor: pointer; border: none; outline: none; font-family: inherit; }
 input, select, textarea { outline: none; font-family: inherit; }
 
+body.user-mode .side { display: none; }
+body.user-mode .main { margin-left: 0; }
+
 /* 顶部导航 */
 .header {
   height: 56px; background: #1a365d; color: #fff; display: flex; align-items: center;
@@ -1005,13 +1008,16 @@ tbody tr:hover td { background: #fafbfc; }
   </aside>
 
   <main class="main">
-    <div class="crumb"><a href="index.html">首页</a> <b>›</b> 流程中心 <b>›</b> <span id="crumbPage">新建流程</span></div>
+    <div class="crumb"><a href="index.html">首页</a> <b>›</b> <span id="crumbMid">流程中心</span> <b>›</b> <span id="crumbPage">新建流程</span></div>
 
     <!-- 新建流程 -->
     <section class="page active" id="page-start">
       <div class="page-head">
         <div>
-          <div class="page-title">新建流程</div>
+          <div class="page-title" id="startPageTitle">新建流程</div>
+        </div>
+        <div class="page-actions">
+          <a class="btn" href="todo-list.html" id="backMyFlow" style="display:none;text-decoration:none">‹ 我的流程</a>
         </div>
       </div>
       <div class="nf-bar">
@@ -1965,6 +1971,9 @@ function unfreezeInstancesOf(defName) {
   syncDefCounts();
 }
 
+/* 用户端模式：从「我的流程」发起入口进入（?user=1），隐藏管理侧栏 */
+var USER_MODE = /[?&]user=1\b/.test(location.search);
+
 /* 当前登录人（原型固定）：用于校验表单使用范围 */
 var CURRENT_USER = { name: '张建国', dept: '市场部', deptPath: ['营销中心', '市场部'], roles: ['流程管理员', '部门负责人'] };
 
@@ -2423,6 +2432,11 @@ function submitStartFlow() {
   /* 定义计数由实例汇总回写 */
   syncDefCounts();
   renderDefinition();
+  if (USER_MODE) {
+    switchPage('start', '发起流程');
+    toast('已提交「' + m.name + '」单据 SQ-' + seq + '，当前进入' + nodeName);
+    return;
+  }
   switchPage('overview', '运行监控');
   var insSel = document.getElementById('insDef');
   if (insSel) insSel.value = m.name;
@@ -6796,6 +6810,17 @@ function setPagerSize(key, size) {
   renderMigBoard();
   renderScopes();
   renderCanvas();
+  if (USER_MODE) {
+    document.body.classList.add('user-mode');
+    document.title = '发起流程 - 柏星龙业务数字化中台';
+    var spTitle = document.getElementById('startPageTitle');
+    if (spTitle) spTitle.textContent = '发起流程';
+    var crumbMid = document.getElementById('crumbMid');
+    if (crumbMid) crumbMid.textContent = '我的流程';
+    var backMf = document.getElementById('backMyFlow');
+    if (backMf) backMf.style.display = '';
+    switchPage('start', '发起流程');
+  }
 })();
 </script>
 </body>
