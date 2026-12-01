@@ -2560,9 +2560,6 @@ function renderInstance() {
     if (m && m.state !== '已停用') {
       ops += '<button class="btn-link danger" onclick="offlineModel(' + m.id + ')">停用</button>';
     }
-    if (m) {
-      ops += '<button class="btn-link" onclick="monitorDesign(' + m.id + ')">设计</button>';
-    }
     return '<tr>' +
       '<td class="mono">' + i.id + '</td>' +
       '<td><div class="t-name">' + esc(i.def) + '</div><div class="t-sub">' + esc(i.ver) + '</div></td>' +
@@ -2581,10 +2578,6 @@ function renderInstance() {
 /* 运行监控：跟踪只读；挂起 / 转办 / 停用 / 设计需流程管理员 */
 function canManageFlow() {
   return CURRENT_USER.roles.indexOf('流程管理员') > -1;
-}
-function monitorDesign(id) {
-  if (!canManageFlow()) return toast('暂无权限');
-  openDesigner(id);
 }
 function traceTime(s) {
   var m = String(s || '').match(/^(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{2})$/);
