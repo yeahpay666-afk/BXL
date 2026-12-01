@@ -172,9 +172,16 @@ window.todoEnsureDetail = function (it) {
   var KEY = 'bxl_todo_changes_v2';
   var map = {};
   try { map = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { map = {}; }
+  var seedIds = {};
   window.TODO_DATA.forEach(function (it) {
+    seedIds[it.id] = true;
     if (!map[it.id]) return;
     Object.keys(map[it.id]).forEach(function (k) { it[k] = map[it.id][k]; });
+  });
+  /* 流程中心新发起的单据不在种子数据内，按保存记录直接追加 */
+  Object.keys(map).forEach(function (id) {
+    if (seedIds[id] || !map[id] || !map[id].tab) return;
+    window.TODO_DATA.push(map[id]);
   });
   window.TODO_SAVE_ITEM = function (it) {
     try {

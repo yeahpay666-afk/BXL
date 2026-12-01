@@ -554,14 +554,16 @@
       if (kind === '暂存') { toast('已暂存，稍后可继续办理'); return; }
       var c = (document.getElementById('apComment').value || '').trim();
       if ((kind === '退回' || kind === '驳回') && !c) { toast('请填写' + kind + '原因'); return; }
+      var hasCo = kind === '同意' && (item.coSign || []).some(function (x) { return x.state === '待审批'; });
       item.tab = 'done';
       item.status = kind === '同意' ? '已同意' : kind === '驳回' ? '已驳回' : '已退回';
-      item.docStatus = kind === '同意' ? '已通过' : kind === '驳回' ? '已驳回' : '审批中';
-      item.srcStatus = kind === '同意' ? '已结束' : kind === '驳回' ? '已驳回' : '已退回上一节点';
+      item.docStatus = kind === '同意' ? (hasCo ? '会签中' : '已通过') : kind === '驳回' ? '已驳回' : '审批中';
+      item.srcStatus = kind === '同意' ? (hasCo ? '会签中，等待会签人' : '已结束') : kind === '驳回' ? '已驳回' : '已退回上一节点';
       item.handleTime = nowStr();
       item.unread = false;
       item.flow = null;
       window.todoEnsureDetail(item);
+      if (hasCo) insertCoSignNode();
       if (c) {
         var last = item.flow[item.flow.length - 1];
         if (last) last.comment = c;
@@ -569,12 +571,12 @@
       if (item.modify) item.modify.unshift({ by: '张建国', time: nowStr(), field: '处理结果', from: '待我审批', to: item.status });
       window.TODO_SAVE_ITEM(item);
       render();
-      toast('已' + kind + '，单据状态已更新');
+      toast(hasCo ? '已同意，单据会签中，等待会签人完成审批' : '已' + kind + '，单据状态已更新');
     }
 
     function openPick(kind) {
       pickKind = kind;
-      document.getElementById('pkTitle').textContent = kind === 'transfer' ? '选择转办处理人' : '选择加签人';
+      document.getElementById('pkTitle').textContent = kind === 'transfer' ? '选择会签人（并加签，双方同时审批）' : '选择加签人';
       document.getElementById('pkList').innerHTML = PEOPLE.map(function (p) {
         return '<div class="pk-row" onclick="pickPerson(\'' + p.name + '\')">' +
           '<b>' + p.name + ' · ' + p.dept + '</b><span>' + p.title + '</span></div>';
@@ -588,19 +590,31 @@
       document.getElementById('pkBox').classList.remove('show');
     }
 
+    /* 并加签会签：在抄送归档前插入并行会签节点，已归档则退回待归档 */
+    function insertCoSignNode() {
+      var pend = (item.coSign || []).filter(function (x) { return x.state === '待审批'; });
+      if (!pend.length) return;
+      var names = pend.map(function (x) { return x.name; }).join('、');
+      var last = item.flow[item.flow.length - 1];
+      var tail = (last && last.name === '抄送归档') ? item.flow.pop() : null;
+      if (tail && tail.state === 'done') { tail.state = 'wait'; tail.action = '待归档'; }
+      item.flow.push({ name: '并加签会签', by: names, avatar: '会', action: '会签中（同时审批）', state: 'current', time: '' });
+      if (tail) item.flow.push(tail);
+    }
+
     function pickPerson(name) {
       closePick();
       if (pickKind === 'transfer') {
-        item.tab = 'done';
-        item.status = '已转办';
-        item.srcStatus = '已转办给' + name;
-        item.handleTime = nowStr();
+        item.coSign = item.coSign || [];
+        if (item.coSign.some(function (x) { return x.name === name; })) { toast(name + ' 已在会签列表中'); return; }
+        item.coSign.push({ name: name, state: '待审批', time: nowStr() });
         item.flow = null;
         window.todoEnsureDetail(item);
-        if (item.modify) item.modify.unshift({ by: '张建国', time: nowStr(), field: '转办', from: item.person || '—', to: name });
+        insertCoSignNode();
+        if (item.modify) item.modify.unshift({ by: '张建国', time: nowStr(), field: '会签（并加签）', from: '—', to: name + ' 与您同时审批' });
         window.TODO_SAVE_ITEM(item);
         render();
-        toast('已转办给 ' + name);
+        toast('已加签会签：' + name + '，与您同时审批');
         return;
       }
       item.flow.push({ name: '加签 · ' + name, by: name, avatar: name.slice(0, 1), action: '待处理', state: 'current', time: '' });

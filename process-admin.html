@@ -1593,6 +1593,7 @@ tbody tr:hover td { background: #fafbfc; }
     <button class="btn btn-primary" onclick="confirmPicker()">确定</button>
   </div>
 </div>
+<script src="todo-data.js"></script>
 <script>
 var MODELS = [
   { id: 1, name: '中台-合同评审', key: 'contract_review', cat: '法务类', ver: 'v3', nodes: 6, form: '合同评审申请表', scope: '全公司', state: '已发布', updated: '11-27 09:20', owner: '叶佩', desc: '合同金额分级审批，法务会签',
@@ -2419,18 +2420,23 @@ function submitStartFlow() {
   var seq = String(Date.now()).slice(-6);
   var firstApp = (m.nodeList || []).filter(function (n) { return n.type === 'approval' || n.type === 'countersign'; })[0];
   var nodeName = firstApp ? firstApp.name : '部门审核';
+  var bizNo = 'SQ-' + seq;
+  var docType = String(m.name).replace('中台-', '');
+  var docName = docType + '申请';
   INSTANCES.unshift({
-    id: 'PI-20261130-' + seq, def: m.name, ver: m.ver, biz: 'SQ-' + seq,
-    docName: String(m.name).replace('中台-', '') + '申请', docType: String(m.name).replace('中台-', ''),
+    id: 'PI-20261130-' + seq, def: m.name, ver: m.ver, biz: bizNo,
+    docName: docName, docType: docType,
     starter: '张建国', starterDept: CURRENT_USER.dept, node: nodeName, handler: '李娜',
     start: nowMd(), nodeAt: nowMd(), state: '运行中'
   });
+  /* 同一单据写入「我的流程 - 我发起的」，与运行监控共用业务单号 */
+  pushTodoOfStart(bizNo, docName, docType, nodeName);
   /* 定义计数由实例汇总回写 */
   syncDefCounts();
   renderDefinition();
   if (USER_MODE) {
     switchPage('start', '发起流程');
-    toast('已提交「' + m.name + '」单据 SQ-' + seq + '，当前进入' + nodeName);
+    toast('已提交「' + m.name + '」单据 ' + bizNo + '，当前进入' + nodeName);
     return;
   }
   switchPage('overview', '运行监控');
@@ -2438,7 +2444,22 @@ function submitStartFlow() {
   if (insSel) insSel.value = m.name;
   renderInstance();
   gotoPage('instance', 1);
-  toast('已新建「' + m.name + '」单据 SQ-' + seq + '，当前进入' + nodeName + '，可在下方实例清单查看');
+  toast('已新建「' + m.name + '」单据 ' + bizNo + '，当前进入' + nodeName + '，可在下方实例清单查看');
+}
+
+/* 发起成功后写入我的流程：我发起的（持久化，首页与列表页共用） */
+function pushTodoOfStart(bizNo, docName, docType, nodeName) {
+  if (!window.TODO_DATA || !window.TODO_SAVE_ITEM) return;
+  var t = nowMd();
+  var item = {
+    id: 's' + Date.now(), tab: 'mine', title: docName, docNo: bizNo, bizNo: bizNo,
+    type: docType, sys: '中台', node: nodeName, person: '李娜',
+    dept: CURRENT_USER.dept, initiator: CURRENT_USER.name, amount: '',
+    sub: t, waitText: '—', waitMin: 0, waitLevel: 'normal',
+    lastUpdate: t, status: '审批中', docStatus: '审批中', srcStatus: '待办中'
+  };
+  window.TODO_DATA.push(item);
+  window.TODO_SAVE_ITEM(item);
 }
 
 /* 运行监控：实例干预（转办 / 挂起 / 恢复 / 终止） */
