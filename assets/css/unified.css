@@ -104,3 +104,29 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .id-item{ padding:8px 10px; border-radius:6px; font-size:12.5px; color:#334155; white-space:nowrap; }
 .id-item:hover{ background:#f1f5f9; color:var(--ux-primary); }
 .id-item.on{ color:var(--ux-primary); font-weight:500; }
+
+/* 流程表单：多表单清单 / 树形配置 */
+.fb-bar{ display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.fb-bar .muted{ font-size:12px; color:var(--ux-text-3); }
+.fb-on td{ background:#f5f9ff; }
+.fb-edit{ display:flex; gap:12px; margin:10px 0 4px; }
+.fb-edit .prop-row{ flex:1; margin:0; }
+.fb-tree{ margin:8px 0 16px; }
+.fb-node{
+  display:flex; align-items:center; gap:8px; padding:8px 10px; margin-bottom:6px;
+  border:1px solid var(--ux-border); border-radius:8px; background:#fff;
+}
+.fb-node.child{ margin-left:24px; position:relative; }
+.fb-node.child::before{ content:'└'; position:absolute; left:-16px; color:#cbd5e1; }
+.fb-node b{ font-size:12.5px; font-weight:500; min-width:120px; }
+.fb-node .prop-select{ width:260px; height:30px; }
+.fb-badge{ font-size:11px; padding:1px 6px; border-radius:9px; background:#eef4ff; color:var(--ux-primary); }
+.fb-node.root .fb-badge{ background:#e8f5ec; color:#1f7a4d; }
+.fb-ver{ margin-left:auto; font-size:11.5px; color:#94a3b8; }
+
+/* 发起页：业务类型 / 表单切换 */
+.start-bind{ display:flex; align-items:center; gap:8px; margin-bottom:12px; font-size:12.5px; color:var(--ux-text-2); }
+.start-bind select{
+  height:32px; padding:0 8px; border:1px solid #dcdfe5; border-radius:6px;
+  background:#fff; color:var(--ux-text); font-size:12.5px;
+}
