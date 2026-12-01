@@ -4409,7 +4409,6 @@ function openCreateFlow() {
       '<div class="prop-row"><div class="prop-label">流程名称 <i class="req">*</i></div><input class="prop-input" id="nfName" maxlength="30" placeholder="如：合同评审流程"></div>' +
       '<div class="prop-row"><div class="prop-label">业务分类 <i class="req">*</i></div><select class="prop-select" id="nfCat">' + options + '</select></div>' +
       '<div class="prop-row"><div class="prop-label">流程 Key</div><input class="prop-input" id="nfKey" value="' + key + '" readonly></div>' +
-      '<div class="prop-row"><div class="prop-label">流程管理员 <i class="req">*</i></div><div style="display:flex;gap:8px;align-items:center"><input class="prop-input" id="nfOwner" readonly placeholder="从组织架构选择"><button type="button" class="btn" onclick="pickPersonInto(\'nfOwner\',\'选择流程管理员\')" style="white-space:nowrap;flex-shrink:0">选择</button></div></div>' +
       '<div class="prop-row"><div class="prop-label">谁可以发起 <i class="req">*</i></div><select class="prop-select" id="nfScope" onchange="toggleScopeInput()"><option>全公司</option><option>指定部门</option><option>指定人员</option></select></div>' +
       '<div class="prop-row" id="nfScopeRow" style="display:none"><div class="prop-label">适用范围</div><div class="pick-field"><div class="pick-chips" id="nfScopeChips"><span class="pick-empty">未选择部门</span></div><button type="button" class="pick-add" id="nfScopeBtn" onclick="openScopePicker()">+ 选择部门</button></div></div>' +
     '</div>' +
@@ -4579,11 +4578,10 @@ function createFlowNext() {
   var name = document.getElementById('nfName').value.trim();
   var catSel = document.getElementById('nfCat');
   var catName = catSel.options[catSel.selectedIndex] ? catSel.options[catSel.selectedIndex].text : '';
-  var owner = document.getElementById('nfOwner').value.trim();
+  var owner = '系统管理员';
   var scope = document.getElementById('nfScope').value;
   if (!name) return toast('请填写流程名称');
   if (MODELS.some(function (m) { return m.name === name; })) return toast('流程名称「' + name + '」已存在');
-  if (!owner) return toast('请选择流程管理员');
   if (scope === '指定部门' && !_nfDepts.length) return toast('请选择适用部门');
   if (scope === '指定人员' && !_nfPeople.length) return toast('请选择适用人员');
   var scopeText = '全公司';
@@ -5215,7 +5213,7 @@ function saveDesign(kind) {
       var nm = {
         id: Date.now(), name: name, key: nf ? nf.key : 'new_process', cat: nf ? nf.cat : '业务类',
         ver: 'v1', nodes: NODES.length, nodeList: cloneNodes(), flowVars: cloneVars(), form: (nf && nf.form) || '', scope: nf ? nf.scope : '全公司',
-        state: '已发布', updated: '11-30 10:20', owner: nf ? nf.owner : '叶佩', desc: nf ? nf.desc : ''
+        state: '已发布', updated: '11-30 10:20', owner: nf ? nf.owner : '系统管理员', desc: nf ? nf.desc : ''
       };
       MODELS.unshift(nm);
       syncBindingsFromNodes(nm);
@@ -5256,7 +5254,7 @@ function saveDesign(kind) {
       var draft = {
         id: Date.now(), name: name, key: nf ? nf.key : 'new_process', cat: nf ? nf.cat : '业务类',
         ver: 'v0.1', nodes: NODES.length, nodeList: cloneNodes(), flowVars: cloneVars(), form: (nf && nf.form) || '', scope: nf ? nf.scope : '全公司',
-        state: '草稿', updated: '11-30 10:20', owner: nf ? nf.owner : '叶佩', desc: nf ? nf.desc : ''
+        state: '草稿', updated: '11-30 10:20', owner: nf ? nf.owner : '系统管理员', desc: nf ? nf.desc : ''
       };
       MODELS.unshift(draft);
       syncBindingsFromNodes(draft);
