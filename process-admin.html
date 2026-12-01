@@ -2572,8 +2572,7 @@ function renderInstance() {
       '<td>' + esc(i.node) + '</td>' +
       '<td>' + esc(i.handler) + '</td>' +
       '<td title="节点进入 ' + esc(i.nodeAt || i.start) + '">' + stayText(i) + '</td>' +
-      '<td><span class="pill ' + pill(i.state) + '">' + i.state + '</span>' +
-      (i.timeout ? ' <span class="pill danger">超时</span>' : '') + '</td>' +
+      '<td><span class="pill ' + pill(i.state) + '">' + i.state + '</span></td>' +
       '<td style="white-space:nowrap">' + ops + '</td></tr>';
   }).join('');
   paginate('instanceBody', 'instancePager', 'instance', 5);
