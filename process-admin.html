@@ -1147,7 +1147,7 @@ tbody tr:hover td { background: #fafbfc; }
           <thead>
             <tr>
               <th style="width:26%">流程名称</th><th>分类</th><th>版本</th><th>节点数</th>
-              <th>表单</th><th>发起范围</th><th>状态</th><th>更新时间</th><th style="width:250px">操作</th>
+              <th>表单</th><th>发起范围</th><th>状态</th><th>更新时间</th><th style="width:330px">操作</th>
             </tr>
           </thead>
           <tbody id="modelBody"></tbody>
@@ -1503,6 +1503,17 @@ tbody tr:hover td { background: #fafbfc; }
   </div>
 </div>
 
+<!-- 发布确认弹层 -->
+<div class="mask" id="fcMask" onclick="closeFlowConfirm()"></div>
+<div id="fcBox" style="display:none;position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);width:420px;max-width:92vw;background:#fff;border-radius:10px;box-shadow:0 16px 48px rgba(15,23,42,.22);z-index:1310;padding:20px 22px 16px">
+  <div id="fcTitle" style="font-size:15px;font-weight:600;color:#0f172a">提示</div>
+  <div id="fcText" style="font-size:13px;color:#475569;line-height:1.8;margin-top:10px"></div>
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px">
+    <button class="btn" onclick="closeFlowConfirm()">取消</button>
+    <button class="btn btn-primary" id="fcOk">确认</button>
+  </div>
+</div>
+
 <!-- 流程详情抽屉 -->
 <div class="mask" id="mask" onclick="closeDrawer()"></div>
 <div class="drawer" id="drawer">
@@ -1548,6 +1559,7 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="dz-meta" id="dzMeta">草稿 · 未发布 · 流程 Key：contract_review</div>
     </div>
     <div class="sp"></div>
+    <button class="btn" onclick="openDesignerForm()">流程表单</button>
     <button class="btn" onclick="openFlowVars()">流程变量</button>
     <button class="btn" onclick="openFlowPreview()">预览</button>
     <button class="btn" onclick="saveDesign('草稿')">保存草稿</button>
@@ -1893,7 +1905,8 @@ function renderModel() {
     var draft = draftVerOf(m);
     var ops = '<button class="btn-link" onclick="openDesigner(' + m.id + ')">设计</button>' +
       '<button class="btn-link" onclick="openDrawer(' + m.id + ')">详情</button>' +
-      '<button class="btn-link" onclick="openFormBinding(' + m.id + ')">表单关联</button>';
+      '<button class="btn-link" onclick="openFormBinding(' + m.id + ')">表单关联</button>' +
+      '<button class="btn-link" onclick="debugModel(' + m.id + ')">调试</button>';
     if (m.state === '草稿') {
       ops += '<button class="btn-link" onclick="publishModel(' + m.id + ')">发布</button>';
     } else if (m.state === '已发布') {
@@ -1949,10 +1962,15 @@ function deployModel(m) {
   renderStartPage();
 }
 
-function publishModel(id) {
+function publishModel(id, skipFormCheck) {
   if (!canManageFlow()) return toast('暂无权限');
   var m = MODELS.find(function (x) { return x.id === id; });
   if (!m) return;
+  if (!hasFormBinding(m) && !skipFormCheck) {
+    return openFlowConfirm('未配置流程表单',
+      '发布后流程为已发布状态，但在配置表单前不可发起、不可调试。是否仍然发布？',
+      '仍然发布', function () { publishModel(id, true); });
+  }
   var vs = ensureVersions(m);
   var target;
   if (m.state === '草稿') {
@@ -2139,6 +2157,47 @@ function ensureFormBindings(m) {
     }];
   }
   return m.formBindings;
+}
+
+function hasFormBinding(m) {
+  return ensureFormBindings(m).some(function (b) { return !!String(b.globalForm || '').trim(); });
+}
+
+function openDesignerForm() {
+  if (editModelId) { openFormBinding(editModelId); return; }
+  if (!newFlowDraft) { toast('请先填写基础信息'); return; }
+  /* 新流程先落草稿，再配置流程表单，保证配置有归属 */
+  saveDesign('草稿');
+  setTimeout(function () { if (editModelId) openFormBinding(editModelId); }, 80);
+}
+
+function debugModel(id) {
+  var m = MODELS.filter(function (x) { return x.id === id; })[0];
+  if (!m) return;
+  if (m.state !== '已发布') return toast('仅已发布的流程可调试');
+  if (!hasFormBinding(m)) return toast('请先在「流程表单」中配置表单后再调试');
+  var def = DEFS.filter(function (d) { return d.key === m.key; })[0];
+  if (!def) return toast('流程定义尚未生成，请重新发布');
+  if (def.state !== '启用') return toast('流程定义为「' + def.state + '」，暂不可调试');
+  openDefDebug(m.key);
+}
+
+/* 发布前提示：表单不是强制前置，但未绑定不可发起 / 调试 */
+var _fcCb = null;
+function openFlowConfirm(title, text, okText, cb) {
+  _fcCb = cb || null;
+  document.getElementById('fcTitle').textContent = title;
+  document.getElementById('fcText').textContent = text;
+  var ok = document.getElementById('fcOk');
+  ok.textContent = okText || '确认';
+  ok.onclick = function () { var fn = _fcCb; closeFlowConfirm(); if (fn) fn(); };
+  document.getElementById('fcMask').classList.add('show');
+  document.getElementById('fcBox').style.display = 'block';
+}
+function closeFlowConfirm() {
+  _fcCb = null;
+  document.getElementById('fcMask').classList.remove('show');
+  document.getElementById('fcBox').style.display = 'none';
 }
 
 function formVerNo(name) {
@@ -2572,6 +2631,10 @@ function switchStartBind(i) {
 function submitStartFlow() {
   var m = MODELS.find(function (x) { return x.id === _startModelId; });
   if (!m) return;
+  var bindNow = ensureFormBindings(m)[_startBindIndex] || ensureFormBindings(m)[0];
+  if (!String((bindNow && bindNow.globalForm) || '').trim()) {
+    return toast('该流程尚未配置表单，无法发起');
+  }
   var isUrl = /URL/.test(m.form || '');
   var fs = isUrl ? [] : (Array.isArray(_startFields) ? _startFields : startFieldsOf(m));
   var NO_VALUE = { person: 1, dept: 1, members: 1, depts: 1, attachment: 1, image: 1, signature: 1, table: 1 };
@@ -3007,7 +3070,6 @@ function renderDefinition() {
       '<td><span class="pill ' + pill(d.state) + '">' + d.state + '</span></td>' +
       '<td><button class="btn-link" onclick="openFormBindingByKey(\'' + d.key + '\')">表单关联</button>' +
       '<button class="btn-link" onclick="openDefDetail(\'' + d.key + '\')">详情</button>' +
-      (d.state === '启用' ? '<button class="btn-link" onclick="openDefDebug(\'' + d.key + '\')">调试</button>' : '') +
       (d.state !== '停用' ? '<button class="btn-link" onclick="toggleDef(\'' + d.key + '\')">' + (d.state === '启用' ? '挂起' : '恢复') + '</button>' : '') +
       '<button class="btn-link" onclick="openDefExport(\'' + d.key + '\')">导出</button></td></tr>';
   }).join('');
@@ -3073,7 +3135,8 @@ function openDefDetail(key) {
 
 /* 发布结果：直接在同一上下文里调试，不用另开调试页面 */
 function showPublishResult(m) {
-  simpleDrawer('发布成功 · ' + m.name, m.ver + ' 已部署并启用，可直接调试验证',
+  var hasBind = hasFormBinding(m);
+  simpleDrawer('发布成功 · ' + m.name, m.ver + ' 已部署并启用' + (hasBind ? '，可直接调试验证' : '；尚未配置表单，配置后可调试'),
     '<dl class="kv">' +
       '<dt>定义 Key</dt><dd class="mono">' + esc(m.key) + '</dd>' +
       '<dt>当前版本</dt><dd class="mono">' + m.ver + '</dd>' +
@@ -3083,7 +3146,9 @@ function showPublishResult(m) {
     '<p class="hint" style="margin-top:10px">调试会用当前版本生成一条真实实例，可在运行监控中跟踪、挂起或终止，不写回业务系统。</p>' +
     '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">关闭</button>' +
     '<button class="btn" onclick="viewDefFromPublish(\'' + esc(m.key) + '\')">查看定义</button>' +
-    '<button class="btn btn-primary" onclick="openDefDebug(\'' + esc(m.key) + '\')">立即调试</button></div>');
+    (hasBind
+      ? '<button class="btn btn-primary" onclick="openDefDebug(\'' + esc(m.key) + '\')">立即调试</button>'
+      : '<button class="btn btn-primary" onclick="closeDrawer();openFormBinding(' + m.id + ')">配置表单</button>') + '</div>');
 }
 
 function viewDefFromPublish(key) {
@@ -5168,12 +5233,25 @@ function cloneNodes() {
   return NODES.map(function (n) { return JSON.parse(JSON.stringify(n)); });
 }
 
-function saveDesign(kind) {
+function saveDesign(kind, skipFormCheck) {
   var name = document.getElementById('dzName').textContent.trim();
   var nf = newFlowDraft;
   if (!name || name === '新建流程') { toast('请在「基础信息」中填写流程名称'); return; }
   var hasApproval = NODES.some(function (n) { return n.type === 'approval' || n.type === 'countersign'; });
   if (kind === '发布' && !hasApproval) { toast('请至少添加一个审批节点后再发布'); return; }
+  if (kind === '发布' && !skipFormCheck) {
+    var hasBind = editModelId
+      ? (function () {
+        var mm = MODELS.filter(function (x) { return x.id === editModelId; })[0];
+        return mm ? hasFormBinding(mm) : false;
+      })()
+      : !!(newFlowDraft && newFlowDraft.formBindings && newFlowDraft.formBindings.some(function (b) { return !!b.globalForm; }));
+    if (!hasBind) {
+      return openFlowConfirm('未配置流程表单',
+        '发布后流程为已发布状态，但在配置表单前不可发起、不可调试。是否仍然发布？',
+        '仍然发布', function () { saveDesign('发布', true); });
+    }
+  }
   if (kind === '发布') {
     var publishedModel = null;
     if (editModelId) {
