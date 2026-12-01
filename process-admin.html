@@ -1514,6 +1514,19 @@ tbody tr:hover td { background: #fafbfc; }
   </div>
 </div>
 
+<!-- 新增表单绑定弹层 -->
+<div class="mask" id="fbMask" onclick="closeFbAdd()"></div>
+<div id="fbBox" style="display:none;position:fixed;left:50%;top:34%;transform:translate(-50%,-50%);width:460px;max-width:92vw;background:#fff;border-radius:10px;box-shadow:0 16px 48px rgba(15,23,42,.22);z-index:1310;padding:20px 22px 16px">
+  <div style="font-size:15px;font-weight:600;color:#0f172a">新增表单绑定</div>
+  <div class="prop-row" style="margin-top:14px"><div class="prop-label">业务类型 <span style="color:#b42318">*</span></div><input class="prop-input" id="fbBizType" placeholder="如：差旅费"></div>
+  <div class="prop-row"><div class="prop-label">表单 <span style="color:#b42318">*</span></div><select class="prop-select" id="fbForm" onchange="fbSyncKey()"></select></div>
+  <div class="prop-row"><div class="prop-label">表单 Key <span style="color:#b42318">*</span></div><input class="prop-input mono" id="fbKey" placeholder="小写字母开头，可含数字与下划线"></div>
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+    <button class="btn" onclick="closeFbAdd()">取消</button>
+    <button class="btn btn-primary" onclick="saveFbAdd()">确定</button>
+  </div>
+</div>
+
 <!-- 流程详情抽屉 -->
 <div class="mask" id="mask" onclick="closeDrawer()"></div>
 <div class="drawer" id="drawer">
@@ -1965,6 +1978,9 @@ function publishModel(id, skipFormCheck) {
   if (!canManageFlow()) return toast('暂无权限');
   var m = MODELS.find(function (x) { return x.id === id; });
   if (!m) return;
+  if (ensureFormBindings(m).length && !formBindingsReady(m)) {
+    return toast('存在已停用的关联表单，请先启用或更换后再发布');
+  }
   if (!hasFormBinding(m) && !skipFormCheck) {
     return openFlowConfirm('未配置关联表单',
       '发布后流程为已发布状态，但在配置表单前不可发起、不可调试。是否仍然发布？',
@@ -2138,6 +2154,7 @@ function fieldPermFor(formName, stage, f) {
 function formNameOf(m) {
   var binds = (m && m.formBindings) || [];
   var pick = binds.length ? binds[Math.min(_startBindIndex || 0, binds.length - 1)] : null;
+
   return String((pick ? pick.globalForm : m.form) || '').replace(/[（(]URL[)）]/g, '').trim();
 }
 
@@ -2147,15 +2164,29 @@ var _fbModelId = null;
 var _fbIndex = 0;
 
 function ensureFormBindings(m) {
-  if (!m.formBindings || !m.formBindings.length) {
+  if (m.formBindings) return m.formBindings;
+  /* 存量模型：把已有的单表单关联迁移成第一条绑定；新建流程默认空清单 */
+  if (String(m.form || '').trim()) {
     m.formBindings = [{
       key: String(m.key || 'flow') + '_default',
       bizType: String(m.cat || '').replace(/类$/, '') || '通用',
-      globalForm: m.form || '',
+      globalForm: m.form,
       stageForms: {}
     }];
+  } else {
+    m.formBindings = [];
   }
   return m.formBindings;
+}
+
+/* 已绑定且全部为启用表单，才允许发布 / 调试 / 发起 */
+function formBindingsReady(m) {
+  var bs = ensureFormBindings(m);
+  if (!bs.length) return false;
+  return bs.every(function (b) {
+    var f = FORMS.filter(function (x) { return x.name === b.globalForm; })[0];
+    return !!(f && f.state === '启用');
+  });
 }
 
 function hasFormBinding(m) {
@@ -2174,7 +2205,7 @@ function debugModel(id) {
   var m = MODELS.filter(function (x) { return x.id === id; })[0];
   if (!m) return;
   if (m.state !== '已发布') return toast('仅已发布的流程可调试');
-  if (!hasFormBinding(m)) return toast('请先在「关联表单」中配置表单后再调试');
+  if (!formBindingsReady(m)) return toast('请先配置并启用关联表单后再调试');
   var def = DEFS.filter(function (d) { return d.key === m.key; })[0];
   if (!def) return toast('流程定义尚未生成，请重新发布');
   if (def.state !== '启用') return toast('流程定义为「' + def.state + '」，暂不可调试');
@@ -2526,7 +2557,7 @@ function openStartFlow(id) {
   _startFields = null;
   if (_startBindIndex >= ensureFormBindings(m).length) _startBindIndex = 0;
   var binds = ensureFormBindings(m);
-  var bindForm = binds[_startBindIndex].globalForm || m.form;
+  var bindForm = (binds[_startBindIndex] || {}).globalForm || m.form;
   var isUrl = /URL/.test(bindForm || '');
   var fs = isUrl ? [] : startFieldsOf(m);
   document.getElementById('ndTitle').textContent = m.name;
@@ -2631,9 +2662,9 @@ function submitStartFlow() {
   var m = MODELS.find(function (x) { return x.id === _startModelId; });
   if (!m) return;
   var bindNow = ensureFormBindings(m)[_startBindIndex] || ensureFormBindings(m)[0];
-  if (!String((bindNow && bindNow.globalForm) || '').trim()) {
-    return toast('该流程尚未配置表单，无法发起');
-  }
+  var formNow = bindNow ? FORMS.filter(function (f) { return f.name === bindNow.globalForm; })[0] : null;
+  if (!bindNow || !formNow) return toast('该流程尚未配置表单，无法发起');
+  if (formNow.state !== '启用') return toast('关联表单「' + formNow.name + '」已停用，暂不可发起');
   var isUrl = /URL/.test(m.form || '');
   var fs = isUrl ? [] : (Array.isArray(_startFields) ? _startFields : startFieldsOf(m));
   var NO_VALUE = { person: 1, dept: 1, members: 1, depts: 1, attachment: 1, image: 1, signature: 1, table: 1 };
@@ -3891,17 +3922,6 @@ function openFormBinding(id) {
 
 function fbSelect(i) { _fbIndex = +i; renderFormBinding(); }
 
-function fbAdd() {
-  var m = MODELS.filter(function (x) { return x.id === _fbModelId; })[0];
-  if (!m) return;
-  var bs = ensureFormBindings(m);
-  var n = bs.length + 1;
-  bs.push({ key: String(m.key || 'flow') + '_form' + n, bizType: '新业务类型' + n, globalForm: (FORMS[0] || {}).name || '', stageForms: {} });
-  _fbIndex = bs.length - 1;
-  renderFormBinding();
-  toast('已新增表单绑定，请配置业务类型与表单');
-}
-
 function fbRemove(i) {
   var m = MODELS.filter(function (x) { return x.id === _fbModelId; })[0];
   if (!m) return;
@@ -3943,10 +3963,76 @@ function fbSetKey(v) {
   renderFormBinding();
 }
 
+/* 新增表单绑定：业务类型 + 启用表单 + 表单 Key */
+function openFbAdd() {
+  var m = MODELS.filter(function (x) { return x.id === _fbModelId; })[0];
+  if (!m) return;
+  var forms = FORMS.filter(function (f) { return f.state === '启用'; });
+  if (!forms.length) return toast('表单管理中没有启用的表单');
+  document.getElementById('fbForm').innerHTML = forms.map(function (f) {
+    return '<option value="' + esc(f.name) + '">' + esc(f.name) + '（' + f.type + ' · ' + (f.ver || 'v1') + '）</option>';
+  }).join('');
+  document.getElementById('fbBizType').value = '';
+  fbSyncKey();
+  document.getElementById('fbMask').classList.add('show');
+  document.getElementById('fbBox').style.display = 'block';
+}
+
+function fbSyncKey() {
+  var m = MODELS.filter(function (x) { return x.id === _fbModelId; })[0];
+  if (!m) return;
+  var name = document.getElementById('fbForm').value;
+  var f = FORMS.filter(function (x) { return x.name === name; })[0] || {};
+  var base = f.key || 'form';
+  var bs = ensureFormBindings(m);
+  var key = base;
+  var i = 2;
+  while (bs.some(function (b) { return b.key === key; })) key = base + '_' + i++;
+  document.getElementById('fbKey').value = key;
+}
+
+function closeFbAdd() {
+  document.getElementById('fbMask').classList.remove('show');
+  document.getElementById('fbBox').style.display = 'none';
+}
+
+function saveFbAdd() {
+  var m = MODELS.filter(function (x) { return x.id === _fbModelId; })[0];
+  if (!m) return;
+  var name = document.getElementById('fbForm').value;
+  var biz = document.getElementById('fbBizType').value.trim();
+  var key = document.getElementById('fbKey').value.trim();
+  if (!name) return toast('请选择表单');
+  if (!biz) return toast('请填写业务类型');
+  if (!key) return toast('请填写表单 Key');
+  if (!/^[a-z][a-z0-9_]{1,31}$/.test(key)) return toast('表单 Key 需小写字母开头，可含数字与下划线');
+  var bs = ensureFormBindings(m);
+  if (bs.some(function (b) { return b.key === key; })) return toast('表单 Key「' + key + '」已存在');
+  var fp = FORM_PERM[name];
+  if (fp && fp.use && !fp.use.all && fp.use.cats.indexOf(m.cat) === -1) {
+    return toast('表单「' + name + '」的引用范围不包含分类「' + m.cat + '」');
+  }
+  bs.push({ key: key, bizType: biz, globalForm: name, stageForms: {} });
+  _fbIndex = bs.length - 1;
+  closeFbAdd();
+  renderFormBinding();
+  toast('已新增表单绑定「' + biz + '」');
+}
+
 function renderFormBinding() {
   var m = MODELS.filter(function (x) { return x.id === _fbModelId; })[0];
   if (!m) return;
   var binds = ensureFormBindings(m);
+  if (!binds.length) {
+    simpleDrawer('关联表单 · ' + m.name, '从表单管理中选择已启用表单，绑定到当前流程',
+      '<div class="section-title">表单清单</div>' +
+      '<div class="fb-bar"><span class="muted">尚未关联表单；一个流程可绑定多个表单，表单 Key 对应一种业务类型</span>' +
+      '<button class="btn btn-sm" onclick="openFbAdd()">+ 新增表单绑定</button></div>' +
+      '<div class="empty" style="padding:32px;text-align:center">暂无表单绑定，点击「+ 新增表单绑定」从表单管理选择已启用表单</div>' +
+      '<div class="hint" style="margin-top:10px">未绑定表单的流程不可发起、不可调试；发布时会二次确认。</div>');
+    document.getElementById('drawer').style.width = '960px';
+    return;
+  }
   if (_fbIndex >= binds.length) _fbIndex = 0;
   var cur = binds[_fbIndex];
   var forms = FORMS.filter(function (f) { return f.state === '启用'; });
@@ -3960,8 +4046,10 @@ function renderFormBinding() {
   };
   var list = binds.map(function (b, i) {
     var cnt = Object.keys(b.stageForms || {}).filter(function (k) { return b.stageForms[k]; }).length;
+    var bf = FORMS.filter(function (f) { return f.name === b.globalForm; })[0];
+    var stCell = !bf ? '<span class="pill off">无效</span>' : (bf.state === '启用' ? '<span class="pill on">启用</span>' : '<span class="pill danger">已停用</span>');
     return '<tr class="' + (i === _fbIndex ? 'fb-on' : '') + '"><td class="t-name">' + esc(b.bizType) + '</td>' +
-      '<td class="mono">' + esc(b.key) + '</td><td>' + esc(b.globalForm || '—') + '</td><td>' + cnt + '</td>' +
+      '<td class="mono">' + esc(b.key) + '</td><td>' + esc(b.globalForm || '—') + '</td><td>' + stCell + '</td><td>' + cnt + '</td>' +
       '<td><button class="btn-link" onclick="fbSelect(' + i + ')">配置</button> ' +
       '<button class="btn-link danger" onclick="fbRemove(' + i + ')">移除</button></td></tr>';
   }).join('');
@@ -3981,8 +4069,8 @@ function renderFormBinding() {
   }).join('') || '<tr><td colspan="3" class="empty">尚未发布，发布后自动生成表单版本</td></tr>';
   var html = '<div class="section-title">表单清单</div>' +
     '<div class="fb-bar"><span class="muted">一个流程可绑定多个表单，表单 Key 对应一种业务类型</span>' +
-    '<button class="btn btn-sm" onclick="fbAdd()">+ 新增表单绑定</button></div>' +
-    '<table class="mini-table"><thead><tr><th>业务类型</th><th>表单 Key</th><th>全局表单</th><th>环节表单</th><th style="width:110px">操作</th></tr></thead><tbody>' + list + '</tbody></table>' +
+    '<button class="btn btn-sm" onclick="openFbAdd()">+ 新增表单绑定</button></div>' +
+    '<table class="mini-table"><thead><tr><th>业务类型</th><th>表单 Key</th><th>全局表单</th><th>状态</th><th>环节表单</th><th style="width:110px">操作</th></tr></thead><tbody>' + list + '</tbody></table>' +
     '<div class="fb-edit"><div class="prop-row"><div class="prop-label">当前业务类型</div><input class="prop-input" value="' + esc(cur.bizType) + '" onchange="fbSetBizType(this.value)"></div>' +
     '<div class="prop-row"><div class="prop-label">表单 Key</div><input class="prop-input mono" value="' + esc(cur.key) + '" onchange="fbSetKey(this.value)"></div></div>' +
     '<div class="section-title">表单树</div><div class="fb-tree">' + tree + '</div>' +
@@ -4272,8 +4360,13 @@ function pickModelForm(formName) {
   if (!m) return;
   var oldForm = m.form ? String(m.form).replace(/[（(]URL[)）]/g, '').trim() : '';
   m.form = formName;
-  /* 同步默认绑定的全局表单，避免与流程表单配置不一致 */
-  ensureFormBindings(m)[0].globalForm = formName;
+  /* 同步默认绑定的全局表单；无绑定时补一条 */
+  var bs = ensureFormBindings(m);
+  if (!bs.length) {
+    bs.push({ key: String(m.key || 'flow') + '_default', bizType: String(m.cat || '').replace(/类$/, '') || '通用', globalForm: formName, stageForms: {} });
+  } else {
+    bs[0].globalForm = formName;
+  }
   m.updated = '11-30 15:20';
   /* 同步表单「关联流程」：移出旧表单、写入新表单 */
   if (oldForm && oldForm !== formName) {
@@ -4883,7 +4976,8 @@ function copyNode(e, i) {
   if (editModelId) {
     var m = MODELS.filter(function (x) { return x.id === editModelId; })[0];
     if (m) {
-      var st = ensureFormBindings(m)[0].stageForms || {};
+      var cbs = ensureFormBindings(m);
+      var st = cbs.length ? (cbs[0].stageForms || {}) : {};
       if (st[src.name]) st[copy.name] = st[src.name];
     }
   }
@@ -5043,7 +5137,8 @@ function setProp(k, v) {
   if (k === 'name' && editModelId && oldName !== v) {
     var rm = MODELS.filter(function (x) { return x.id === editModelId; })[0];
     if (rm) {
-      var st = ensureFormBindings(rm)[0].stageForms || {};
+      var rbs = ensureFormBindings(rm);
+      var st = rbs.length ? (rbs[0].stageForms || {}) : {};
       if (st[oldName]) { st[v] = st[oldName]; delete st[oldName]; }
     }
   }
@@ -5053,7 +5148,10 @@ function setProp(k, v) {
 /* 环节表单以「表单关联」树为唯一数据源：设计器只读写绑定里的 stageForms */
 function stageFormOf(n) {
   var m = editModelId ? MODELS.filter(function (x) { return x.id === editModelId; })[0] : null;
-  if (m) return (ensureFormBindings(m)[0].stageForms || {})[n.name] || '';
+  if (m) {
+    var bs = ensureFormBindings(m);
+    return bs.length ? ((bs[0].stageForms || {})[n.name] || '') : '';
+  }
   return (n.form && n.form !== '继承全局表单' && n.form !== '默认表单') ? n.form : '';
 }
 
@@ -5063,7 +5161,9 @@ function setNodeStageForm(v) {
   n.form = v || '继承全局表单';
   var m = editModelId ? MODELS.filter(function (x) { return x.id === editModelId; })[0] : null;
   if (m) {
-    var b = ensureFormBindings(m)[0];
+    var bs = ensureFormBindings(m);
+    if (!bs.length) { toast('请先在「关联表单」中新增表单绑定'); return; }
+    var b = bs[0];
     b.stageForms = b.stageForms || {};
     if (v) b.stageForms[n.name] = v; else delete b.stageForms[n.name];
     m.updated = nowMd();
@@ -5072,7 +5172,8 @@ function setNodeStageForm(v) {
 }
 
 function syncNodesFromBindings(m) {
-  var st = ensureFormBindings(m)[0].stageForms || {};
+  var bs = ensureFormBindings(m);
+  var st = bs.length ? (bs[0].stageForms || {}) : {};
   NODES.forEach(function (n) { n.form = st[n.name] || '继承全局表单'; });
 }
 
@@ -5111,7 +5212,9 @@ function pickNodeOrders() {
 }
 
 function syncBindingsFromNodes(m) {
-  var b = ensureFormBindings(m)[0];
+  var bs = ensureFormBindings(m);
+  if (!bs.length) return;
+  var b = bs[0];
   var st = {};
   NODES.forEach(function (n) {
     if (n.form && n.form !== '继承全局表单' && n.form !== '默认表单') st[n.name] = n.form;
@@ -5228,6 +5331,12 @@ function saveDesign(kind, skipFormCheck) {
   var hasApproval = NODES.some(function (n) { return n.type === 'approval' || n.type === 'countersign'; });
   if (kind === '发布' && !hasApproval) { toast('请至少添加一个审批节点后再发布'); return; }
   if (kind === '发布' && !skipFormCheck) {
+    if (editModelId) {
+      var em = MODELS.filter(function (x) { return x.id === editModelId; })[0];
+      if (em && ensureFormBindings(em).length && !formBindingsReady(em)) {
+        return toast('存在已停用的关联表单，请先启用或更换后再发布');
+      }
+    }
     var hasBind = editModelId
       ? (function () {
         var mm = MODELS.filter(function (x) { return x.id === editModelId; })[0];
