@@ -1147,7 +1147,7 @@ tbody tr:hover td { background: #fafbfc; }
           <thead>
             <tr>
               <th style="width:26%">流程名称</th><th>分类</th><th>版本</th><th>节点数</th>
-              <th>表单</th><th>发起范围</th><th>状态</th><th>更新时间</th><th style="width:330px">操作</th>
+              <th>表单</th><th>发起范围</th><th>状态</th><th>更新时间</th><th style="width:280px">操作</th>
             </tr>
           </thead>
           <tbody id="modelBody"></tbody>
@@ -1206,7 +1206,7 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th style="width:22%">流程名称</th><th>定义 Key</th><th>版本</th><th>实例数</th><th>在途</th><th>部署时间</th><th>状态</th><th style="width:300px">操作</th></tr>
+            <tr><th style="width:22%">流程名称</th><th>定义 Key</th><th>版本</th><th>实例数</th><th>在途</th><th>部署时间</th><th>状态</th><th style="width:240px">操作</th></tr>
           </thead>
           <tbody id="definitionBody"></tbody>
         </table>
@@ -1905,7 +1905,6 @@ function renderModel() {
     var draft = draftVerOf(m);
     var ops = '<button class="btn-link" onclick="openDesigner(' + m.id + ')">设计</button>' +
       '<button class="btn-link" onclick="openDrawer(' + m.id + ')">详情</button>' +
-      '<button class="btn-link" onclick="openFormBinding(' + m.id + ')">表单关联</button>' +
       '<button class="btn-link" onclick="debugModel(' + m.id + ')">调试</button>';
     if (m.state === '草稿') {
       ops += '<button class="btn-link" onclick="publishModel(' + m.id + ')">发布</button>';
@@ -3068,8 +3067,7 @@ function renderDefinition() {
       '<td>' + d.running + '</td>' +
       '<td class="muted">' + d.at + '</td>' +
       '<td><span class="pill ' + pill(d.state) + '">' + d.state + '</span></td>' +
-      '<td><button class="btn-link" onclick="openFormBindingByKey(\'' + d.key + '\')">表单关联</button>' +
-      '<button class="btn-link" onclick="openDefDetail(\'' + d.key + '\')">详情</button>' +
+      '<td><button class="btn-link" onclick="openDefDetail(\'' + d.key + '\')">详情</button>' +
       (d.state !== '停用' ? '<button class="btn-link" onclick="toggleDef(\'' + d.key + '\')">' + (d.state === '启用' ? '挂起' : '恢复') + '</button>' : '') +
       '<button class="btn-link" onclick="openDefExport(\'' + d.key + '\')">导出</button></td></tr>';
   }).join('');
@@ -3078,13 +3076,6 @@ function renderDefinition() {
 
 function defModelOf(key) {
   return MODELS.filter(function (m) { return m.key === key; })[0] || null;
-}
-
-/* 流程定义 → 表单关联：复用流程表单配置抽屉 */
-function openFormBindingByKey(key) {
-  var m = defModelOf(key);
-  if (!m) return toast('未找到对应流程模型');
-  openFormBinding(m.id);
 }
 
 function openDefDetail(key) {
