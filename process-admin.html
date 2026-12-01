@@ -448,6 +448,14 @@ tbody tr:last-child td { border-bottom: none; }
 .prop-area { height: 74px; padding: 8px 10px; resize: vertical; }
 .prop-check { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #475569; margin-bottom: 8px; }
 .prop-tip { font-size: 11px; color: #9aa1ab; line-height: 1.6; background: #f8fafc; border-radius: 6px; padding: 8px 10px; }
+.cond-vars { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+.cond-var {
+  display: inline-flex; align-items: center; font-size: 11.5px; color: #2560cc;
+  background: #eff6ff; border: 1px solid #dbeafe; border-radius: 10px; padding: 1px 8px; cursor: pointer;
+}
+.cond-var:hover { background: #dbeafe; }
+.cond-var.form-var { color: #7c3aed; background: #f5f3ff; border-color: #e9d5ff; }
+.cond-var.form-var:hover { background: #ede9fe; }
 .dz-empty { font-size: 12px; color: #9aa1ab; text-align: center; padding: 40px 10px; }
 
 /* 表单设计（参考飞书审批表单） */
@@ -3811,7 +3819,20 @@ function ensureNodeKeys(nodes) {
 }
 
 function cloneVars() {
-  return FLOW_VARS.map(function (v) { return { key: v.key, label: v.label, type: v.type, def: v.def || '' }; });
+  return FLOW_VARS.map(function (v) { return { key: v.key, label: v.label, type: v.type, def: v.def || '', from: v.from || '' }; });
+}
+
+/* 表单字段变量：勾选「参与流程条件」的字段自动输出为流程变量 */
+function formConditionVars(formName, existing) {
+  var fs = FORM_FIELDS[formName] || [];
+  var typeMap = { number: 'number', amount: 'number', date: 'date', daterange: 'date', checkbox: 'bool' };
+  return fs.filter(function (f) {
+    return f.condition && f.type !== 'note' && f.type !== 'group';
+  }).map(function (f) {
+    /* 已有同名变量时复用其 Key，避免出现 amount 与 field_4 两套口径 */
+    var match = (existing || []).filter(function (v) { return v.label === f.label && v.from !== 'form'; })[0];
+    return { key: match ? match.key : ('field_' + f.id), label: f.label, type: typeMap[f.type] || 'text', def: '', from: 'form' };
+  });
 }
 
 /* 新建流程第 1 步：基础信息（参考飞书审批的创建流程） */
@@ -4066,11 +4087,19 @@ function openDesigner(id) {
   }
   ensureNodeKeys(NODES);
   FLOW_VARS = (m && m.flowVars && m.flowVars.length)
-    ? m.flowVars.map(function (v) { return { key: v.key, label: v.label, type: v.type, def: v.def || '' }; })
+    ? m.flowVars.map(function (v) { return { key: v.key, label: v.label, type: v.type, def: v.def || '', from: v.from || '' }; })
     : (m ? [
       { key: 'amount', label: '合同金额', type: 'number', def: '' },
       { key: 'contractType', label: '合同类型', type: 'text', def: '' }
     ] : []);
+  /* 同步表单字段变量：勾选「参与流程条件」的字段实时出现在条件分支候选里 */
+  var linkForm = m ? formNameOf(m) : (nf ? formNameOf(nf) : '');
+  FLOW_VARS = FLOW_VARS.filter(function (v) { return v.from !== 'form'; });
+  if (linkForm) {
+    formConditionVars(linkForm, FLOW_VARS).forEach(function (v) {
+      if (!FLOW_VARS.some(function (x) { return x.key === v.key; })) FLOW_VARS.push(v);
+    });
+  }
   curNode = -1;
   renderCanvas();
   document.getElementById('dzProps').innerHTML = '<div class="dz-empty">选择左侧节点查看属性</div>';
@@ -4253,16 +4282,27 @@ function renderFlowProps() {
     html += '<div class="prop-check"><input type="checkbox" checked> 相同处理人自动跳过</div>';
   }
   if (n.type === 'condition') {
+    var varChips = FLOW_VARS.length
+      ? FLOW_VARS.map(function (v) {
+        return '<span class="cond-var' + (v.from === 'form' ? ' form-var' : '') + '" title="' + esc(v.type) + '" onclick="insertCondVar(\'' + esc(v.key) + '\')">' + esc(v.label) + ' · ' + esc(v.key) + '</span>';
+      }).join('')
+      : '<span class="muted">暂无可用变量</span>';
     html += '<div class="prop-row"><div class="prop-label">分支条件</div><textarea class="prop-area" id="condExpr" oninput="setProp(\'cond\',this.value)" placeholder="如：amount > 500000 → 总裁审批">' + esc(n.cond || '') + '</textarea>' +
-      '<div class="hint" style="margin-top:4px">可用变量：' +
-      (FLOW_VARS.length ? FLOW_VARS.map(function (v) { return v.key + '（' + v.label + '）'; }).join('、') : '暂无，请先在顶部「流程变量」中配置') +
-      '</div></div>';
+      '<div class="cond-vars">' + varChips + '</div></div>';
   }
   html += '<div class="prop-tip">退回无需画线：选择退回目标后，引擎按命令回退并记录轮次；退回后业务状态置为「已退回」。</div>';
   if (curNode > 0 && n.type !== 'end') {
     html += '<div class="prop-del"><button class="btn btn-sm" onclick="removeNode(' + curNode + ')">删除该节点</button></div>';
   }
   box.innerHTML = html;
+}
+
+function insertCondVar(key) {
+  var el = document.getElementById('condExpr');
+  if (!el) return;
+  var cur = String(el.value || '').trim();
+  el.value = (cur ? cur + ' ' : '') + key;
+  setProp('cond', el.value);
 }
 
 function setProp(k, v) {
@@ -4295,11 +4335,12 @@ function openFlowVars() {
   var rows = FLOW_VARS.length ? FLOW_VARS.map(function (v, i) {
     return '<tr><td class="t-name">' + esc(v.label) + '</td><td class="mono">' + esc(v.key) + '</td>' +
       '<td>' + esc(v.type) + '</td><td class="muted">' + esc(v.def || '—') + '</td>' +
-      '<td><button class="btn-link danger" onclick="removeFlowVar(' + i + ')">删除</button></td></tr>';
-  }).join('') : '<tr><td colspan="5" class="empty">暂无变量</td></tr>';
+      '<td>' + (v.from === 'form' ? '<span class="pill blue">表单字段</span>' : '<span class="muted">手动</span>') + '</td>' +
+      '<td>' + (v.from === 'form' ? '<span class="muted" title="由表单字段输出，请到表单设计调整">—</span>' : '<button class="btn-link danger" onclick="removeFlowVar(' + i + ')">删除</button>') + '</td></tr>';
+  }).join('') : '<tr><td colspan="6" class="empty">暂无变量</td></tr>';
   simpleDrawer('流程变量 · ' + (document.getElementById('dzName').textContent || '').trim(),
     '变量用于条件分支、审批人与业务回写，Key 建议与表单字段 Key 对应',
-    '<table class="mini-table"><thead><tr><th>变量名称</th><th>变量 Key</th><th>类型</th><th>默认值</th><th style="width:60px">操作</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+    '<table class="mini-table"><thead><tr><th>变量名称</th><th>变量 Key</th><th>类型</th><th>默认值</th><th>来源</th><th style="width:60px">操作</th></tr></thead><tbody>' + rows + '</tbody></table>' +
     '<div class="section-title">新增变量</div>' +
     '<div class="cat-grid">' +
       '<div class="prop-row"><div class="prop-label">变量名称 <i class="req">*</i></div><input class="prop-input" id="fvLabel" placeholder="如：合同金额"></div>' +
@@ -4321,13 +4362,16 @@ function addFlowVar() {
   if (FLOW_VARS.some(function (v) { return v.key === key; })) return toast('变量 Key「' + key + '」已存在');
   FLOW_VARS.push({ key: key, label: label, type: type, def: def });
   openFlowVars();
+  if (curNode > -1) renderFlowProps();
   toast('已添加变量 ' + key);
 }
 
 function removeFlowVar(i) {
   var v = FLOW_VARS[i];
+  if (v && v.from === 'form') return toast('表单字段变量由表单输出，请到表单设计取消「参与流程条件」');
   FLOW_VARS.splice(i, 1);
   openFlowVars();
+  if (curNode > -1) renderFlowProps();
   toast('已删除变量 ' + (v ? v.key : ''));
 }
 
