@@ -533,6 +533,8 @@ tbody tr:last-child td { border-bottom: none; }
 .fd-act:hover { background: #eff6ff; color: #2f6fe4; }
 .fd-act.danger:hover { background: #fef2f2; color: #b42318; }
 .fd-act[draggable="true"] { cursor: grab; }
+.fd-act.drag-handle { cursor: move; }
+.fd-act.drag-handle:active { cursor: grabbing; }
 .fd-submit { margin-top: 14px; padding-top: 12px; border-top: 1px solid #f1f5f9; display: flex; gap: 10px; justify-content: center; }
 .fd-submit button { height: 32px; padding: 0 24px; border-radius: 6px; font-size: 13px; }
 .fd-right { background: #fff; border-left: 1px solid #e2e8f0; overflow-y: auto; }
@@ -4788,20 +4790,19 @@ function ctrlHTML(f) {
 }
 
 function fieldRowHTML(f, i) {
-  var drag = ' draggable="true" ondragstart="fdDragStart(event,' + i + ')" ondragover="fdDragOver(event,' + i + ')"' +
-    ' ondrop="fdDrop(event,' + i + ')" ondragend="fdDragEnd()"';
+  var drop = ' ondragover="fdDragOver(event,' + i + ')" ondrop="fdDrop(event,' + i + ')"';
   var sel = i === fdSel ? ' selected' : '';
   var actions = '<div class="fd-actions" onclick="event.stopPropagation()">' +
-    '<span class="fd-act" title="拖拽排序">⠿</span>' +
+    '<span class="fd-act drag-handle" title="按住拖动调整位置" onmousedown="fdPointerDown(event,' + i + ')">⠿</span>' +
     '<button class="fd-act" title="复制字段" onclick="copyField(' + i + ')">复</button>' +
     '<button class="fd-act danger" title="删除字段" onclick="delField(' + i + ')">×</button>' +
     '</div>';
   if (f.type === 'group') {
-    return '<div class="fd-row fd-group-row' + sel + '" data-i="' + i + '"' + drag +
+    return '<div class="fd-row fd-group-row' + sel + '" data-i="' + i + '"' + drop +
       ' onclick="selectField(' + i + ')">' +
       '<div class="fd-group-name">' + esc(f.label) + '</div>' + actions + '</div>';
   }
-  return '<div class="fd-row' + (f.width === 'half' ? ' fd-half' : '') + sel + '" data-i="' + i + '"' + drag +
+  return '<div class="fd-row' + (f.width === 'half' ? ' fd-half' : '') + sel + '" data-i="' + i + '"' + drop +
     ' onclick="selectField(' + i + ')">' +
     '<div class="fd-row-label"><span class="fd-row-label-text">' + (f.required ? '<span class="req">*</span>' : '') + esc(f.label) +
     (f.ds && f.ds.id ? '<span class="ds-badge">⇄ ' + esc((dsCatalogOf(f.ds.id) || {}).name || '数据源') + '</span>' : '') + '</span></div>' +
@@ -5227,6 +5228,70 @@ function fdCompDragStart(e, type) {
     e.dataTransfer.effectAllowed = 'copy';
     e.dataTransfer.setData('text/plain', type);
   }
+}
+
+/* 字段排序：按住 ⠿ 拖动（鼠标事件实现，避免原生拖拽在部分浏览器失效） */
+var fdPointer = null;
+
+function fdPointerDown(e, i) {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  fdPointer = { from: i, active: false, target: -1, after: false };
+  document.addEventListener('mousemove', fdPointerMove);
+  document.addEventListener('mouseup', fdPointerUp);
+}
+
+function fdPointerMove(e) {
+  if (!fdPointer) return;
+  var p = fdPointer;
+  if (!p.active) {
+    p.active = true;
+    var src = document.querySelector('.fd-row[data-i="' + p.from + '"]');
+    if (src) src.classList.add('dragging');
+    document.body.style.userSelect = 'none';
+    document.body.style.cursor = 'grabbing';
+  }
+  var el = document.elementFromPoint(e.clientX, e.clientY);
+  var rowEl = el && el.closest ? el.closest('.fd-row') : null;
+  document.querySelectorAll('.fd-row').forEach(function (r) {
+    r.classList.remove('drop-above', 'drop-below', 'drop-left', 'drop-right');
+  });
+  if (!rowEl) { p.target = -1; return; }
+  var idx = parseInt(rowEl.getAttribute('data-i'), 10);
+  var rect = rowEl.getBoundingClientRect();
+  var inGrid = !!rowEl.closest('.fd-grid-row');
+  var after = inGrid ? (e.clientX > rect.left + rect.width / 2) : (e.clientY > rect.top + rect.height / 2);
+  p.target = idx;
+  p.after = after;
+  rowEl.classList.add(inGrid ? (after ? 'drop-right' : 'drop-left') : (after ? 'drop-below' : 'drop-above'));
+}
+
+function fdPointerUp() {
+  document.removeEventListener('mousemove', fdPointerMove);
+  document.removeEventListener('mouseup', fdPointerUp);
+  var p = fdPointer;
+  fdPointer = null;
+  document.body.style.userSelect = '';
+  document.body.style.cursor = '';
+  document.querySelectorAll('.fd-row').forEach(function (r) {
+    r.classList.remove('dragging', 'drop-above', 'drop-below', 'drop-left', 'drop-right');
+  });
+  if (!p || !p.active || p.target < 0) return;
+  var stopClick = function (ev) { ev.stopPropagation(); };
+  document.addEventListener('click', stopClick, true);
+  setTimeout(function () { document.removeEventListener('click', stopClick, true); }, 0);
+  var from = p.from;
+  var to = p.after ? p.target + 1 : p.target;
+  if (from === to) return;
+  var moved = FIELDS.splice(from, 1)[0];
+  if (from < to) to -= 1;
+  to = Math.max(0, Math.min(to, FIELDS.length));
+  FIELDS.splice(to, 0, moved);
+  fdSel = to;
+  renderFields();
+  renderProps();
+  updateFdMeta();
+  toast('字段顺序已调整');
 }
 
 function fdDragStart(e, i) {
