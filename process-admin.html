@@ -1514,19 +1514,6 @@ tbody tr:hover td { background: #fafbfc; }
   </div>
 </div>
 
-<!-- 新增表单绑定弹层 -->
-<div class="mask" id="fbMask" onclick="closeFbAdd()"></div>
-<div id="fbBox" style="display:none;position:fixed;left:50%;top:34%;transform:translate(-50%,-50%);width:460px;max-width:92vw;background:#fff;border-radius:10px;box-shadow:0 16px 48px rgba(15,23,42,.22);z-index:1310;padding:20px 22px 16px">
-  <div style="font-size:15px;font-weight:600;color:#0f172a">新增表单绑定</div>
-  <div class="prop-row" style="margin-top:14px"><div class="prop-label">业务类型 <span style="color:#b42318">*</span></div><input class="prop-input" id="fbBizType" placeholder="如：差旅费"></div>
-  <div class="prop-row"><div class="prop-label">表单 <span style="color:#b42318">*</span></div><select class="prop-select" id="fbForm" onchange="fbSyncKey()"></select></div>
-  <div class="prop-row"><div class="prop-label">表单 Key <span style="color:#b42318">*</span></div><input class="prop-input mono" id="fbKey" placeholder="小写字母开头，可含数字与下划线"></div>
-  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
-    <button class="btn" onclick="closeFbAdd()">取消</button>
-    <button class="btn btn-primary" onclick="saveFbAdd()">确定</button>
-  </div>
-</div>
-
 <!-- 流程详情抽屉 -->
 <div class="mask" id="mask" onclick="closeDrawer()"></div>
 <div class="drawer" id="drawer">
@@ -3917,6 +3904,8 @@ function renderCustomRules() {
 function openFormBinding(id) {
   _fbModelId = id;
   _fbIndex = 0;
+  _fbAdding = false;
+  _fbDraft = null;
   renderFormBinding();
 }
 
@@ -3963,47 +3952,50 @@ function fbSetKey(v) {
   renderFormBinding();
 }
 
-/* 新增表单绑定：业务类型 + 启用表单 + 表单 Key */
-function openFbAdd() {
+/* 新增表单绑定：在抽屉内行内填写，不弹窗 */
+var _fbAdding = false;
+var _fbDraft = null;
+
+function fbStartAdd() {
   var m = MODELS.filter(function (x) { return x.id === _fbModelId; })[0];
-  if (!m) return;
-  var forms = FORMS.filter(function (f) { return f.state === '启用'; });
-  if (!forms.length) return toast('表单管理中没有启用的表单');
-  document.getElementById('fbForm').innerHTML = forms.map(function (f) {
-    return '<option value="' + esc(f.name) + '">' + esc(f.name) + '（' + f.type + ' · ' + (f.ver || 'v1') + '）</option>';
-  }).join('');
-  document.getElementById('fbBizType').value = '';
-  fbSyncKey();
-  document.getElementById('fbMask').classList.add('show');
-  document.getElementById('fbBox').style.display = 'block';
+  if (!m || _fbAdding) return;
+  if (!FORMS.some(function (f) { return f.state === '启用'; })) return toast('表单管理中没有启用的表单');
+  _fbAdding = true;
+  _fbDraft = { bizType: '', globalForm: '', key: '' };
+  renderFormBinding();
 }
 
-function fbSyncKey() {
+function fbCancelAdd() {
+  _fbAdding = false;
+  _fbDraft = null;
+  renderFormBinding();
+}
+
+function fbDraftBiz(v) { if (_fbDraft) _fbDraft.bizType = v; }
+function fbDraftKey(v) { if (_fbDraft) _fbDraft.key = v; }
+
+function fbDraftForm(v) {
+  if (!_fbDraft) return;
   var m = MODELS.filter(function (x) { return x.id === _fbModelId; })[0];
-  if (!m) return;
-  var name = document.getElementById('fbForm').value;
-  var f = FORMS.filter(function (x) { return x.name === name; })[0] || {};
+  var f = FORMS.filter(function (x) { return x.name === v; })[0] || {};
+  var bs = m ? ensureFormBindings(m) : [];
   var base = f.key || 'form';
-  var bs = ensureFormBindings(m);
   var key = base;
   var i = 2;
   while (bs.some(function (b) { return b.key === key; })) key = base + '_' + i++;
-  document.getElementById('fbKey').value = key;
+  _fbDraft.globalForm = v;
+  _fbDraft.key = key;
+  renderFormBinding();
 }
 
-function closeFbAdd() {
-  document.getElementById('fbMask').classList.remove('show');
-  document.getElementById('fbBox').style.display = 'none';
-}
-
-function saveFbAdd() {
+function fbSaveAdd() {
   var m = MODELS.filter(function (x) { return x.id === _fbModelId; })[0];
-  if (!m) return;
-  var name = document.getElementById('fbForm').value;
-  var biz = document.getElementById('fbBizType').value.trim();
-  var key = document.getElementById('fbKey').value.trim();
-  if (!name) return toast('请选择表单');
+  if (!m || !_fbDraft) return;
+  var name = _fbDraft.globalForm;
+  var biz = String(_fbDraft.bizType || '').trim();
+  var key = String(_fbDraft.key || '').trim();
   if (!biz) return toast('请填写业务类型');
+  if (!name) return toast('请选择表单');
   if (!key) return toast('请填写表单 Key');
   if (!/^[a-z][a-z0-9_]{1,31}$/.test(key)) return toast('表单 Key 需小写字母开头，可含数字与下划线');
   var bs = ensureFormBindings(m);
@@ -4014,9 +4006,26 @@ function saveFbAdd() {
   }
   bs.push({ key: key, bizType: biz, globalForm: name, stageForms: {} });
   _fbIndex = bs.length - 1;
-  closeFbAdd();
+  _fbAdding = false;
+  _fbDraft = null;
   renderFormBinding();
   toast('已新增表单绑定「' + biz + '」');
+}
+
+/* 行内新增表单的编辑行 */
+function fbAddRowHtml() {
+  if (!_fbAdding || !_fbDraft) return '';
+  var forms = FORMS.filter(function (f) { return f.state === '启用'; });
+  var opts = '<option value="">请选择表单</option>' + forms.map(function (f) {
+    return '<option value="' + esc(f.name) + '"' + (f.name === _fbDraft.globalForm ? ' selected' : '') + '>' + esc(f.name) + '（' + (f.ver || 'v1') + '）</option>';
+  }).join('');
+  return '<div class="fb-inline-add">' +
+    '<input class="prop-input" placeholder="业务类型，如：差旅费" value="' + esc(_fbDraft.bizType) + '" oninput="fbDraftBiz(this.value)">' +
+    '<select class="prop-select" onchange="fbDraftForm(this.value)">' + opts + '</select>' +
+    '<input class="prop-input mono" placeholder="表单 Key" value="' + esc(_fbDraft.key) + '" oninput="fbDraftKey(this.value)">' +
+    '<button class="btn btn-sm btn-primary" onclick="fbSaveAdd()">保存</button>' +
+    '<button class="btn btn-sm" onclick="fbCancelAdd()">取消</button>' +
+    '</div>';
 }
 
 function renderFormBinding() {
@@ -4027,8 +4036,8 @@ function renderFormBinding() {
     simpleDrawer('关联表单 · ' + m.name, '从表单管理中选择已启用表单，绑定到当前流程',
       '<div class="section-title">表单清单</div>' +
       '<div class="fb-bar"><span class="muted">尚未关联表单；一个流程可绑定多个表单，表单 Key 对应一种业务类型</span>' +
-      '<button class="btn btn-sm" onclick="openFbAdd()">+ 新增表单绑定</button></div>' +
-      '<div class="empty" style="padding:32px;text-align:center">暂无表单绑定，点击「+ 新增表单绑定」从表单管理选择已启用表单</div>' +
+      '<button class="btn btn-sm" onclick="fbStartAdd()">+ 新增表单绑定</button></div>' +
+      (fbAddRowHtml() || '<div class="empty" style="padding:32px;text-align:center">暂无表单绑定，点击「+ 新增表单绑定」从表单管理选择已启用表单</div>') +
       '<div class="hint" style="margin-top:10px">未绑定表单的流程不可发起、不可调试；发布时会二次确认。</div>');
     document.getElementById('drawer').style.width = '960px';
     return;
@@ -4069,8 +4078,9 @@ function renderFormBinding() {
   }).join('') || '<tr><td colspan="3" class="empty">尚未发布，发布后自动生成表单版本</td></tr>';
   var html = '<div class="section-title">表单清单</div>' +
     '<div class="fb-bar"><span class="muted">一个流程可绑定多个表单，表单 Key 对应一种业务类型</span>' +
-    '<button class="btn btn-sm" onclick="openFbAdd()">+ 新增表单绑定</button></div>' +
+    '<button class="btn btn-sm" onclick="fbStartAdd()">+ 新增表单绑定</button></div>' +
     '<table class="mini-table"><thead><tr><th>业务类型</th><th>表单 Key</th><th>全局表单</th><th>状态</th><th>环节表单</th><th style="width:110px">操作</th></tr></thead><tbody>' + list + '</tbody></table>' +
+    fbAddRowHtml() +
     '<div class="fb-edit"><div class="prop-row"><div class="prop-label">当前业务类型</div><input class="prop-input" value="' + esc(cur.bizType) + '" onchange="fbSetBizType(this.value)"></div>' +
     '<div class="prop-row"><div class="prop-label">表单 Key</div><input class="prop-input mono" value="' + esc(cur.key) + '" onchange="fbSetKey(this.value)"></div></div>' +
     '<div class="section-title">表单树</div><div class="fb-tree">' + tree + '</div>' +
