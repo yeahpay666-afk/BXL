@@ -231,6 +231,7 @@ tbody tr:last-child td { border-bottom: none; }
 }
 .nd-form { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 24px; }
 .nd-form .sf-full { grid-column: 1 / -1; }
+.nd-form .fd-search { height: 32px; border-radius: 3px; border-color: #dcdfe5; }
 .nd-form .sf-row input, .nd-form .sf-row select, .nd-form .sf-row textarea { width: 100%; box-sizing: border-box; }
 @media (max-width: 900px) {
   .nd-form .sf-row { grid-column: 1 / -1 !important; }
@@ -488,6 +489,20 @@ tbody tr:last-child td { border-bottom: none; }
 }
 .fd-input::placeholder, .fd-textarea::placeholder { color: #b6c2d2; }
 .fd-input:focus, .fd-textarea:focus { border-color: #2f6fe4; }
+.fd-search {
+  display: flex; align-items: center; gap: 6px; height: 34px;
+  border: 1px solid #e2e8f0; border-radius: 6px; padding: 0 10px; background: #fff;
+}
+.fd-search .ico { color: #9aa1ab; font-size: 13px; line-height: 1; }
+.fd-search input {
+  flex: 1; min-width: 0; height: 100%; border: none; outline: none; background: transparent;
+  font-size: 13px; color: #1e293b;
+}
+.fd-search input::placeholder { color: #b6c2d2; }
+.fd-color-row { display: flex; gap: 6px; align-items: center; }
+.fd-color-row input[type=color] {
+  width: 28px; height: 28px; padding: 0; border: 1px solid #e2e8f0; border-radius: 4px; background: #fff;
+}
 .fd-textarea { height: 70px; padding: 8px 10px; resize: vertical; }
 .fd-static {
   height: 34px; border: 1px solid #e8eef6; border-radius: 6px; display: flex; align-items: center;
@@ -1456,6 +1471,7 @@ tbody tr:hover td { background: #fafbfc; }
         <div class="fd-left-tip">控件可拖入表单，字段可拖拽排序</div>
         <div class="fd-group">基础控件</div>
         <div class="fd-comp" draggable="true" ondragstart="fdCompDragStart(event,'text')" ondragend="fdDragEnd()" onclick="addComp('text')"><span class="fd-comp-icon">文</span>单行文本</div>
+        <div class="fd-comp" draggable="true" ondragstart="fdCompDragStart(event,'search')" ondragend="fdDragEnd()" onclick="addComp('search')"><span class="fd-comp-icon">搜</span>搜索</div>
         <div class="fd-comp" draggable="true" ondragstart="fdCompDragStart(event,'textarea')" ondragend="fdDragEnd()" onclick="addComp('textarea')"><span class="fd-comp-icon">段</span>多行文本</div>
         <div class="fd-comp" draggable="true" ondragstart="fdCompDragStart(event,'number')" ondragend="fdDragEnd()" onclick="addComp('number')"><span class="fd-comp-icon">数</span>数字</div>
         <div class="fd-comp" draggable="true" ondragstart="fdCompDragStart(event,'amount')" ondragend="fdDragEnd()" onclick="addComp('amount')"><span class="fd-comp-icon">额</span>金额</div>
@@ -1930,7 +1946,7 @@ function fieldPermFor(formName, stage, f) {
   var p = FORM_PERM[formName];
   var st = p && p.field && p.field.__default && p.field.__default[stage];
   if (st && st[f.id]) return st[f.id];
-  if (stage === '发起') return f.required ? '必填' : (f.type === 'note' ? '隐藏' : '可编辑');
+  if (stage === '发起') return f.required ? '必填' : '可编辑';
   return '只读';
 }
 
@@ -2046,7 +2062,7 @@ function startCtrl(f, i, span) {
   span = span || 12;
   var wrapStyle = ' class="sf-row" style="grid-column: span ' + span + '"';
   if (f.type === 'note') {
-    return '<div' + wrapStyle + '><div class="fd-note">' + esc(f.desc || f.label) + '</div></div>';
+    return '<div' + wrapStyle + '><div class="fd-note" style="' + noteStyle(f) + '">' + esc(f.desc || f.label) + '</div></div>';
   }
   if (f.type === 'group') {
     return '<div class="sf-row" style="grid-column: span 12;margin:18px 0 10px"><div class="fd-group-name">' + esc(f.label) + '</div></div>';
@@ -2070,6 +2086,9 @@ function startCtrl(f, i, span) {
   switch (f.type) {
     case 'textarea':
       input = '<textarea class="prop-area" id="' + id + '" rows="3" placeholder="' + esc(f.placeholder || '请输入') + '"></textarea>';
+      break;
+    case 'search':
+      input = '<div class="fd-search"><span class="ico">⌕</span><input id="' + id + '" placeholder="' + esc(f.placeholder || '请输入关键词搜索') + '"></div>';
       break;
     case 'number':
     case 'amount':
@@ -4474,6 +4493,7 @@ function saveDesign(kind) {
 /* ===== 表单设计器（参考飞书审批表单） ===== */
 var FD_TYPE = {
   text: { label: '单行文本', icon: '文' },
+  search: { label: '搜索', icon: '搜' },
   textarea: { label: '多行文本', icon: '段' },
   number: { label: '数字', icon: '数' },
   amount: { label: '金额', icon: '额' },
@@ -4756,9 +4776,18 @@ function publishFormVersion(ver) {
   toast('表单版本 ' + ver + ' 已发布，成为当前版本');
 }
 
+function noteStyle(f) {
+  var t = f.tx || {};
+  var css = 'color:' + (t.color || '#64748b') + ';font-size:' + (t.size || 12) + 'px;text-align:' + (t.align || 'left') + ';';
+  if (t.bold) css += 'font-weight:600;';
+  if (t.bg) css += 'background:' + t.bg + ';';
+  return css;
+}
+
 function ctrlHTML(f) {
   var ph = esc(f.placeholder || '');
   if (f.type === 'textarea') return '<textarea class="fd-textarea" readonly placeholder="' + (ph || '请输入') + '"></textarea>';
+  if (f.type === 'search') return '<div class="fd-search"><span class="ico">⌕</span><input readonly placeholder="' + (ph || '请输入关键词搜索') + '"></div>';
   if (f.type === 'number') return '<input class="fd-input" readonly placeholder="' + (ph || '请输入数字') + '">';
   if (f.type === 'amount') return '<div style="position:relative"><span style="position:absolute;left:10px;top:7px;color:#9aa1ab;font-size:13px">¥</span><input class="fd-input" readonly style="padding-left:24px" placeholder="' + (ph || '请输入金额') + '"></div>';
   if (f.type === 'date') return '<input class="fd-input" readonly placeholder="' + (ph || '请选择日期') + '">';
@@ -4785,7 +4814,7 @@ function ctrlHTML(f) {
       '<tr>' + cols.map(function () { return '<td class="muted">—</td>'; }).join('') + '</tr></tbody></table>' +
       '<div style="padding:6px 9px;font-size:12px;color:#2f6fe4">+ 添加一行</div></div>';
   }
-  if (f.type === 'note') return '<div class="fd-note">' + esc(f.desc || '说明文字：用于填写提示，不参与审批流转') + '</div>';
+  if (f.type === 'note') return '<div class="fd-note" style="' + noteStyle(f) + '">' + esc(f.desc || '说明文字：用于填写提示，不参与审批流转') + '</div>';
   return '<input class="fd-input" readonly placeholder="' + (ph || '请输入') + '">';
 }
 
@@ -4878,14 +4907,36 @@ function renderProps() {
       '<option value="half"' + (f.width === 'half' ? ' selected' : '') + '>1/2 行（两列）</option>' +
       '<option value="twothird"' + (f.width === 'twothird' ? ' selected' : '') + '>2/3 行</option>' +
       '<option value="third"' + (f.width === 'third' ? ' selected' : '') + '>1/3 行（三列）</option>' +
-      '<option value="quarter"' + (f.width === 'quarter' ? ' selected' : '') + '>1/4 行（四列）</option></select></div>' +
-      '<div class="fd-prop"><div class="fd-prop-label">提示文字</div>' +
-      '<input class="fd-prop-input" value="' + esc(f.placeholder) + '" placeholder="如：请输入合同名称" oninput="setFieldProp(\'placeholder\',this.value)"></div>' +
-      '<div class="fd-prop"><div class="fd-prop-label">字段说明</div>' +
-      '<textarea class="fd-prop-area" placeholder="填写说明，显示在控件下方" onchange="setFieldProp(\'desc\',this.value)">' + esc(f.desc) + '</textarea></div>' +
-      '<label class="fd-switch-row">必填<input type="checkbox"' + (f.required ? ' checked' : '') + ' onchange="setFieldProp(\'required\',this.checked)"></label>' +
-      '<label class="fd-switch-row">参与流程条件<input type="checkbox"' + (f.condition ? ' checked' : '') + ' onchange="setFieldProp(\'condition\',this.checked)"></label>' +
-      '<label class="fd-switch-row">列表可见<input type="checkbox"' + (f.list !== false ? ' checked' : '') + ' onchange="setFieldProp(\'list\',this.checked)"></label>';
+      '<option value="quarter"' + (f.width === 'quarter' ? ' selected' : '') + '>1/4 行（四列）</option></select></div>';
+    if (f.type !== 'note') {
+      html += '<div class="fd-prop"><div class="fd-prop-label">提示文字</div>' +
+        '<input class="fd-prop-input" value="' + esc(f.placeholder) + '" placeholder="如：请输入合同名称" oninput="setFieldProp(\'placeholder\',this.value)"></div>';
+    }
+    html += '<div class="fd-prop"><div class="fd-prop-label">' + (f.type === 'note' ? '文字内容' : '字段说明') + '</div>' +
+      '<textarea class="fd-prop-area" placeholder="' + (f.type === 'note' ? '输入说明文字内容' : '填写说明，显示在控件下方') + '" onchange="setFieldProp(\'desc\',this.value)">' + esc(f.desc) + '</textarea></div>';
+    if (f.type !== 'note') {
+      html += '<label class="fd-switch-row">必填<input type="checkbox"' + (f.required ? ' checked' : '') + ' onchange="setFieldProp(\'required\',this.checked)"></label>' +
+        '<label class="fd-switch-row">参与流程条件<input type="checkbox"' + (f.condition ? ' checked' : '') + ' onchange="setFieldProp(\'condition\',this.checked)"></label>' +
+        '<label class="fd-switch-row">列表可见<input type="checkbox"' + (f.list !== false ? ' checked' : '') + ' onchange="setFieldProp(\'list\',this.checked)"></label>';
+    }
+  }
+  if (f.type === 'note') {
+    var tx = f.tx || {};
+    html += '<div class="fd-prop"><div class="fd-prop-label">文字颜色</div>' +
+      '<div class="fd-color-row"><input type="color" value="' + (tx.color || '#64748b') + '" onchange="setNoteStyle(\'color\',this.value)">' +
+      '<input class="fd-prop-input" value="' + esc(tx.color || '#64748b') + '" onchange="setNoteStyle(\'color\',this.value)"></div></div>' +
+      '<div class="fd-prop"><div class="fd-prop-label">背景色</div>' +
+      '<div class="fd-color-row"><input type="color" value="' + (tx.bg || '#f8fafc') + '" onchange="setNoteStyle(\'bg\',this.value)">' +
+      '<input class="fd-prop-input" value="' + esc(tx.bg || '#f8fafc') + '" onchange="setNoteStyle(\'bg\',this.value)"></div></div>' +
+      '<div class="fd-prop"><div class="fd-prop-label">字号</div><select class="fd-prop-select" onchange="setNoteStyle(\'size\',this.value)">' +
+      [12, 13, 14, 16, 18, 20].map(function (s) {
+        return '<option value="' + s + '"' + (Number(tx.size || 12) === s ? ' selected' : '') + '>' + s + ' px</option>';
+      }).join('') + '</select></div>' +
+      '<div class="fd-prop"><div class="fd-prop-label">对齐</div><select class="fd-prop-select" onchange="setNoteStyle(\'align\',this.value)">' +
+      [['left', '左对齐'], ['center', '居中'], ['right', '右对齐']].map(function (a) {
+        return '<option value="' + a[0] + '"' + ((tx.align || 'left') === a[0] ? ' selected' : '') + '>' + a[1] + '</option>';
+      }).join('') + '</select></div>' +
+      '<label class="fd-switch-row">加粗<input type="checkbox"' + (tx.bold ? ' checked' : '') + ' onchange="setNoteStyle(\'bold\',this.checked)"></label>';
   }
 
   if (f.type === 'select' || f.type === 'radio' || f.type === 'checkbox') {
@@ -5118,6 +5169,15 @@ function applyFieldDefaults(fs) {
     var el = document.getElementById('sf_' + i);
     if (el && 'value' in el) el.value = v;
   });
+}
+
+function setNoteStyle(k, v) {
+  var f = FIELDS[fdSel];
+  if (!f) return;
+  f.tx = f.tx || { color: '#64748b', size: 12, align: 'left', bold: false, bg: '#f8fafc' };
+  f.tx[k] = v;
+  renderFields();
+  renderProps();
 }
 
 function setFormMeta(k, v) {
@@ -6049,7 +6109,7 @@ function fieldPermVal(obj, stage, f) {
   var p = formPerm(permFormName);
   var st = p.field[obj] && p.field[obj][stage];
   if (st && st[f.id]) return st[f.id];
-  if (stage === '发起') return f.required ? '必填' : (f.type === 'note' ? '隐藏' : '可编辑');
+  if (stage === '发起') return f.required ? '必填' : '可编辑';
   return '只读';
 }
 
