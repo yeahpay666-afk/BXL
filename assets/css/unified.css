@@ -98,6 +98,3 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   outline:2px solid rgba(47,111,228,.35); outline-offset:2px;
 }
 .cell-amount,.cell-time-sm,.wait-text,.mono{ font-variant-numeric:tabular-nums; }
-
-/* 用户模式：只保留用户侧导航 */
-body.user-mode .sub-nav-item.admin-only{ display:none; }
