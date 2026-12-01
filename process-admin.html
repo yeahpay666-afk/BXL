@@ -1159,7 +1159,7 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th style="width:22%">流程名称</th><th>定义 Key</th><th>版本</th><th>实例数</th><th>在途</th><th>部署时间</th><th>状态</th><th style="width:240px">操作</th></tr>
+            <tr><th style="width:22%">流程名称</th><th>定义 Key</th><th>版本</th><th>实例数</th><th>在途</th><th>部署时间</th><th>状态</th><th style="width:300px">操作</th></tr>
           </thead>
           <tbody id="definitionBody"></tbody>
         </table>
@@ -2119,6 +2119,11 @@ function recordFormVersion(m) {
   m.formVersions.unshift({ pver: m.ver, at: nowMd(), items: items });
 }
 
+/* 已发布流程初始化当前版本的流程表单快照 */
+MODELS.forEach(function (m) {
+  if (m.state === '已发布' && !(m.formVersions || []).length) recordFormVersion(m);
+});
+
 function startFieldsOf(m) {
   var n = formNameOf(m);
   if (FORM_FIELDS[n]) return FORM_FIELDS[n];
@@ -2952,7 +2957,8 @@ function renderDefinition() {
       '<td>' + d.running + '</td>' +
       '<td class="muted">' + d.at + '</td>' +
       '<td><span class="pill ' + pill(d.state) + '">' + d.state + '</span></td>' +
-      '<td><button class="btn-link" onclick="openDefDetail(\'' + d.key + '\')">详情</button>' +
+      '<td><button class="btn-link" onclick="openFormBindingByKey(\'' + d.key + '\')">表单关联</button>' +
+      '<button class="btn-link" onclick="openDefDetail(\'' + d.key + '\')">详情</button>' +
       (d.state === '启用' ? '<button class="btn-link" onclick="openDefDebug(\'' + d.key + '\')">调试</button>' : '') +
       (d.state !== '停用' ? '<button class="btn-link" onclick="toggleDef(\'' + d.key + '\')">' + (d.state === '启用' ? '挂起' : '恢复') + '</button>' : '') +
       '<button class="btn-link" onclick="openDefExport(\'' + d.key + '\')">导出</button></td></tr>';
@@ -2962,6 +2968,13 @@ function renderDefinition() {
 
 function defModelOf(key) {
   return MODELS.filter(function (m) { return m.key === key; })[0] || null;
+}
+
+/* 流程定义 → 表单关联：复用流程表单配置抽屉 */
+function openFormBindingByKey(key) {
+  var m = defModelOf(key);
+  if (!m) return toast('未找到对应流程模型');
+  openFormBinding(m.id);
 }
 
 function openDefDetail(key) {
