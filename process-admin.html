@@ -1389,7 +1389,10 @@ tbody tr:hover td { background: #fafbfc; }
     </div>
     <div class="prop-row">
       <div class="prop-label" id="rbParamLabel">动作参数</div>
-      <input class="prop-input" id="rbParam" placeholder="如：角色「财务总监」/ 节点「总裁审批」/ https://...">
+      <div style="display:flex;gap:8px;align-items:center">
+        <input class="prop-input" id="rbParam" placeholder="如：角色「财务总监」/ 节点「总裁审批」/ https://...">
+        <button type="button" class="btn" id="rbPickPerson" style="display:none" onclick="pickRulePerson()">选择人员</button>
+      </div>
     </div>
     <div class="prop-row">
       <div class="prop-label">优先级（数字越小越先匹配）</div>
@@ -3386,7 +3389,7 @@ function openMigrateForm() {
   simpleDrawer('新建迁移批次', '按分类整批迁入，迁完后该分类流程在中台发起',
     '<div class="cat-grid">' +
       '<div class="prop-row"><div class="prop-label">批次号</div><input class="prop-input" id="mgBatch" value="' + next + '" readonly></div>' +
-      '<div class="prop-row"><div class="prop-label">负责人 <i class="req">*</i></div><input class="prop-input" id="mgOwner" maxlength="20" placeholder="如：叶佩"></div>' +
+      '<div class="prop-row"><div class="prop-label">负责人 <i class="req">*</i></div><div style="display:flex;gap:8px;align-items:center"><input class="prop-input" id="mgOwner" readonly placeholder="从组织架构选择"><button type="button" class="btn" onclick="pickPersonInto(\'mgOwner\',\'选择迁移负责人\')" style="white-space:nowrap;flex-shrink:0">选择</button></div></div>' +
     '</div>' +
     '<div class="prop-row"><div class="prop-label">迁移范围 <i class="req">*</i></div>' +
       '<select class="prop-select" id="mgScope">' +
@@ -3402,7 +3405,7 @@ function openMigrateForm() {
 
 function saveMigrateForm() {
   var owner = document.getElementById('mgOwner').value.trim();
-  if (!owner) return toast('请填写负责人');
+  if (!owner) return toast('请选择负责人');
   var scope = document.getElementById('mgScope').value;
   var count = document.getElementById('mgCount').value || '0';
   var plan = document.getElementById('mgPlan').value || '—';
@@ -3558,6 +3561,18 @@ function syncRuleType() {
   document.getElementById('rbActionLabel').textContent = map[1];
   document.getElementById('rbParamLabel').textContent = map[2];
   document.getElementById('rbParam').placeholder = map[3];
+  var pickBtn = document.getElementById('rbPickPerson');
+  if (pickBtn) pickBtn.style.display = type === 'assign' ? '' : 'none';
+}
+
+/* 规则参数涉及人员时，同样按组织架构选择到人 */
+function pickRulePerson() {
+  var el = document.getElementById('rbParam');
+  if (!el) return;
+  var cur = String(el.value || '').trim();
+  openPick('person', '选择办理人', '按组织架构逐级选择到人', cur ? [cur] : [], function (sel) {
+    el.value = sel && sel[0] ? pickPersonName(sel[0]) : '';
+  });
 }
 
 function openRuleBuilder(id) {
@@ -4150,7 +4165,7 @@ function openCreateFlow() {
       '<div class="prop-row"><div class="prop-label">流程名称 <i class="req">*</i></div><input class="prop-input" id="nfName" maxlength="30" placeholder="如：合同评审流程"></div>' +
       '<div class="prop-row"><div class="prop-label">业务分类 <i class="req">*</i></div><select class="prop-select" id="nfCat">' + options + '</select></div>' +
       '<div class="prop-row"><div class="prop-label">流程 Key</div><input class="prop-input" id="nfKey" value="' + key + '" readonly></div>' +
-      '<div class="prop-row"><div class="prop-label">流程管理员 <i class="req">*</i></div><input class="prop-input" id="nfOwner" maxlength="20" placeholder="如：叶佩"></div>' +
+      '<div class="prop-row"><div class="prop-label">流程管理员 <i class="req">*</i></div><div style="display:flex;gap:8px;align-items:center"><input class="prop-input" id="nfOwner" readonly placeholder="从组织架构选择"><button type="button" class="btn" onclick="pickPersonInto(\'nfOwner\',\'选择流程管理员\')" style="white-space:nowrap;flex-shrink:0">选择</button></div></div>' +
       '<div class="prop-row"><div class="prop-label">关联表单</div><select class="prop-select" id="nfForm">' + formOptions + '</select></div>' +
       '<div class="prop-row"><div class="prop-label">谁可以发起 <i class="req">*</i></div><select class="prop-select" id="nfScope" onchange="toggleScopeInput()"><option>全公司</option><option>指定部门</option><option>指定人员</option></select></div>' +
       '<div class="prop-row" id="nfScopeRow" style="display:none"><div class="prop-label">适用范围</div><div class="pick-field"><div class="pick-chips" id="nfScopeChips"><span class="pick-empty">未选择部门</span></div><button type="button" class="pick-add" id="nfScopeBtn" onclick="openScopePicker()">+ 选择部门</button></div></div>' +
@@ -4205,6 +4220,19 @@ function openPick(mode, title, sub, sel, cb) {
   renderPickerList();
   document.getElementById('pickMask').classList.add('show');
   document.getElementById('pickBox').classList.add('show');
+}
+
+/* 人员类字段统一从组织架构逐级选择到人 */
+function pickPersonName(v) {
+  return String(v || '').split('-')[0];
+}
+function pickPersonInto(id, title) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  var cur = String(el.value || '').trim();
+  openPick('person', title || '选择人员', '按组织架构逐级选择到人，展示格式：姓名-部门-职位', cur ? [cur] : [], function (sel) {
+    el.value = sel && sel[0] ? pickPersonName(sel[0]) : '';
+  });
 }
 
 function openScopePicker() {
@@ -4312,7 +4340,7 @@ function createFlowNext() {
   var scope = document.getElementById('nfScope').value;
   if (!name) return toast('请填写流程名称');
   if (MODELS.some(function (m) { return m.name === name; })) return toast('流程名称「' + name + '」已存在');
-  if (!owner) return toast('请填写流程管理员');
+  if (!owner) return toast('请选择流程管理员');
   /* 表单引用范围校验：按分类限制表单可被哪些流程绑定 */
   var formName = document.getElementById('nfForm').value;
   if (formName) {
@@ -4549,6 +4577,20 @@ function selectNode(i) {
   renderFlowProps();
 }
 
+/* 指定人员：从组织架构选择到人，写回节点审批人 */
+function setNodeApprover(v) {
+  if (v === '__pick') {
+    openPick('person', '选择审批人', '按组织架构逐级选择到人', [], function (sel) {
+      if (!sel || !sel[0]) { renderFlowProps(); return; }
+      NODES[curNode].approver = '指定人员：' + pickPersonName(sel[0]);
+      renderFlowProps();
+    });
+    return;
+  }
+  NODES[curNode].approver = v;
+  renderFlowProps();
+}
+
 function renderFlowProps() {
   var n = NODES[curNode];
   var box = document.getElementById('dzProps');
@@ -4557,11 +4599,14 @@ function renderFlowProps() {
   html += '<div class="prop-row"><div class="prop-label">环节 Key</div><input class="prop-input" value="' + esc(n.key || '') + '" onchange="setNodeKey(\'' + esc(n.key || '') + '\',this.value)"><div class="hint" style="margin-top:4px">环节主键用于条件、事件与业务回写引用，需唯一</div></div>';
   html += '<div class="prop-row"><div class="prop-label">节点名称</div><input class="prop-input" value="' + n.name + '" oninput="setProp(\'name\',this.value)"></div>';
   if (n.type !== 'end' && n.type !== 'condition') {
+    var apprOpts = ['发起人', '直属上级', '部门负责人', '角色「法务专员」', '表单字段：经办人'];
+    if (n.approver && n.approver.indexOf('指定人员：') === 0 && apprOpts.indexOf(n.approver) === -1) apprOpts.push(n.approver);
     html += '<div class="prop-row"><div class="prop-label">审批人类型</div>' +
-      '<select class="prop-select" onchange="setProp(\'approver\',this.value)">' +
-      ['发起人', '直属上级', '部门负责人', '角色「法务专员」', '指定人员：赵磊', '表单字段：经办人'].map(function (o) {
+      '<select class="prop-select" onchange="setNodeApprover(this.value)">' +
+      apprOpts.map(function (o) {
         return '<option' + (n.approver === o ? ' selected' : '') + '>' + o + '</option>';
-      }).join('') + '</select></div>';
+      }).join('') +
+      '<option value="__pick">指定人员（从组织架构选择）…</option></select></div>';
     html += '<div class="prop-row"><div class="prop-label">多人办理规则</div>' +
       '<select class="prop-select" onchange="setProp(\'rule\',this.value)">' +
       ['或签', '会签', '依次审批', '抄送'].map(function (o) {
@@ -6093,7 +6138,7 @@ function openCategoryForm(code) {
     '<div class="cat-grid">' +
       '<div class="prop-row"><div class="prop-label">分类名称 <i class="req">*</i></div><input class="prop-input" id="catName" maxlength="20" placeholder="如：质量类" value="' + (c ? c.name : '') + '"></div>' +
       '<div class="prop-row"><div class="prop-label">分类编码</div><input class="prop-input" id="catCode" readonly value="' + catCode + '" style="background:#f5f7fa;color:#64748b"><div class="hint" style="margin-top:4px">系统自动生成，无需填写</div></div>' +
-      '<div class="prop-row"><div class="prop-label">负责人 <i class="req">*</i></div><input class="prop-input" id="catOwner" maxlength="20" placeholder="如：叶佩" value="' + (c ? c.owner : '') + '"></div>' +
+      '<div class="prop-row"><div class="prop-label">负责人 <i class="req">*</i></div><div style="display:flex;gap:8px;align-items:center"><input class="prop-input" id="catOwner" readonly placeholder="从组织架构选择" value="' + (c ? c.owner : '') + '"><button type="button" class="btn" onclick="pickPersonInto(\'catOwner\',\'选择分类负责人\')" style="white-space:nowrap;flex-shrink:0">选择</button></div></div>' +
       '<div class="prop-row"><div class="prop-label">排序</div><input class="prop-input" id="catSort" type="number" min="1" value="' + (c ? c.sort : nextSort) + '"></div>' +
       '<div class="prop-row"><div class="prop-label">状态</div><select class="prop-select" id="catState"><option' + (!c || c.state === '启用' ? ' selected' : '') + '>启用</option><option' + (c && c.state === '停用' ? ' selected' : '') + '>停用</option></select></div>' +
     '</div>' +
@@ -6122,7 +6167,7 @@ function saveCategory() {
   var editing = window._editingCat;
   if (!name) return toast('请填写分类名称');
   if (!/^[A-Z][A-Z0-9]{1,9}$/.test(code)) return toast('编码需 2-10 位大写字母或数字，且以字母开头');
-  if (!owner) return toast('请填写负责人');
+  if (!owner) return toast('请选择负责人');
   if (CATS.some(function (c) { return c.name === name && c.code !== editing; })) return toast('分类名称「' + name + '」已存在');
   if (CATS.some(function (c) { return c.code === code && c.code !== editing; })) return toast('编码「' + code + '」已存在');
   if (editing) {
