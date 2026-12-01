@@ -70,12 +70,6 @@ body{ background:var(--ux-bg); color:var(--ux-text); }
 .sub-tab{ border-radius:6px; }
 .section-head::before{ background:var(--ux-primary); }
 
-/* 侧栏统一宽度与圆角 */
-.side,.side-nav{ width:210px; }
-.side-item,.side-nav-item{ border-radius:var(--ux-radius-control); }
-.main-content.no-sidebar{ margin-left:210px; }
-@media (max-width:900px){ .main-content.no-sidebar{ margin-left:0; } }
-
 /* 发起目录 */
 .nf-card{ transition:box-shadow .18s,border-color .18s,transform .18s; }
 .nf-card:hover{ border-color:#c9dbfa; box-shadow:var(--ux-shadow-hover); transform:translateY(-1px); }
