@@ -4602,12 +4602,13 @@ function openDesigner(id) {
     }
   } else {
     NODES = [
-      { type: 'start', name: '发起申请', approver: '发起人', rule: '', form: '默认表单', sla: '', back: false },
-      { type: 'approval', name: '直属上级审批', approver: '发起人直属上级', rule: '或签', form: '默认表单', sla: '24', back: true },
+      { type: 'start', name: '发起申请', approver: '发起人', rule: '', form: '继承全局表单', sla: '', back: false },
+      { type: 'approval', name: '直属上级审批', approver: '发起人直属上级', rule: '或签', form: '继承全局表单', sla: '24', back: true },
       { type: 'end', name: '结束', approver: '', rule: '', form: '', sla: '', back: false }
     ];
   }
   ensureNodeKeys(NODES);
+  if (m) syncNodesFromBindings(m);
   FLOW_VARS = (m && m.flowVars && m.flowVars.length)
     ? m.flowVars.map(function (v) { return { key: v.key, label: v.label, type: v.type, def: v.def || '', from: v.from || '' }; })
     : (m ? [
@@ -4809,10 +4810,12 @@ function renderFlowProps() {
         return '<option' + (n.rule === o ? ' selected' : '') + '>' + o + '</option>';
       }).join('') + '</select></div>';
   }
+  var stageVal = stageFormOf(n);
   html += '<div class="prop-row"><div class="prop-label">使用表单</div>' +
-    '<select class="prop-select" onchange="setProp(\'form\',this.value)">' +
-    ['继承全局表单', '合同评审申请表', '合同评审-法务会签页', 'URL 表单'].map(function (o) {
-      return '<option' + (n.form === o ? ' selected' : '') + '>' + o + '</option>';
+    '<select class="prop-select" onchange="setNodeStageForm(this.value)">' +
+    '<option value=""' + (!stageVal ? ' selected' : '') + '>继承全局表单</option>' +
+    FORMS.filter(function (f) { return f.state === '启用'; }).map(function (f) {
+      return '<option value="' + esc(f.name) + '"' + (f.name === stageVal ? ' selected' : '') + '>' + esc(f.name) + '（' + (f.ver || 'v1') + '）</option>';
     }).join('') + '</select></div>';
   if (n.type === 'approval' || n.type === 'countersign') {
     html += '<div class="prop-row"><div class="prop-label">处理时限（小时）</div><input class="prop-input" value="' + n.sla + '" placeholder="留空表示不限制" oninput="setProp(\'sla\',this.value)"></div>';
@@ -4846,8 +4849,52 @@ function insertCondVar(key) {
 
 function setProp(k, v) {
   if (!NODES[curNode]) return;
+  var oldName = NODES[curNode].name;
   NODES[curNode][k] = v;
+  /* 节点改名时同步迁移环节表单的键，避免表单关联树失效 */
+  if (k === 'name' && editModelId && oldName !== v) {
+    var rm = MODELS.filter(function (x) { return x.id === editModelId; })[0];
+    if (rm) {
+      var st = ensureFormBindings(rm)[0].stageForms || {};
+      if (st[oldName]) { st[v] = st[oldName]; delete st[oldName]; }
+    }
+  }
   renderCanvas();
+}
+
+/* 环节表单以「表单关联」树为唯一数据源：设计器只读写绑定里的 stageForms */
+function stageFormOf(n) {
+  var m = editModelId ? MODELS.filter(function (x) { return x.id === editModelId; })[0] : null;
+  if (m) return (ensureFormBindings(m)[0].stageForms || {})[n.name] || '';
+  return (n.form && n.form !== '继承全局表单' && n.form !== '默认表单') ? n.form : '';
+}
+
+function setNodeStageForm(v) {
+  var n = NODES[curNode];
+  if (!n) return;
+  n.form = v || '继承全局表单';
+  var m = editModelId ? MODELS.filter(function (x) { return x.id === editModelId; })[0] : null;
+  if (m) {
+    var b = ensureFormBindings(m)[0];
+    b.stageForms = b.stageForms || {};
+    if (v) b.stageForms[n.name] = v; else delete b.stageForms[n.name];
+    m.updated = nowMd();
+  }
+  renderFlowProps();
+}
+
+function syncNodesFromBindings(m) {
+  var st = ensureFormBindings(m)[0].stageForms || {};
+  NODES.forEach(function (n) { n.form = st[n.name] || '继承全局表单'; });
+}
+
+function syncBindingsFromNodes(m) {
+  var b = ensureFormBindings(m)[0];
+  var st = {};
+  NODES.forEach(function (n) {
+    if (n.form && n.form !== '继承全局表单' && n.form !== '默认表单') st[n.name] = n.form;
+  });
+  b.stageForms = st;
 }
 
 function setNodeKey(oldKey, val) {
@@ -4969,6 +5016,7 @@ function saveDesign(kind) {
       m.nodeList = cloneNodes();
       m.flowVars = cloneVars();
       m.updated = '11-30 10:20';
+      syncBindingsFromNodes(m);
       var vs = ensureVersions(m);
       var draft = draftVerOf(m);
       var maxNum = vs.reduce(function (n, v) { return Math.max(n, parseInt(String(v.ver).replace('v', ''), 10) || 0); }, 0);
@@ -5028,10 +5076,11 @@ function saveDesign(kind) {
     } else {
       var nm = {
         id: Date.now(), name: name, key: nf ? nf.key : 'new_process', cat: nf ? nf.cat : '业务类',
-        ver: 'v1', nodes: NODES.length, nodeList: cloneNodes(), flowVars: cloneVars(), form: (nf && nf.form) || '默认表单', scope: nf ? nf.scope : '全公司',
+        ver: 'v1', nodes: NODES.length, nodeList: cloneNodes(), flowVars: cloneVars(), form: (nf && nf.form) || '', scope: nf ? nf.scope : '全公司',
         state: '已发布', updated: '11-30 10:20', owner: nf ? nf.owner : '叶佩', desc: nf ? nf.desc : ''
       };
       MODELS.unshift(nm);
+      syncBindingsFromNodes(nm);
       /* 回写表单的关联流程，保证表单管理列表与流程建模口径一致 */
       var fmName = String(nm.form || '').replace(/[（(]URL[)）]/g, '').trim();
       var fm = FORMS.filter(function (f) { return f.name === fmName; })[0];
@@ -5063,15 +5112,16 @@ function saveDesign(kind) {
   } else {
     if (editModelId) {
       var d = MODELS.find(function (x) { return x.id === editModelId; });
-      if (d) { d.name = name; d.nodes = NODES.length; d.nodeList = cloneNodes(); d.flowVars = cloneVars(); d.updated = '11-30 10:20'; }
+      if (d) { d.name = name; d.nodes = NODES.length; d.nodeList = cloneNodes(); d.flowVars = cloneVars(); d.updated = '11-30 10:20'; syncBindingsFromNodes(d); }
       renderModel();
     } else {
       var draft = {
         id: Date.now(), name: name, key: nf ? nf.key : 'new_process', cat: nf ? nf.cat : '业务类',
-        ver: 'v0.1', nodes: NODES.length, nodeList: cloneNodes(), flowVars: cloneVars(), form: (nf && nf.form) || '默认表单', scope: nf ? nf.scope : '全公司',
+        ver: 'v0.1', nodes: NODES.length, nodeList: cloneNodes(), flowVars: cloneVars(), form: (nf && nf.form) || '', scope: nf ? nf.scope : '全公司',
         state: '草稿', updated: '11-30 10:20', owner: nf ? nf.owner : '叶佩', desc: nf ? nf.desc : ''
       };
       MODELS.unshift(draft);
+      syncBindingsFromNodes(draft);
       editModelId = draft.id;
       renderModel();
     }
