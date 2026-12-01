@@ -144,6 +144,10 @@ tbody tr:last-child td { border-bottom: none; }
 
 .empty { padding: 60px 20px; text-align: center; color: #9aa1ab; font-size: 13px; }
 
+/* 运行监控：类型、节点、处理人、停留时长、状态不换行 */
+#page-overview td:nth-child(4), #page-overview td:nth-child(6), #page-overview td:nth-child(7),
+#page-overview td:nth-child(8), #page-overview td:nth-child(9) { white-space: nowrap; }
+
 /* 翻页符 */
 .pager {
   display: flex; align-items: center; justify-content: flex-end; gap: 16px;
@@ -1062,8 +1066,8 @@ tbody tr:hover td { background: #fafbfc; }
         <table>
           <thead>
             <tr>
-              <th style="width:16%">实例编号</th><th style="width:20%">流程名称</th><th>业务单据</th>
-              <th>发起人</th><th>当前节点</th><th>当前处理人</th><th>开始时间</th><th>状态</th><th style="width:200px">操作</th>
+              <th style="width:14%">实例编号</th><th style="width:12%">流程名称</th><th style="width:18%">单据名称 / 单号</th>
+              <th>单据类型</th><th>提交人 / 部门</th><th>当前节点</th><th>当前处理人</th><th>停留时长</th><th>状态</th><th style="width:230px">操作</th>
             </tr>
           </thead>
           <tbody id="instanceBody"></tbody>
@@ -1602,14 +1606,14 @@ var MODELS = [
 ];
 
 var INSTANCES = [
-  { id: 'PI-20261127-0012', def: '中台-合同评审', ver: 'v3', biz: '合同评审-HT2026-0891', starter: '李娜', node: '法务会签', handler: '王强 / 陈曦', start: '11-27 09:12', state: '运行中' },
-  { id: 'PI-20261127-0011', def: '中台-费用预支', ver: 'v2', biz: 'FY-2026-0451', starter: '赵磊', node: '财务审核', handler: '张建国', start: '11-26 08:40', state: '运行中', timeout: true },
-  { id: 'PI-20261127-0010', def: '中台-用印申请', ver: 'v1', biz: 'YY-2026-0233', starter: '陈曦', node: '部门审核', handler: '刘洋', start: '11-27 08:05', state: '运行中' },
-  { id: 'PI-20261126-0009', def: '中台-供应商引入', ver: 'v1', biz: 'GYS-2026-0078', starter: '王强', node: '质量部审核', handler: '周敏', start: '11-26 17:20', state: '运行中' },
-  { id: 'PI-20261126-0008', def: '中台-合同评审', ver: 'v2', biz: '合同评审-HT2026-0876', starter: '李娜', node: '总裁审批', handler: '赵磊', start: '11-26 15:10', state: '已挂起' },
-  { id: 'PI-20261126-0007', def: '中台-费用预支', ver: 'v2', biz: 'FY-2026-0433', starter: '孙悦', node: '—', handler: '—', start: '11-26 10:00', state: '已完成' },
-  { id: 'PI-20261125-0006', def: '中台-客户信用额度调整', ver: 'v1', biz: 'XY-2026-0019', starter: '周敏', node: '财务总监', handler: '张建国', start: '11-25 16:30', state: '运行中' },
-  { id: 'PI-20261125-0005', def: '中台-用印申请', ver: 'v1', biz: 'YY-2026-0218', starter: '刘洋', node: '—', handler: '—', start: '11-25 09:40', state: '已终止' }
+  { id: 'PI-20261127-0012', def: '中台-合同评审', ver: 'v3', biz: '合同评审-HT2026-0891', docName: '年度框架协议评审', docType: '合同评审', starter: '李娜', starterDept: '法务部', node: '法务会签', handler: '王强 / 陈曦', start: '11-27 09:12', nodeAt: '11-27 09:20', state: '运行中' },
+  { id: 'PI-20261127-0011', def: '中台-费用预支', ver: 'v2', biz: 'FY-2026-0451', docName: '客户拜访差旅预支', docType: '费用预支', starter: '赵磊', starterDept: '财务部', node: '财务审核', handler: '张建国', start: '11-26 08:40', nodeAt: '11-27 08:40', state: '运行中', timeout: true },
+  { id: 'PI-20261127-0010', def: '中台-用印申请', ver: 'v1', biz: 'YY-2026-0233', docName: '合同用印申请', docType: '用印申请', starter: '陈曦', starterDept: '商务部', node: '部门审核', handler: '刘洋', start: '11-27 08:05', nodeAt: '11-26 17:30', state: '运行中' },
+  { id: 'PI-20261126-0009', def: '中台-供应商引入', ver: 'v1', biz: 'GYS-2026-0078', docName: '供应商引入评审', docType: '供应商准入', starter: '王强', starterDept: '采购中心', node: '质量部审核', handler: '周敏', start: '11-26 17:20', nodeAt: '11-26 17:20', state: '运行中' },
+  { id: 'PI-20261126-0008', def: '中台-合同评审', ver: 'v2', biz: '合同评审-HT2026-0876', docName: '年度框架协议评审', docType: '合同评审', starter: '李娜', starterDept: '法务部', node: '总裁审批', handler: '赵磊', start: '11-26 15:10', nodeAt: '11-26 15:10', state: '已挂起' },
+  { id: 'PI-20261126-0007', def: '中台-费用预支', ver: 'v2', biz: 'FY-2026-0433', docName: '差旅费用报销单', docType: '费用报销', starter: '孙悦', starterDept: '财务部', node: '—', handler: '—', start: '11-26 10:00', nodeAt: '11-26 10:00', state: '已完成' },
+  { id: 'PI-20261125-0006', def: '中台-客户信用额度调整', ver: 'v1', biz: 'XY-2026-0019', docName: '客户信用额度调整', docType: '信用额度调整', starter: '周敏', starterDept: '财务部', node: '财务总监', handler: '张建国', start: '11-25 16:30', nodeAt: '11-25 16:30', state: '运行中' },
+  { id: 'PI-20261125-0005', def: '中台-用印申请', ver: 'v1', biz: 'YY-2026-0218', docName: '合同用印申请', docType: '用印申请', starter: '刘洋', starterDept: '商务部', node: '—', handler: '—', start: '11-25 09:40', nodeAt: '11-25 09:40', state: '已终止' }
 ];
 
 var TASKS = [
@@ -2412,7 +2416,9 @@ function submitStartFlow() {
   var nodeName = firstApp ? firstApp.name : '部门审核';
   INSTANCES.unshift({
     id: 'PI-20261130-' + seq, def: m.name, ver: m.ver, biz: 'SQ-' + seq,
-    starter: '张建国', node: nodeName, handler: '李娜', start: '11-30 15:20', state: '运行中'
+    docName: String(m.name).replace('中台-', '') + '申请', docType: String(m.name).replace('中台-', ''),
+    starter: '张建国', starterDept: CURRENT_USER.dept, node: nodeName, handler: '李娜',
+    start: nowMd(), nodeAt: nowMd(), state: '运行中'
   });
   /* 定义计数由实例汇总回写 */
   syncDefCounts();
@@ -2434,6 +2440,7 @@ var INST_ACT = {
 };
 
 function openInstanceAction(id, act) {
+  if (!canManageFlow()) return toast('暂无权限');
   var i = INSTANCES.find(function (x) { return x.id === id; });
   if (!i) return;
   var cfg = INST_ACT[act];
@@ -2541,35 +2548,66 @@ function renderInstance() {
     return;
   }
   body.innerHTML = rows.map(function (i) {
+    var m = MODELS.filter(function (x) { return x.name === i.def; })[0];
+    var ops = '<button class="btn-link" onclick="showTrace(\'' + i.id + '\')">跟踪</button>';
+    if (i.state === '运行中') {
+      ops += '<button class="btn-link" onclick="openInstanceAction(\'' + i.id + '\',\'suspend\')">挂起</button>' +
+        '<button class="btn-link" onclick="openInstanceAction(\'' + i.id + '\',\'transfer\')">转办</button>';
+    }
+    if (i.state === '已挂起' && !i.suspendedByDef) {
+      ops += '<button class="btn-link" onclick="openInstanceAction(\'' + i.id + '\',\'resume\')">恢复</button>';
+    }
+    if (m && m.state !== '已停用') {
+      ops += '<button class="btn-link danger" onclick="offlineModel(' + m.id + ')">停用</button>';
+    }
+    if (m) {
+      ops += '<button class="btn-link" onclick="monitorDesign(' + m.id + ')">设计</button>';
+    }
     return '<tr>' +
       '<td class="mono">' + i.id + '</td>' +
-      '<td><div class="t-name">' + i.def + '</div><div class="t-sub">' + i.ver + '</div></td>' +
-      '<td>' + i.biz + '</td>' +
-      '<td>' + i.starter + '</td>' +
-      '<td>' + i.node + '</td>' +
-      '<td>' + i.handler + '</td>' +
-      '<td class="muted">' + i.start + '</td>' +
+      '<td><div class="t-name">' + esc(i.def) + '</div><div class="t-sub">' + esc(i.ver) + '</div></td>' +
+      '<td><div class="t-name">' + esc(i.docName || i.biz) + '</div><div class="t-sub">' + esc(i.biz) + '</div></td>' +
+      '<td>' + esc(i.docType || String(i.def).replace('中台-', '')) + '</td>' +
+      '<td><div>' + esc(i.starter) + '</div><div class="t-sub">' + esc(i.starterDept || '—') + '</div></td>' +
+      '<td>' + esc(i.node) + '</td>' +
+      '<td>' + esc(i.handler) + '</td>' +
+      '<td title="节点进入 ' + esc(i.nodeAt || i.start) + '">' + stayText(i) + '</td>' +
       '<td><span class="pill ' + pill(i.state) + '">' + i.state + '</span>' +
       (i.timeout ? ' <span class="pill danger">超时</span>' : '') + '</td>' +
-      '<td style="white-space:nowrap"><button class="btn-link" onclick="showTrace(\'' + i.id + '\')">查看</button>' +
-      '<button class="btn-link" onclick="gotoFlowAdmin(\'' + esc(i.def) + '\')">流程管理</button></td></tr>';
+      '<td style="white-space:nowrap">' + ops + '</td></tr>';
   }).join('');
   paginate('instanceBody', 'instancePager', 'instance', 5);
 }
 
-/* 运行监控只读：流程操作统一回到流程建模，并校验流程管理员权限 */
+/* 运行监控：跟踪只读；挂起 / 转办 / 停用 / 设计需流程管理员 */
 function canManageFlow() {
   return CURRENT_USER.roles.indexOf('流程管理员') > -1;
 }
-function gotoFlowAdmin(defName) {
+function monitorDesign(id) {
   if (!canManageFlow()) return toast('暂无权限');
-  switchPage('model', '流程建模');
-  var kw = document.getElementById('mdKw');
-  if (kw) kw.value = defName;
-  var st = document.getElementById('mdState');
-  if (st) st.value = 'all';
-  renderModel();
-  toast('已定位到「' + defName + '」，可在操作列进行挂起 / 停用');
+  openDesigner(id);
+}
+function traceTime(s) {
+  var m = String(s || '').match(/^(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{2})$/);
+  if (!m) return null;
+  return new Date(2026, +m[1] - 1, +m[2], +m[3], +m[4]);
+}
+function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+function nowMd() {
+  var d = new Date();
+  return pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+function stayText(i) {
+  if (i.state === '已完成' || i.state === '已终止') return '—';
+  var t = traceTime(i.nodeAt || i.start);
+  if (!t) return '—';
+  var mins = Math.floor((Date.now() - t.getTime()) / 60000);
+  if (mins < 1) return '刚刚';
+  var days = Math.floor(mins / 1440);
+  var hours = Math.floor((mins % 1440) / 60);
+  if (days > 0) return days + ' 天' + (hours ? ' ' + hours + ' 小时' : '');
+  if (hours > 0) return hours + ' 小时 ' + (mins % 60) + ' 分';
+  return mins + ' 分钟';
 }
 
 function renderForm() {
@@ -2836,11 +2874,15 @@ function startDefDebug() {
   if (!d) return;
   var biz = document.getElementById('dfBiz').value.trim();
   if (!biz) return toast('请填写业务单据号');
-  var starter = (document.getElementById('dfStarter').value || '').split('-')[0] || '张建国';
+  var starterRaw = document.getElementById('dfStarter').value || '';
+  var starterParts = starterRaw.split('-');
+  var starter = starterParts[0] || '张建国';
   var seq = String(Date.now()).slice(-6);
   var inst = {
     id: 'PI-20261130-' + seq, def: d.name, ver: d.ver, biz: biz,
-    starter: starter, node: '部门审核', handler: '李娜', start: '11-30 15:20', state: '运行中'
+    docName: String(d.name).replace('中台-', '') + '调试单据', docType: String(d.name).replace('中台-', ''),
+    starter: starter, starterDept: starterParts[1] || '—', node: '部门审核', handler: '李娜',
+    start: nowMd(), nodeAt: nowMd(), state: '运行中'
   };
   INSTANCES.unshift(inst);
   syncDefCounts();
@@ -3766,6 +3808,8 @@ function switchTraceTab(key, el) {
   if (el) el.classList.add('active');
   document.getElementById('traceFlow').style.display = key === 'flow' ? '' : 'none';
   document.getElementById('traceModify').style.display = key === 'modify' ? '' : 'none';
+  var td = document.getElementById('traceData');
+  if (td) td.style.display = key === 'data' ? '' : 'none';
 }
 
 function showTrace(id) {
@@ -3778,17 +3822,22 @@ function showTrace(id) {
   document.getElementById('dp-base').innerHTML =
     '<dl class="kv">' +
     '<dt>实例编号</dt><dd class="mono">' + i.id + '</dd>' +
-    '<dt>流程</dt><dd>' + i.def + ' ' + i.ver + '</dd>' +
-    '<dt>业务单据</dt><dd>' + i.biz + '</dd>' +
-    '<dt>发起人</dt><dd>' + i.starter + '</dd>' +
-    '<dt>开始时间</dt><dd>' + i.start + '</dd>' +
-    '<dt>当前节点</dt><dd>' + i.node + '</dd>' +
-    '<dt>当前处理人</dt><dd>' + i.handler + '</dd>' +
+    '<dt>流程</dt><dd>' + esc(i.def) + ' ' + esc(i.ver) + '</dd>' +
+    '<dt>单据名称</dt><dd>' + esc(i.docName || i.biz) + '</dd>' +
+    '<dt>单据类型</dt><dd>' + esc(i.docType || '—') + '</dd>' +
+    '<dt>业务单据</dt><dd>' + esc(i.biz) + '</dd>' +
+    '<dt>提交人 / 部门</dt><dd>' + esc(i.starter) + ' / ' + esc(i.starterDept || '—') + '</dd>' +
+    '<dt>开始时间</dt><dd>' + esc(i.start) + '</dd>' +
+    '<dt>节点进入时间</dt><dd>' + esc(i.nodeAt || i.start) + '</dd>' +
+    '<dt>停留时长</dt><dd>' + stayText(i) + '</dd>' +
+    '<dt>当前节点</dt><dd>' + esc(i.node) + '</dd>' +
+    '<dt>当前处理人</dt><dd>' + esc(i.handler) + '</dd>' +
     '<dt>状态</dt><dd><span class="pill ' + pill(i.state) + '">' + i.state + '</span></dd>' +
     '</dl>' +
     '<div class="trace-tabs">' +
     '<div class="trace-tab active" onclick="switchTraceTab(\'flow\', this)">审批流程</div>' +
     '<div class="trace-tab" onclick="switchTraceTab(\'modify\', this)">修改记录</div>' +
+    '<div class="trace-tab" onclick="switchTraceTab(\'data\', this)">单据信息</div>' +
     '</div>' +
     '<div id="traceFlow">' +
     '<div class="trace-strip">' +
@@ -3815,6 +3864,19 @@ function showTrace(id) {
     '<div class="mod-change"><span class="mod-field">当前节点</span><span class="mod-old">部门审核</span>→ <span class="mod-new">' + i.node + '</span></div></div>' +
     '<div class="mod-item"><div class="mod-top">系统 · ' + i.start + '</div>' +
     '<div class="mod-change"><span class="mod-field">实例状态</span><span class="mod-old">—</span>→ <span class="mod-new">' + i.state + '</span></div></div>' +
+    '</div>' +
+    '<div id="traceData" style="display:none">' +
+    '<dl class="kv">' +
+    '<dt>单据名称</dt><dd>' + esc(i.docName || i.biz) + '</dd>' +
+    '<dt>单据类型</dt><dd>' + esc(i.docType || '—') + '</dd>' +
+    '<dt>业务单号</dt><dd class="mono">' + esc(i.biz) + '</dd>' +
+    '<dt>提交人</dt><dd>' + esc(i.starter) + '</dd>' +
+    '<dt>提交部门</dt><dd>' + esc(i.starterDept || '—') + '</dd>' +
+    '<dt>流程 / 版本</dt><dd>' + esc(i.def) + ' ' + esc(i.ver) + '</dd>' +
+    '<dt>节点进入时间</dt><dd>' + esc(i.nodeAt || i.start) + '</dd>' +
+    '<dt>停留时长</dt><dd>' + stayText(i) + '</dd>' +
+    '<dt>当前节点 / 处理人</dt><dd>' + esc(i.node) + ' / ' + esc(i.handler) + '</dd>' +
+    '</dl>' +
     '</div>';
   document.getElementById('dp-nodes').innerHTML =
     '<div class="empty">实例按发起时的节点快照流转，节点定义可在「版本」中查看</div>';
