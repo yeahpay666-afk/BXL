@@ -4053,15 +4053,15 @@ function renderFormBinding() {
       return '<option value="' + esc(f.name) + '"' + (f.name === sel ? ' selected' : '') + '>' + esc(f.name) + '（' + (f.ver || 'v1') + '）</option>';
     }).join('');
   };
-  var list = binds.map(function (b, i) {
-    var cnt = Object.keys(b.stageForms || {}).filter(function (k) { return b.stageForms[k]; }).length;
+  var tabs = binds.map(function (b, i) {
     var bf = FORMS.filter(function (f) { return f.name === b.globalForm; })[0];
-    var stCell = !bf ? '<span class="pill off">无效</span>' : (bf.state === '启用' ? '<span class="pill on">启用</span>' : '<span class="pill danger">已停用</span>');
-    return '<tr class="' + (i === _fbIndex ? 'fb-on' : '') + '"><td class="t-name">' + esc(b.bizType) + '</td>' +
-      '<td class="mono">' + esc(b.key) + '</td><td>' + esc(b.globalForm || '—') + '</td><td>' + stCell + '</td><td>' + cnt + '</td>' +
-      '<td><button class="btn-link" onclick="fbSelect(' + i + ')">配置</button> ' +
-      '<button class="btn-link danger" onclick="fbRemove(' + i + ')">移除</button></td></tr>';
+    var dot = !bf ? 'off' : (bf.state === '启用' ? 'on' : 'danger');
+    return '<div class="fb-tab' + (i === _fbIndex ? ' active' : '') + '" onclick="fbSelect(' + i + ')">' +
+      esc(b.bizType) + '<i class="fb-tab-dot ' + dot + '"></i></div>';
   }).join('');
+  var curForm = FORMS.filter(function (f) { return f.name === cur.globalForm; })[0];
+  var curState = !curForm ? '<span class="pill off">无效</span>' : (curForm.state === '启用' ? '<span class="pill on">启用</span>' : '<span class="pill danger">已停用</span>');
+  var stageCnt = Object.keys(cur.stageForms || {}).filter(function (k) { return cur.stageForms[k]; }).length;
   var stages = stageNamesOf(m);
   var tree = '<div class="fb-node root"><span class="fb-badge">全局</span><b>全局表单</b>' +
     '<select class="prop-select" onchange="fbSetGlobal(this.value)">' + globalOpts + '</select>' +
@@ -4073,19 +4073,25 @@ function renderFormBinding() {
         '<span class="fb-ver">' + (v ? formVerNo(v) : '继承全局') + '</span></div>';
     }).join('');
   var versions = (m.formVersions || []).slice(0, 6).map(function (v) {
-    var txt = v.items.map(function (it) { return esc(it.bizType) + '：' + esc(it.globalForm) + ' @' + esc(it.globalVer); }).join('；');
+    var it = (v.items || []).filter(function (x) { return x.key === cur.key; })[0];
+    var txt = it
+      ? esc(it.globalForm) + ' @' + esc(it.globalVer) + (Object.keys(it.stageForms || {}).length ? ' · 环节 ' + Object.keys(it.stageForms).length + ' 个' : '')
+      : '<span class="muted">—</span>';
     return '<tr><td class="mono">' + esc(v.pver) + '</td><td>' + esc(v.at) + '</td><td>' + txt + '</td></tr>';
   }).join('') || '<tr><td colspan="3" class="empty">尚未发布，发布后自动生成表单版本</td></tr>';
   var html = '<div class="section-title">表单清单</div>' +
-    '<div class="fb-bar"><span class="muted">一个流程可绑定多个表单，表单 Key 对应一种业务类型</span>' +
+    '<div class="fb-bar"><span class="muted">一个流程可绑定多个表单，点击页签切换；表单 Key 对应一种业务类型</span>' +
     '<button class="btn btn-sm" onclick="fbStartAdd()">+ 新增表单绑定</button></div>' +
-    '<table class="mini-table"><thead><tr><th>业务类型</th><th>表单 Key</th><th>全局表单</th><th>状态</th><th>环节表单</th><th style="width:110px">操作</th></tr></thead><tbody>' + list + '</tbody></table>' +
+    '<div class="fb-tabs">' + tabs + '</div>' +
     fbAddRowHtml() +
+    '<div class="fb-sum"><span class="mono">' + esc(cur.key) + '</span><span>' + esc(cur.globalForm || '未选择表单') + '</span>' + curState +
+    '<span class="muted">环节表单 ' + stageCnt + ' 个</span>' +
+    '<button class="btn-link danger" style="margin-left:auto" onclick="fbRemove(' + _fbIndex + ')">移除该绑定</button></div>' +
     '<div class="fb-edit"><div class="prop-row"><div class="prop-label">当前业务类型</div><input class="prop-input" value="' + esc(cur.bizType) + '" onchange="fbSetBizType(this.value)"></div>' +
     '<div class="prop-row"><div class="prop-label">表单 Key</div><input class="prop-input mono" value="' + esc(cur.key) + '" onchange="fbSetKey(this.value)"></div></div>' +
-    '<div class="section-title">表单树</div><div class="fb-tree">' + tree + '</div>' +
-    '<div class="section-title">版本对应</div>' +
-    '<table class="mini-table"><thead><tr><th style="width:90px">流程版本</th><th style="width:120px">发布时间</th><th>表单版本</th></tr></thead><tbody>' + versions + '</tbody></table>' +
+    '<div class="section-title">表单树 · ' + esc(cur.bizType) + '</div><div class="fb-tree">' + tree + '</div>' +
+    '<div class="section-title">版本对应 · ' + esc(cur.bizType) + '</div>' +
+    '<table class="mini-table"><thead><tr><th style="width:90px">流程版本</th><th style="width:120px">发布时间</th><th>表单版本（当前绑定）</th></tr></thead><tbody>' + versions + '</tbody></table>' +
     '<div class="hint" style="margin-top:10px">发布流程定义时自动记录表单版本快照；在途实例继续按发起时的版本执行。</div>' +
     '<div class="cat-actions"><button class="btn btn-primary" onclick="closeDrawer();toast(\'关联表单已保存\')">保存并关闭</button></div>';
   simpleDrawer('关联表单 · ' + m.name, '流程版本与表单版本同步；全局表单对全部环节生效，环节表单只覆盖指定环节', html);

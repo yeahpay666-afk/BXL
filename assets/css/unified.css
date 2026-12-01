@@ -135,3 +135,21 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .fb-inline-add{ display:flex; gap:8px; align-items:center; margin:10px 0; padding:10px 12px; border:1px dashed #c9dbfa; border-radius:8px; background:#f8fbff; }
 .fb-inline-add .prop-input{ flex:1; min-width:0; }
 .fb-inline-add .prop-select{ width:230px; flex-shrink:0; }
+
+/* 关联表单：页签与摘要 */
+.fb-tabs{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+.fb-tab{
+  display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border:1px solid var(--ux-border);
+  border-radius:8px; background:#fff; font-size:12.5px; color:#334155; cursor:pointer; transition:all .15s;
+}
+.fb-tab:hover{ border-color:#c9dbfa; color:var(--ux-primary); }
+.fb-tab.active{ border-color:var(--ux-primary); color:var(--ux-primary); background:#f5f9ff; }
+.fb-tab-dot{ width:6px; height:6px; border-radius:50%; display:inline-block; }
+.fb-tab-dot.on{ background:#22c55e; }
+.fb-tab-dot.danger{ background:#ef4444; }
+.fb-tab-dot.off{ background:#94a3b8; }
+.fb-sum{
+  display:flex; align-items:center; gap:10px; padding:10px 12px; margin-bottom:10px;
+  border:1px solid var(--ux-border); border-radius:8px; background:#f8fafc; font-size:12.5px; color:#334155;
+}
+.fb-sum .muted{ color:#94a3b8; font-size:11.5px; }
