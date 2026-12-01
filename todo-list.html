@@ -663,10 +663,16 @@
           🔔
           <span class="badge" style="position:absolute;top:-4px;right:-4px;background:#ef4444;color:#fff;font-size:10px;padding:1px 4px;border-radius:8px;min-width:16px;text-align:center;">5</span>
         </div>
-        <div class="header-user">
-          <div class="header-avatar">张</div>
-          <span>张建国</span>
+        <div class="header-user id-switch" onclick="todoToggleId(event)">
+          <div class="header-avatar" id="idAvatar">张</div>
+          <span id="idLabel">张建国</span>
           <span>▼</span>
+          <div class="id-menu" id="idMenu" onclick="event.stopPropagation()">
+            <div class="id-item" data-name="张建国" onclick="todoSetMe('张建国')">张建国 · 市场部</div>
+            <div class="id-item" data-name="李娜" onclick="todoSetMe('李娜')">李娜 · 人力资源部</div>
+            <div class="id-item" data-name="王强" onclick="todoSetMe('王强')">王强 · 采购中心</div>
+            <div class="id-item" data-name="陈曦" onclick="todoSetMe('陈曦')">陈曦 · 法务部</div>
+          </div>
         </div>
       </div>
     </div>
@@ -966,7 +972,8 @@
     }
 
     function personCell(item) {
-      return '<td><div class="person-cell">' + (item.person || '—') + '</div>' +
+      /* 待办列表展示提交人 / 部门（处理人即当前身份，不再单列） */
+      return '<td><div class="person-cell">' + (item.initiator || item.person || '—') + '</div>' +
         (item.dept ? '<div class="person-sub">' + item.dept + '</div>' : '') + '</td>';
     }
 
@@ -1167,6 +1174,7 @@
     }
 
     // ===== 中台单据：就地办理（不再跳转流程中心）=====
+    if (window.todoInitId) window.todoInitId();
     var params = new URLSearchParams(location.search);
     var initTab = params.get('tab');
     var initId = params.get('id');

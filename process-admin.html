@@ -1176,7 +1176,7 @@ tbody tr:hover td { background: #fafbfc; }
         </div>
         <div class="page-actions">
           <button class="btn" onclick="exportRules()">导出</button>
-          <button class="btn btn-primary" id="btnNewRule" onclick="openRuleBuilder()">+ 新建办理人规则</button>
+          <button class="btn btn-primary" id="btnNewRule" onclick="openNewRule()">+ 新建办理人规则</button>
         </div>
       </div>
       <div class="card" style="padding:0 16px 16px">
@@ -1185,6 +1185,7 @@ tbody tr:hover td { background: #fafbfc; }
           <div class="d-tab" data-rule="condition" onclick="switchRuleTab(this,'condition')">条件规则</div>
           <div class="d-tab" data-rule="sla" onclick="switchRuleTab(this,'sla')">超时规则</div>
           <div class="d-tab" data-rule="event" onclick="switchRuleTab(this,'event')">流程事件</div>
+          <div class="d-tab" data-rule="archive" onclick="switchRuleTab(this,'archive')">归档规则</div>
         </div>
         <div id="rule-assign" class="rule-panel" style="padding-top:14px">
           <table class="mini-table">
@@ -1229,6 +1230,12 @@ tbody tr:hover td { background: #fafbfc; }
             </tbody>
           </table>
           <p class="hint" style="margin-top:10px">脚本支持 Groovy / Beetl，在线编辑并可在发布前试运行；执行失败会记录到实例日志并告警。</p>
+        </div>
+        <div id="rule-archive" class="rule-panel" style="display:none;padding-top:14px">
+          <table class="mini-table">
+            <thead><tr><th>规则名称</th><th>所属流程</th><th>触发条件</th><th>归档动作</th><th>保留期限</th><th>状态</th><th style="width:80px">操作</th></tr></thead>
+            <tbody id="tbArchive"></tbody>
+          </table>
         </div>
       </div>
     </section>
@@ -1395,6 +1402,55 @@ tbody tr:hover td { background: #fafbfc; }
   <div style="padding:12px 20px;border-top:1px solid #e5e7eb;display:flex;justify-content:flex-end;gap:8px">
     <button class="btn" onclick="closeRuleBuilder()">取消</button>
     <button class="btn btn-primary" onclick="saveRule()">保存</button>
+  </div>
+</div>
+
+<!-- 归档规则抽屉 -->
+<div class="mask" id="arcMask" onclick="closeArchiveRule()"></div>
+<div class="drawer" id="arcDrawer" style="width:520px">
+  <div class="drawer-head">
+    <div>
+      <div class="drawer-title" id="arcTitle">新建归档规则</div>
+      <div class="drawer-sub">流程按配置规则结束后归档，单据与审批记录留痕</div>
+    </div>
+    <button class="drawer-close" onclick="closeArchiveRule()">×</button>
+  </div>
+  <div class="drawer-body">
+    <div class="prop-row">
+      <div class="prop-label">规则名称 <span style="color:#b42318">*</span></div>
+      <input class="prop-input" id="arcName" placeholder="例如：流程结束自动归档">
+    </div>
+    <div class="prop-row">
+      <div class="prop-label">所属流程</div>
+      <select class="prop-select" id="arcProcess">
+        <option>全部流程</option><option>合同评审</option><option>费用预支</option>
+        <option>供应商引入</option><option>印章借用</option><option>用印申请</option>
+      </select>
+    </div>
+    <div class="prop-row">
+      <div class="prop-label">触发条件</div>
+      <select class="prop-select" id="arcTrigger">
+        <option>最后一个审批节点通过</option><option>驳回且不再重提</option>
+        <option>发起人撤回</option><option>实例终止</option>
+      </select>
+    </div>
+    <div class="prop-row">
+      <div class="prop-label">归档方式</div>
+      <select class="prop-select" id="arcAction">
+        <option>自动归档</option><option>管理员确认后归档</option>
+      </select>
+    </div>
+    <div class="prop-row">
+      <div class="prop-label">保留期限</div>
+      <select class="prop-select" id="arcKeep">
+        <option>1 年</option><option selected>3 年</option><option>5 年</option><option>10 年</option><option>永久</option>
+      </select>
+    </div>
+    <div class="prop-check"><input type="checkbox" id="arcEnabled" checked><label for="arcEnabled">启用该规则</label></div>
+  </div>
+  <div style="padding:12px 20px;border-top:1px solid #e5e7eb;display:flex;justify-content:flex-end;gap:8px">
+    <button class="btn" onclick="closeArchiveRule()">取消</button>
+    <button class="btn btn-primary" onclick="saveArchiveRule()">保存</button>
   </div>
 </div>
 
@@ -2417,6 +2473,34 @@ function submitStartFlow() {
     }
     if (!String(el.value || '').trim()) return toast('请填写「' + f.label + '」');
   }
+  /* 记录本次填报内容，供我的流程详情展示 */
+  var values = [];
+  fs.forEach(function (f, i) {
+    if (f.type === 'note' || f.type === 'group') return;
+    var v = '';
+    if (f.type === 'radio' || f.type === 'checkbox') {
+      var checked = document.querySelectorAll('input[name="sf_' + i + '"]:checked');
+      v = Array.prototype.map.call(checked, function (x) { return x.value; }).join('、');
+    } else if (f.type === 'daterange') {
+      var a = document.getElementById('sf_' + i + '_a');
+      var b = document.getElementById('sf_' + i + '_b');
+      v = (a && a.value ? a.value : '') + ' 至 ' + (b && b.value ? b.value : '');
+    } else {
+      var el2 = document.getElementById('sf_' + i);
+      if (el2) {
+        v = (f.ds && f.ds.id && el2.getAttribute('data-dsval'))
+          ? el2.value + '（' + el2.getAttribute('data-dsval') + '）'
+          : el2.value;
+      }
+    }
+    values.push({ label: f.label, value: String(v || '').trim() || '—' });
+  });
+  var amtField = values.filter(function (x) { return /金额/.test(x.label); })[0];
+  var amount = '';
+  if (amtField) {
+    var num = parseFloat(String(amtField.value).replace(/[^\d.]/g, ''));
+    if (!isNaN(num)) amount = num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
   var seq = String(Date.now()).slice(-6);
   var firstApp = (m.nodeList || []).filter(function (n) { return n.type === 'approval' || n.type === 'countersign'; })[0];
   var nodeName = firstApp ? firstApp.name : '部门审核';
@@ -2430,7 +2514,7 @@ function submitStartFlow() {
     start: nowMd(), nodeAt: nowMd(), state: '运行中'
   });
   /* 同一单据写入「我的流程 - 我发起的」，与运行监控共用业务单号 */
-  pushTodoOfStart(bizNo, docName, docType, nodeName);
+  pushTodoOfStart(bizNo, docName, docType, nodeName, values, amount);
   /* 定义计数由实例汇总回写 */
   syncDefCounts();
   renderDefinition();
@@ -2448,15 +2532,16 @@ function submitStartFlow() {
 }
 
 /* 发起成功后写入我的流程：我发起的（持久化，首页与列表页共用） */
-function pushTodoOfStart(bizNo, docName, docType, nodeName) {
+function pushTodoOfStart(bizNo, docName, docType, nodeName, values, amount) {
   if (!window.TODO_DATA || !window.TODO_SAVE_ITEM) return;
   var t = nowMd();
   var item = {
     id: 's' + Date.now(), tab: 'mine', title: docName, docNo: bizNo, bizNo: bizNo,
     type: docType, sys: '中台', node: nodeName, person: '李娜',
-    dept: CURRENT_USER.dept, initiator: CURRENT_USER.name, amount: '',
+    dept: CURRENT_USER.dept, initiator: CURRENT_USER.name, amount: amount || '',
     sub: t, waitText: '—', waitMin: 0, waitLevel: 'normal',
-    lastUpdate: t, status: '审批中', docStatus: '审批中', srcStatus: '待办中'
+    lastUpdate: t, status: '审批中', docStatus: '审批中', srcStatus: '待办中',
+    form: values && values.length ? values : null
   };
   window.TODO_DATA.push(item);
   window.TODO_SAVE_ITEM(item);
@@ -3428,8 +3513,8 @@ var ruleTab = 'assign';
 var rbEditId = null;
 var RULE_FIELDS = ['金额', '申请人部门', '单据类型', '供应商类型', '合同类型', '审批时长'];
 var RULE_OPS = ['大于', '小于', '等于', '不等于', '包含'];
-var RULE_LABEL = { assign: '新建办理人规则', condition: '新建条件规则', sla: '新建超时规则', event: '新建流程事件' };
-var RULE_DEFAULT_ACTION = { assign: '指派审批人', condition: '跳转到指定节点', sla: '超时提醒 / 升级', event: '调用自定义 Webhook' };
+var RULE_LABEL = { assign: '新建办理人规则', condition: '新建条件规则', sla: '新建超时规则', event: '新建流程事件', archive: '新建归档规则' };
+var RULE_DEFAULT_ACTION = { assign: '指派审批人', condition: '跳转到指定节点', sla: '超时提醒 / 升级', event: '调用自定义 Webhook', archive: '流程结束后自动归档' };
 
 function escHtml(s) {
   return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -3441,7 +3526,7 @@ function activateRuleTab(key, el) {
   document.querySelectorAll('#page-rule .d-tab').forEach(function (t) { t.classList.remove('active'); });
   var tab = el || document.querySelector('#page-rule .d-tab[data-rule="' + key + '"]');
   if (tab) tab.classList.add('active');
-  ['assign', 'condition', 'sla', 'event'].forEach(function (k) {
+  ['assign', 'condition', 'sla', 'event', 'archive'].forEach(function (k) {
     document.getElementById('rule-' + k).style.display = k === key ? 'block' : 'none';
   });
   ruleTab = key;
@@ -3587,6 +3672,83 @@ function renderCustomRules() {
     document.getElementById(tb).insertAdjacentHTML('beforeend', html);
   });
 }
+
+/* ===== 归档规则 ===== */
+var ARCHIVE_RULES = [
+  { id: 'ar1', name: '流程结束自动归档', process: '全部流程', trigger: '最后一个审批节点通过', action: '自动归档', keep: '3 年', enabled: true },
+  { id: 'ar2', name: '驳回结束归档', process: '合同评审', trigger: '驳回且不再重提', action: '自动归档', keep: '3 年', enabled: true },
+  { id: 'ar3', name: '撤回单据归档', process: '全部流程', trigger: '发起人撤回', action: '管理员确认后归档', keep: '1 年', enabled: true }
+];
+var arcEditId = null;
+
+function renderArchiveRules() {
+  var tb = document.getElementById('tbArchive');
+  if (!tb) return;
+  tb.innerHTML = ARCHIVE_RULES.map(function (r) {
+    return '<tr><td class="t-name">' + escHtml(r.name) + '</td>' +
+      '<td>' + escHtml(r.process) + '</td>' +
+      '<td class="mono">' + escHtml(r.trigger) + '</td>' +
+      '<td>' + escHtml(r.action) + '</td>' +
+      '<td>' + escHtml(r.keep) + '</td>' +
+      '<td>' + (r.enabled ? '<span class="pill on">启用</span>' : '<span class="pill off">停用</span>') + '</td>' +
+      '<td><button class="btn-link" onclick="openArchiveRule(\'' + r.id + '\')">编辑</button> ' +
+      '<button class="btn-link" style="color:#b42318" onclick="deleteArchiveRule(\'' + r.id + '\')">删除</button></td></tr>';
+  }).join('');
+}
+
+function openNewRule() {
+  if (ruleTab === 'archive') { openArchiveRule(); return; }
+  openRuleBuilder();
+}
+
+function openArchiveRule(id) {
+  arcEditId = id || null;
+  var r = id ? ARCHIVE_RULES.filter(function (x) { return x.id === id; })[0] : null;
+  document.getElementById('arcTitle').textContent = r ? '编辑归档规则' : '新建归档规则';
+  document.getElementById('arcName').value = r ? r.name : '';
+  document.getElementById('arcProcess').value = r ? r.process : '全部流程';
+  document.getElementById('arcTrigger').value = r ? r.trigger : '最后一个审批节点通过';
+  document.getElementById('arcAction').value = r ? r.action : '自动归档';
+  document.getElementById('arcKeep').value = r ? r.keep : '3 年';
+  document.getElementById('arcEnabled').checked = r ? r.enabled : true;
+  document.getElementById('arcMask').classList.add('show');
+  document.getElementById('arcDrawer').classList.add('show');
+}
+
+function closeArchiveRule() {
+  document.getElementById('arcMask').classList.remove('show');
+  document.getElementById('arcDrawer').classList.remove('show');
+}
+
+function saveArchiveRule() {
+  var name = document.getElementById('arcName').value.trim();
+  if (!name) { toast('请填写规则名称'); return; }
+  var data = {
+    id: arcEditId || ('ar' + Date.now()),
+    name: name,
+    process: document.getElementById('arcProcess').value,
+    trigger: document.getElementById('arcTrigger').value,
+    action: document.getElementById('arcAction').value,
+    keep: document.getElementById('arcKeep').value,
+    enabled: document.getElementById('arcEnabled').checked
+  };
+  if (arcEditId) {
+    ARCHIVE_RULES = ARCHIVE_RULES.map(function (x) { return x.id === arcEditId ? data : x; });
+  } else {
+    ARCHIVE_RULES.push(data);
+  }
+  closeArchiveRule();
+  renderArchiveRules();
+  toast(arcEditId ? '归档规则已更新' : '归档规则已保存并启用');
+  arcEditId = null;
+}
+
+function deleteArchiveRule(id) {
+  ARCHIVE_RULES = ARCHIVE_RULES.filter(function (x) { return x.id !== id; });
+  renderArchiveRules();
+  toast('归档规则已删除');
+}
+renderArchiveRules();
 
 /* ===== 详情抽屉 ===== */
 function nodesFor(m) {

@@ -57,10 +57,18 @@ window.TODO_DATA = (function () {
 })();
 
 /* 同一业务单号只保留最新一条（撤回后重新提交等场景），首页与列表页共用同一口径 */
-window.todoListOf = function (tab) {
+window.todoListOf = function (tab, me) {
+  me = me || window.todoMe();
   var map = {};
-  window.TODO_DATA.filter(function (item) { return item.tab === tab; }).forEach(function (item) {
-    var key = item.bizNo || item.docNo;
+  window.TODO_DATA.filter(function (item) {
+    if (item.tab !== tab) return false;
+    if (tab === 'pending') return item.person === me;
+    if (tab === 'mine') return item.initiator === me;
+    if (tab === 'done') return (item.handler || '张建国') === me;
+    return true;
+  }).forEach(function (item) {
+    /* 待办按处理人区分任务，会签场景同一单据存在多条并行待办 */
+    var key = (item.bizNo || item.docNo) + (tab === 'pending' ? '|' + (item.person || '') : '');
     var curT = item.lastUpdate || item.handleTime || item.sub;
     var prev = map[key];
     var prevT = prev ? (prev.lastUpdate || prev.handleTime || prev.sub) : '';
@@ -166,6 +174,40 @@ window.todoEnsureDetail = function (it) {
   }
   return it;
 };
+
+/* ===== 当前身份（原型演示，可在页头切换） ===== */
+window.TODO_PEOPLE = ['张建国', '李娜', '王强', '陈曦'];
+window.todoMe = function () {
+  try { return localStorage.getItem('bxl_identity') || '张建国'; } catch (e) { return '张建国'; }
+};
+window.todoSetMe = function (name) {
+  try { localStorage.setItem('bxl_identity', name); } catch (e) {}
+  location.reload();
+};
+window.todoToggleId = function (e) {
+  if (e) e.stopPropagation();
+  var m = document.getElementById('idMenu');
+  if (m) m.classList.toggle('show');
+};
+window.todoInitId = function () {
+  var me = window.todoMe();
+  var a = document.getElementById('idAvatar');
+  var l = document.getElementById('idLabel');
+  var m = document.getElementById('idMenu');
+  if (a) a.textContent = me.slice(0, 1);
+  if (l) l.textContent = me;
+  if (m) {
+    Array.prototype.forEach.call(m.children, function (el) {
+      el.classList.toggle('on', el.getAttribute('data-name') === me);
+    });
+    document.addEventListener('click', function () { m.classList.remove('show'); });
+  }
+};
+/* 待我审批的单据处理人即当前演示用户；已办默认由张建国处理 */
+window.TODO_DATA.forEach(function (it) {
+  if (it.tab === 'pending') it.person = '张建国';
+  if (it.tab === 'done') it.handler = it.handler || '张建国';
+});
 
 /* ===== 本地变更：办理 / 撤回 / 重新提交后跨页面同步 ===== */
 (function () {

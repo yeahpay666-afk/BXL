@@ -250,9 +250,16 @@
     </nav>
     <div class="header-right">
       <div class="header-info">
-        <div class="header-user">
-          <div class="header-avatar">张</div>
-          <span>张建国</span>
+        <div class="header-user id-switch" onclick="todoToggleId(event)">
+          <div class="header-avatar" id="idAvatar">张</div>
+          <span id="idLabel">张建国</span>
+          <span>▼</span>
+          <div class="id-menu" id="idMenu" onclick="event.stopPropagation()">
+            <div class="id-item" data-name="张建国" onclick="todoSetMe('张建国')">张建国 · 市场部</div>
+            <div class="id-item" data-name="李娜" onclick="todoSetMe('李娜')">李娜 · 人力资源部</div>
+            <div class="id-item" data-name="王强" onclick="todoSetMe('王强')">王强 · 采购中心</div>
+            <div class="id-item" data-name="陈曦" onclick="todoSetMe('陈曦')">陈曦 · 法务部</div>
+          </div>
         </div>
       </div>
     </div>
@@ -542,8 +549,8 @@
       if (!input.files || !input.files.length) return;
       var f = input.files[0];
       var size = f.size ? Math.max(1, Math.round(f.size / 1024)) + ' KB' : '—';
-      item.attachments.push({ name: f.name, size: size, by: '张建国', time: nowStr() });
-      item.modify.unshift({ by: '张建国', time: nowStr(), field: '附件', from: '—', to: f.name });
+      item.attachments.push({ name: f.name, size: size, by: window.todoMe(), time: nowStr() });
+      item.modify.unshift({ by: window.todoMe(), time: nowStr(), field: '附件', from: '—', to: f.name });
       window.TODO_SAVE_ITEM(item);
       render();
       toast('附件已上传');
@@ -554,24 +561,48 @@
       if (kind === '暂存') { toast('已暂存，稍后可继续办理'); return; }
       var c = (document.getElementById('apComment').value || '').trim();
       if ((kind === '退回' || kind === '驳回') && !c) { toast('请填写' + kind + '原因'); return; }
+      var me = window.todoMe();
       var hasCo = kind === '同意' && (item.coSign || []).some(function (x) { return x.state === '待审批'; });
       item.tab = 'done';
       item.status = kind === '同意' ? '已同意' : kind === '驳回' ? '已驳回' : '已退回';
-      item.docStatus = kind === '同意' ? (hasCo ? '会签中' : '已通过') : kind === '驳回' ? '已驳回' : '审批中';
-      item.srcStatus = kind === '同意' ? (hasCo ? '会签中，等待会签人' : '已结束') : kind === '驳回' ? '已驳回' : '已退回上一节点';
       item.handleTime = nowStr();
+      item.handler = me;
       item.unread = false;
+      /* 会签人办理：回写发起人待办上的会签状态，全部签完后单据通过并归档 */
+      var parent = null;
+      if (item.coSignParent && kind === '同意') {
+        parent = window.TODO_DATA.filter(function (x) { return x.id === item.coSignParent; })[0] || null;
+        if (parent) {
+          parent.coSign = (parent.coSign || []).map(function (cs) {
+            return cs.name === me ? { name: cs.name, state: '已同意', time: nowStr() } : cs;
+          });
+          var still = parent.coSign.some(function (cs) { return cs.state === '待审批'; });
+          if (!still && parent.status === '已同意') {
+            parent.docStatus = '已通过';
+            parent.srcStatus = '已结束';
+            parent.flow = null;
+            window.todoEnsureDetail(parent);
+            parent.modify = parent.modify || [];
+            parent.modify.unshift({ by: me, time: nowStr(), field: '会签完成', from: '会签中', to: '已通过并归档' });
+          }
+          window.TODO_SAVE_ITEM(parent);
+        }
+      }
+      var parentCo = !!(parent && parent.docStatus === '会签中');
+      item.docStatus = kind === '同意' ? (hasCo || parentCo ? '会签中' : '已通过') : kind === '驳回' ? '已驳回' : '审批中';
+      item.srcStatus = kind === '同意' ? (hasCo || parentCo ? '会签中，等待会签人' : '已结束') : kind === '驳回' ? '已驳回' : '已退回上一节点';
       item.flow = null;
       window.todoEnsureDetail(item);
       if (hasCo) insertCoSignNode();
+      if (parentCo) coSignArchiveWait();
       if (c) {
         var last = item.flow[item.flow.length - 1];
         if (last) last.comment = c;
       }
-      if (item.modify) item.modify.unshift({ by: '张建国', time: nowStr(), field: '处理结果', from: '待我审批', to: item.status });
+      if (item.modify) item.modify.unshift({ by: me, time: nowStr(), field: '处理结果', from: '待我审批', to: item.status });
       window.TODO_SAVE_ITEM(item);
       render();
-      toast(hasCo ? '已同意，单据会签中，等待会签人完成审批' : '已' + kind + '，单据状态已更新');
+      toast(hasCo || parentCo ? '已同意，单据会签中，等待其他会签人完成审批' : '已' + kind + '，单据状态已更新');
     }
 
     function openPick(kind) {
@@ -602,16 +633,35 @@
       if (tail) item.flow.push(tail);
     }
 
+    /* 会签未全部完成时，归档节点保持「待归档」 */
+    function coSignArchiveWait() {
+      var last = item.flow[item.flow.length - 1];
+      if (last && last.name === '抄送归档') { last.action = '待归档'; last.state = 'wait'; }
+    }
+
     function pickPerson(name) {
       closePick();
       if (pickKind === 'transfer') {
+        var me0 = window.todoMe();
+        if (name === me0) { toast('不能加签给自己'); return; }
         item.coSign = item.coSign || [];
         if (item.coSign.some(function (x) { return x.name === name; })) { toast(name + ' 已在会签列表中'); return; }
         item.coSign.push({ name: name, state: '待审批', time: nowStr() });
         item.flow = null;
         window.todoEnsureDetail(item);
         insertCoSignNode();
-        if (item.modify) item.modify.unshift({ by: '张建国', time: nowStr(), field: '会签（并加签）', from: '—', to: name + ' 与您同时审批' });
+        /* 会签人产生并行待办：切换身份即可查看与办理 */
+        var t = nowStr();
+        var task = {
+          id: 'c' + Date.now(), tab: 'pending', title: item.title, docNo: item.docNo, bizNo: item.bizNo,
+          type: item.type, sys: '中台', node: '并加签会签', person: name, dept: item.dept,
+          initiator: item.initiator, amount: item.amount, sub: item.sub, waitText: '—', waitMin: 0,
+          waitLevel: 'normal', status: '待我审批', docStatus: '审批中', srcStatus: '会签中',
+          coSignParent: item.id, lastUpdate: t
+        };
+        window.TODO_DATA.push(task);
+        window.TODO_SAVE_ITEM(task);
+        if (item.modify) item.modify.unshift({ by: me0, time: nowStr(), field: '会签（并加签）', from: '—', to: name + ' 与您同时审批' });
         window.TODO_SAVE_ITEM(item);
         render();
         toast('已加签会签：' + name + '，与您同时审批');
@@ -625,7 +675,7 @@
 
     function urge() {
       var who = item.person || '当前处理人';
-      item.modify.unshift({ by: '张建国', time: nowStr(), field: '催办', from: '—', to: '已提醒 ' + who });
+      item.modify.unshift({ by: window.todoMe(), time: nowStr(), field: '催办', from: '—', to: '已提醒 ' + who });
       window.TODO_SAVE_ITEM(item);
       render();
       toast('已催办，已提醒 ' + who);
@@ -645,7 +695,7 @@
       item.unread = false;
       item.flow = null;
       window.todoEnsureDetail(item);
-      item.modify.unshift({ by: '张建国', time: nowStr(), field: '实例状态', from: '审批中', to: '已撤销' });
+      item.modify.unshift({ by: window.todoMe(), time: nowStr(), field: '实例状态', from: '审批中', to: '已撤销' });
       window.TODO_SAVE_ITEM(item);
       closeConfirm();
       render();
@@ -658,10 +708,11 @@
       item.docStatus = '审批中';
       item.srcStatus = '已传阅';
       item.handleTime = nowStr();
+      item.handler = window.todoMe();
       item.unread = false;
       item.flow = null;
       window.todoEnsureDetail(item);
-      item.modify.unshift({ by: '张建国', time: nowStr(), field: '阅办', from: '待阅', to: '已阅' });
+      item.modify.unshift({ by: window.todoMe(), time: nowStr(), field: '阅办', from: '待阅', to: '已阅' });
       window.TODO_SAVE_ITEM(item);
       render();
       toast('已标记已阅');
@@ -680,7 +731,7 @@
       item.lastUpdate = nowStr();
       item.flow = null;
       window.todoEnsureDetail(item);
-      item.modify.unshift({ by: '张建国', time: nowStr(), field: '重新提交', from: '已驳回', to: '已补充材料，重新提交' });
+      item.modify.unshift({ by: window.todoMe(), time: nowStr(), field: '重新提交', from: '已驳回', to: '已补充材料，重新提交' });
       window.TODO_SAVE_ITEM(item);
       render();
       toast('已重新提交，单据进入审批中');
@@ -757,6 +808,7 @@
     }
 
     init();
+    if (window.todoInitId) window.todoInitId();
   </script>
 </body>
 </html>
