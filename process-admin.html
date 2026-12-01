@@ -1830,6 +1830,7 @@ function deployModel(m) {
 }
 
 function publishModel(id) {
+  if (!canManageFlow()) return toast('暂无权限');
   var m = MODELS.find(function (x) { return x.id === id; });
   if (!m) return;
   var vs = ensureVersions(m);
@@ -1861,6 +1862,7 @@ function publishModel(id) {
 }
 
 function suspendModel(id) {
+  if (!canManageFlow()) return toast('暂无权限');
   var m = MODELS.find(function (x) { return x.id === id; });
   if (!m) return;
   m.state = '已挂起';
@@ -1874,6 +1876,7 @@ function suspendModel(id) {
 }
 
 function resumeModel(id) {
+  if (!canManageFlow()) return toast('暂无权限');
   var m = MODELS.find(function (x) { return x.id === id; });
   if (!m) return;
   m.state = '已发布';
@@ -1887,6 +1890,7 @@ function resumeModel(id) {
 }
 
 function offlineModel(id) {
+  if (!canManageFlow()) return toast('暂无权限');
   var m = MODELS.find(function (x) { return x.id === id; });
   if (!m) return;
   m.state = '已停用';
@@ -2547,16 +2551,25 @@ function renderInstance() {
       '<td class="muted">' + i.start + '</td>' +
       '<td><span class="pill ' + pill(i.state) + '">' + i.state + '</span>' +
       (i.timeout ? ' <span class="pill danger">超时</span>' : '') + '</td>' +
-      '<td style="white-space:nowrap"><button class="btn-link" onclick="showTrace(\'' + i.id + '\')">跟踪</button>' +
-      (i.state === '运行中' ? '<button class="btn-link" onclick="openInstanceAction(\'' + i.id + '\',\'transfer\')">转办</button>' +
-        '<button class="btn-link" onclick="openInstanceAction(\'' + i.id + '\',\'suspend\')">挂起</button>' +
-        '<button class="btn-link danger" onclick="openInstanceAction(\'' + i.id + '\',\'terminate\')">终止</button>' : '') +
-      (i.state === '已挂起' ? (i.suspendedByDef
-        ? '<span class="muted" title="流程级挂起，请在流程建模恢复">流程挂起中</span>'
-        : '<button class="btn-link" onclick="openInstanceAction(\'' + i.id + '\',\'resume\')">恢复</button>') : '') +
-      '</td></tr>';
+      '<td style="white-space:nowrap"><button class="btn-link" onclick="showTrace(\'' + i.id + '\')">查看</button>' +
+      '<button class="btn-link" onclick="gotoFlowAdmin(\'' + esc(i.def) + '\')">流程管理</button></td></tr>';
   }).join('');
   paginate('instanceBody', 'instancePager', 'instance', 5);
+}
+
+/* 运行监控只读：流程操作统一回到流程建模，并校验流程管理员权限 */
+function canManageFlow() {
+  return CURRENT_USER.roles.indexOf('流程管理员') > -1;
+}
+function gotoFlowAdmin(defName) {
+  if (!canManageFlow()) return toast('暂无权限');
+  switchPage('model', '流程建模');
+  var kw = document.getElementById('mdKw');
+  if (kw) kw.value = defName;
+  var st = document.getElementById('mdState');
+  if (st) st.value = 'all';
+  renderModel();
+  toast('已定位到「' + defName + '」，可在操作列进行挂起 / 停用');
 }
 
 function renderForm() {
@@ -2889,6 +2902,7 @@ function doDefExport() {
 }
 
 function toggleDef(key) {
+  if (!canManageFlow()) return toast('暂无权限');
   var d = DEFS.filter(function (x) { return x.key === key; })[0];
   if (!d) return;
   if (d.state === '停用') return toast('已停用的定义不可恢复，请到流程建模发布新版本');
