@@ -1112,6 +1112,9 @@ tbody tr:hover td { background: #fafbfc; }
         <select class="select" id="fmType" onchange="renderForm()">
           <option value="all">全部类型</option><option value="在线设计">在线设计</option><option value="URL表单">URL 表单</option>
         </select>
+        <select class="select" id="fmState" onchange="renderForm()">
+          <option value="all">全部状态</option><option value="启用">启用</option><option value="草稿">草稿</option><option value="停用">停用</option>
+        </select>
       </div>
       <div class="table-wrap">
         <table>
@@ -2516,9 +2519,11 @@ function renderInstance() {
 function renderForm() {
   var kw = (document.getElementById('fmKw').value || '').trim().toLowerCase();
   var tp = document.getElementById('fmType').value;
+  var st = document.getElementById('fmState').value;
   var rows = FORMS.filter(function (f) {
     if (kw && f.name.toLowerCase().indexOf(kw) === -1 && f.key.indexOf(kw) === -1) return false;
     if (tp !== 'all' && f.type !== tp) return false;
+    if (st !== 'all' && f.state !== st) return false;
     return true;
   });
   var body = document.getElementById('formBody');
