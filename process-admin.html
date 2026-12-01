@@ -798,6 +798,7 @@ tbody tr:hover td { background: #fafbfc; }
 .node:hover { border-color: #b9c6da; box-shadow: none; }
 .node.selected { border-color: #2f6fe4; box-shadow: none; background: #fbfcfe; }
 .node-type { background: #f2f6fc; color: #2f6fe4; border: 1px solid #e2eaf5; border-radius: 2px; }
+.node-mode { font-size: 10px; padding: 1px 6px; border-radius: 4px; background: #f1f5f9; color: #64748b; margin-left: 6px; }
 .palette-item { border-radius: 3px; border-color: #e5e7eb; }
 .palette-item:hover { background: #f7f9fc; border-color: #b9c6da; color: #2f6fe4; }
 .palette-dot { background: #9fb3cc; }
@@ -1925,6 +1926,7 @@ function publishModel(id) {
   }
   vs.forEach(function (v) { v.status = v.ver === target ? 'current' : 'history'; });
   m.ver = target;
+  vs.forEach(function (v) { if (v.ver === target) v.nodes = cloneNodes(); });
   recordFormVersion(m);
   m.state = '已发布';
   m.updated = '11-30 15:20';
@@ -4596,14 +4598,15 @@ function openDesigner(id) {
         rule: isCc ? '抄送' : isSign ? '会签' : '或签',
         form: n.t.indexOf('会签') > -1 ? '合同评审-法务会签页' : '继承全局表单',
         sla: isSign ? '48' : (isStart || isEnd || n.t.indexOf('条件') > -1 ? '' : '24'),
-        back: !isStart && !isEnd
+        back: !isStart && !isEnd,
+        mode: 'parallel', orderBy: 'org', orders: [], ratio: '2/3'
       };
     });
     }
   } else {
     NODES = [
       { type: 'start', name: '发起申请', approver: '发起人', rule: '', form: '继承全局表单', sla: '', back: false },
-      { type: 'approval', name: '直属上级审批', approver: '发起人直属上级', rule: '或签', form: '继承全局表单', sla: '24', back: true },
+      { type: 'approval', name: '直属上级审批', approver: '发起人直属上级', rule: '或签', form: '继承全局表单', sla: '24', back: true, mode: 'parallel', orderBy: 'org', orders: [], ratio: '2/3' },
       { type: 'end', name: '结束', approver: '', rule: '', form: '', sla: '', back: false }
     ];
   }
@@ -4642,7 +4645,11 @@ function renderCanvas() {
     var wrap = '<div class="node' + (i === curNode ? ' selected' : '') + '"' + drag +
       (drag ? ' title="拖拽可调整节点顺序"' : '') +
       ' onclick="selectNode(' + i + ')">' +
-      '<div class="node-top"><span class="node-type">' + TYPE_LABEL[n.type] + '</span><span class="node-name">' + n.name + '</span></div>' +
+      '<div class="node-top"><span class="node-type">' + TYPE_LABEL[n.type] + '</span>' +
+      ((n.type === 'approval' || n.type === 'countersign')
+        ? '<span class="node-mode">' + ((n.mode === 'serial') ? '串行' : '并行') + '·' + (n.rule || '或签') + '</span>'
+        : '') +
+      '<span class="node-name">' + n.name + '</span></div>' +
       '<div class="node-desc">' + nodeDesc(n) + '</div>' +
       '<div class="node-key">' + esc(n.key || '') + '</div>' +
       (i > 0 && n.type !== 'end' ? '<div class="node-del" title="删除节点" onclick="delNode(event,' + i + ')">×</div>' : '') +
@@ -4656,7 +4663,8 @@ function nodeDesc(n) {
   if (n.type === 'end') return '流程完成，回写业务状态并归档';
   if (n.type === 'condition') return '条件：' + (n.cond || '未配置，可在右侧引用流程变量');
   if (n.type === 'cc') return '抄送：' + (n.approver || '发起人直属上级');
-  var s = '审批人：' + (n.approver || '未配置') + ' · ' + (n.rule || '或签');
+  var s = '审批人：' + (n.approver || '未配置') + ' · ' + ((n.mode === 'serial') ? '串行' : '并行') + ' · ' +
+    (n.rule === '比例会签' ? '比例会签 ' + (n.ratio || '2/3') : (n.rule || '或签'));
   if (n.sla) s += ' · 超时 ' + n.sla + ' 小时';
   if (n.back) s += ' · 可退回';
   return s;
@@ -4745,7 +4753,7 @@ function flowTypeLabel(type) {
 
 function addNode(type) {
   var label = type === 'approval' ? '审批节点' : type === 'condition' ? '条件分支' : type === 'countersign' ? '会签节点' : type === 'cc' ? '抄送节点' : '结束';
-  NODES.splice(NODES.length - 1, 0, { type: type, name: label, approver: '', rule: '', form: '继承全局表单', sla: '', back: true });
+  NODES.splice(NODES.length - 1, 0, { type: type, name: label, approver: '', rule: '', form: '继承全局表单', sla: '', back: true, mode: 'parallel', orderBy: 'org', orders: [], ratio: '2/3' });
   ensureNodeKeys(NODES);
   curNode = NODES.length - 2;
   renderCanvas();
@@ -4804,11 +4812,41 @@ function renderFlowProps() {
         return '<option' + (n.approver === o ? ' selected' : '') + '>' + o + '</option>';
       }).join('') +
       '<option value="__pick">指定人员（从组织架构选择）…</option></select></div>';
-    html += '<div class="prop-row"><div class="prop-label">多人办理规则</div>' +
-      '<select class="prop-select" onchange="setProp(\'rule\',this.value)">' +
-      ['或签', '会签', '依次审批', '抄送'].map(function (o) {
-        return '<option' + (n.rule === o ? ' selected' : '') + '>' + o + '</option>';
-      }).join('') + '</select></div>';
+    if (n.type === 'approval' || n.type === 'countersign') {
+      var mode = n.mode || 'parallel';
+      var rule = (n.rule === '会签' || n.rule === '比例会签') ? n.rule : '或签';
+      html += '<div class="prop-row"><div class="prop-label">办理方式</div>' +
+        '<select class="prop-select" onchange="setNodeMode(this.value)">' +
+        '<option value="parallel"' + (mode === 'parallel' ? ' selected' : '') + '>并行（多人同时到达）</option>' +
+        '<option value="serial"' + (mode === 'serial' ? ' selected' : '') + '>串行（按顺序依次到达）</option>' +
+        '</select></div>';
+      html += '<div class="prop-row"><div class="prop-label">通过规则</div>' +
+        '<select class="prop-select" onchange="setNodeRule(this.value)">' +
+        ['或签', '会签', '比例会签'].map(function (o) {
+          return '<option' + (rule === o ? ' selected' : '') + '>' + o + '</option>';
+        }).join('') + '</select></div>';
+      if (rule === '比例会签') {
+        html += '<div class="prop-row"><div class="prop-label">通过比例</div>' +
+          '<input class="prop-input" value="' + esc(n.ratio || '2/3') + '" placeholder="如：2/3" onchange="setProp(\'ratio\',this.value)"></div>';
+      }
+      if (mode === 'serial') {
+        var ob = n.orderBy || 'org';
+        html += '<div class="prop-row"><div class="prop-label">顺序规则</div>' +
+          '<select class="prop-select" onchange="setNodeOrderBy(this.value)">' +
+          [['org', '按组织层级（直属上级 → 上级）'], ['person', '指定人员顺序'], ['role', '角色成员顺序'], ['submit', '提交顺序']].map(function (o) {
+            return '<option value="' + o[0] + '"' + (ob === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+          }).join('') + '</select></div>';
+        if (ob === 'person') {
+          html += '<div class="prop-row"><div class="prop-label">审批顺序</div>' +
+            '<div style="display:flex;gap:8px;align-items:center">' +
+            '<input class="prop-input" readonly value="' + esc((n.orders || []).join(' → ')) + '" placeholder="从组织架构依次选择">' +
+            '<button type="button" class="btn" style="white-space:nowrap;flex-shrink:0" onclick="pickNodeOrders()">选择</button></div></div>';
+        }
+      }
+    } else if (n.type === 'cc') {
+      html += '<div class="prop-row"><div class="prop-label">办理规则</div>' +
+        '<select class="prop-select"><option>抄送</option></select></div>';
+    }
   }
   var stageVal = stageFormOf(n);
   html += '<div class="prop-row"><div class="prop-label">使用表单</div>' +
@@ -4886,6 +4924,40 @@ function setNodeStageForm(v) {
 function syncNodesFromBindings(m) {
   var st = ensureFormBindings(m)[0].stageForms || {};
   NODES.forEach(function (n) { n.form = st[n.name] || '继承全局表单'; });
+}
+
+/* 办理方式 / 通过规则 / 串行顺序 */
+function setNodeMode(v) {
+  if (!NODES[curNode]) return;
+  NODES[curNode].mode = v;
+  renderFlowProps();
+  renderCanvas();
+}
+
+function setNodeRule(v) {
+  if (!NODES[curNode]) return;
+  NODES[curNode].rule = v;
+  renderFlowProps();
+  renderCanvas();
+}
+
+function setNodeOrderBy(v) {
+  var n = NODES[curNode];
+  if (!n) return;
+  n.orderBy = v;
+  if (v !== 'person') n.orders = [];
+  renderFlowProps();
+  renderCanvas();
+}
+
+function pickNodeOrders() {
+  var n = NODES[curNode];
+  if (!n) return;
+  openPick('person', '选择串行审批顺序', '按组织架构依次选择，选择顺序即审批先后', n.orders || [], function (sel) {
+    n.orders = (sel || []).map(function (x) { return String(x).split('-')[0]; });
+    renderFlowProps();
+    renderCanvas();
+  });
 }
 
 function syncBindingsFromNodes(m) {
@@ -5037,6 +5109,7 @@ function saveDesign(kind) {
       }
       vs.forEach(function (v) { if (v !== draft) v.status = v.ver === target ? 'current' : 'history'; });
       m.ver = target;
+      vs.forEach(function (v) { if (v.ver === target) v.nodes = cloneNodes(); });
       recordFormVersion(m);
       var def = DEFS.filter(function (x) { return x.key === m.key; })[0];
       if (def) {
