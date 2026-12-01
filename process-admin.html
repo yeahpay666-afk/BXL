@@ -459,6 +459,30 @@ tbody tr:last-child td { border-bottom: none; }
   content: ''; position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%);
   width: 0; height: 0; border: 5px solid transparent; border-top-color: #94a3b8; background: none;
 }
+/* 条件节点：左右分叉双路径 */
+.fork { padding: 2px 0 0; }
+.fork-bar { height: 18px; position: relative; }
+.fork-bar::before {
+  content: ''; position: absolute; left: 50%; top: 0; width: 2px; height: 10px;
+  transform: translateX(-50%); background: #cbd5e1;
+}
+.fork-bar::after {
+  content: ''; position: absolute; left: 25%; right: 25%; top: 10px; height: 2px; background: #cbd5e1;
+}
+.fork-lanes { display: flex; gap: 16px; }
+.fork-lane {
+  flex: 1; position: relative; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px;
+  padding: 8px 10px 9px; box-shadow: 0 1px 2px rgba(15,23,42,.04);
+}
+.fork-lane::before {
+  content: ''; position: absolute; top: -8px; left: 50%; width: 2px; height: 8px;
+  transform: translateX(-50%); background: #cbd5e1;
+}
+.fork-tag { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 9px; }
+.fork-tag.t { background: #e8f5ec; color: #1f7a4d; }
+.fork-tag.f { background: #fdecec; color: #b42318; }
+.fork-target { margin-top: 5px; font-size: 12.5px; font-weight: 500; color: #1f2937; }
+.fork-cond { margin-top: 3px; font-size: 11px; color: #94a3b8; word-break: break-all; }
 .dz-props { width: 340px; background: #fff; border-left: 1px solid #e2e8f0; overflow-y: auto; padding: 14px 16px; flex-shrink: 0; }
 .prop-title { font-size: 13px; font-weight: 600; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
 .prop-row { margin-bottom: 12px; }
@@ -4667,7 +4691,18 @@ function renderCanvas() {
       '<div class="node-key">' + esc(n.key || '') + '</div>' +
       (i > 0 && n.type !== 'end' ? '<div class="node-del" title="删除节点" onclick="delNode(event,' + i + ')">×</div>' : '') +
       '</div>';
-    return wrap + (i < NODES.length - 1 ? '<div class="connector"></div>' : '');
+    var fork = '';
+    if (n.type === 'condition') {
+      var after = NODES.slice(i + 1).filter(function (x) { return x.type !== 'end'; });
+      var tTrue = n.trueTo || (after[0] ? after[0].name : '结束');
+      var tFalse = n.falseTo || '结束';
+      fork = '<div class="fork"><div class="fork-bar"></div><div class="fork-lanes">' +
+        '<div class="fork-lane"><span class="fork-tag t">成立</span><div class="fork-target">' + esc(tTrue) + '</div>' +
+        (n.cond ? '<div class="fork-cond">' + esc(n.cond) + '</div>' : '') + '</div>' +
+        '<div class="fork-lane"><span class="fork-tag f">不成立</span><div class="fork-target">' + esc(tFalse) + '</div></div>' +
+        '</div></div>';
+    }
+    return wrap + fork + (i < NODES.length - 1 ? '<div class="connector"></div>' : '');
   }).join('');
 }
 
@@ -4882,12 +4917,29 @@ function renderFlowProps() {
       : '<span class="muted">暂无可用变量</span>';
     html += '<div class="prop-row"><div class="prop-label">分支条件</div><textarea class="prop-area" id="condExpr" oninput="setProp(\'cond\',this.value)" placeholder="如：amount > 500000 → 总裁审批">' + esc(n.cond || '') + '</textarea>' +
       '<div class="cond-vars">' + varChips + '</div></div>';
+    var nextNodes = NODES.slice(curNode + 1).filter(function (x) { return x.type !== 'end'; }).map(function (x) { return x.name; });
+    var targetOpts = function (sel) {
+      return ['结束'].concat(nextNodes).map(function (o) {
+        return '<option value="' + esc(o) + '"' + (o === sel ? ' selected' : '') + '>' + esc(o) + '</option>';
+      }).join('');
+    };
+    html += '<div class="prop-row"><div class="prop-label">成立分支 →</div><select class="prop-select" onchange="setCondTarget(\'trueTo\',this.value)">' +
+      targetOpts(n.trueTo || (nextNodes[0] || '结束')) + '</select></div>';
+    html += '<div class="prop-row"><div class="prop-label">不成立分支 →</div><select class="prop-select" onchange="setCondTarget(\'falseTo\',this.value)">' +
+      targetOpts(n.falseTo || '结束') + '</select></div>';
   }
   html += '<div class="prop-tip">退回无需画线：选择退回目标后，引擎按命令回退并记录轮次；退回后业务状态置为「已退回」。</div>';
   if (curNode > 0 && n.type !== 'end') {
     html += '<div class="prop-del"><button class="btn btn-sm" onclick="removeNode(' + curNode + ')">删除该节点</button></div>';
   }
   box.innerHTML = html;
+}
+
+function setCondTarget(k, v) {
+  if (!NODES[curNode]) return;
+  NODES[curNode][k] = v;
+  renderCanvas();
+  renderFlowProps();
 }
 
 function insertCondVar(key) {
