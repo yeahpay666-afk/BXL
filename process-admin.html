@@ -952,6 +952,7 @@ tbody tr:hover td { background: #fafbfc; }
 /* ===== 界面精简：不再展示二级标题与说明性文字 ===== */
 .page-desc, .drawer-sub, .hint, .prop-tip, .perm-rule, .start-form-tip, .dz-meta { display: none !important; }
 </style>
+<link rel="stylesheet" href="assets/css/unified.css">
 </head>
 <body>
 
@@ -982,10 +983,11 @@ tbody tr:hover td { background: #fafbfc; }
 <!-- 二级导航 -->
 <div class="sub-header">
   <a class="sub-nav-item" href="index.html">首页概览</a>
-  <a class="sub-nav-item" href="content-study.html">内容管理</a>
-  <div class="sub-nav-item active">流程中心</div>
-  <a class="sub-nav-item" href="api-center.html">API中心</a>
-  <a class="sub-nav-item" href="role-list.html">系统设置</a>
+  <a class="sub-nav-item" id="subMyFlow" href="todo-list.html">我的流程</a>
+  <a class="sub-nav-item admin-only" href="content-study.html">内容管理</a>
+  <div class="sub-nav-item active admin-only" id="subProc">流程中心</div>
+  <a class="sub-nav-item admin-only" href="api-center.html">API中心</a>
+  <a class="sub-nav-item admin-only" href="role-list.html">系统设置</a>
 </div>
 
 <div class="layout">
@@ -6813,6 +6815,10 @@ function setPagerSize(key, size) {
     if (spTitle) spTitle.textContent = '发起流程';
     var crumbMid = document.getElementById('crumbMid');
     if (crumbMid) crumbMid.textContent = '我的流程';
+    var subProc = document.getElementById('subProc');
+    if (subProc) subProc.classList.remove('active');
+    var subMy = document.getElementById('subMyFlow');
+    if (subMy) subMy.classList.add('active');
     var backMf = document.getElementById('backMyFlow');
     if (backMf) backMf.style.display = '';
     switchPage('start', '发起流程');

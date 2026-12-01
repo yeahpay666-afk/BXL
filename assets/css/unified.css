@@ -1,0 +1,103 @@
+/* ===== 流程域统一视觉层：流程中心 / 我的流程 ===== */
+:root{
+  --ux-primary:#2f6fe4;
+  --ux-primary-hover:#2560cc;
+  --ux-bg:#f5f7fa;
+  --ux-border:#e2e8f0;
+  --ux-border-soft:#eef2f7;
+  --ux-text:#1e293b;
+  --ux-text-2:#475569;
+  --ux-text-3:#64748b;
+  --ux-muted:#9aa1ab;
+  --ux-radius-card:8px;
+  --ux-radius-control:6px;
+  --ux-shadow:0 1px 3px rgba(15,23,42,.05);
+  --ux-shadow-hover:0 8px 20px rgba(15,23,42,.08);
+}
+
+body{ background:var(--ux-bg); color:var(--ux-text); }
+
+/* 卡片：统一圆角、描边与阴影 */
+.card,.panel,.list-card,.ap-head,.ap-card,.ap-right-box,.nd-card,.nf-card,.table-wrap{
+  border:1px solid var(--ux-border);
+  border-radius:var(--ux-radius-card);
+  background:#fff;
+  box-shadow:var(--ux-shadow);
+}
+.panel,.list-card{ overflow:hidden; }
+
+/* 控件：统一高度与圆角 */
+.btn,.btn-refresh,.btn-reset,.btn-ghost,.ap-upload,.pager-btn{
+  border-radius:var(--ux-radius-control);
+  transition:background .15s,border-color .15s,color .15s,box-shadow .15s;
+}
+.btn,.btn-primary,.btn-refresh,.btn-reset,.btn-ghost{ height:32px; font-size:13px; }
+.btn-sm{ height:26px; padding:0 8px; font-size:12px; }
+.ap-upload{ height:28px; }
+.btn-primary{
+  background:var(--ux-primary); border-color:var(--ux-primary);
+  border-radius:var(--ux-radius-control);
+}
+.btn-primary:hover{ background:var(--ux-primary-hover); border-color:var(--ux-primary-hover); }
+
+/* 输入：统一描边、圆角与聚焦反馈 */
+.search-box input,.filter-row select,.select,.ap-textarea{
+  border-radius:var(--ux-radius-control);
+  border-color:#dcdfe5;
+}
+.search-box input,.filter-row select,.select{ height:32px; }
+.search-box input:focus,.filter-row select:focus,.select:focus,.ap-textarea:focus{
+  border-color:var(--ux-primary);
+  box-shadow:0 0 0 3px rgba(47,111,228,.12);
+}
+
+/* 标题层级 */
+.page-title,.page-head h1,.ap-title{
+  font-size:18px; font-weight:600; color:#0f172a; letter-spacing:-.2px;
+}
+.nd-card-title,.section-head .section-title,.ap-card-head{ font-size:14px; font-weight:600; }
+
+/* 表格：统一表头、行高与悬停 */
+.table-wrap th,.todo-table th{
+  background:#f8fafc; color:var(--ux-text-3); font-size:12px; font-weight:500;
+}
+.table-wrap td,.todo-table td{ font-size:13px; }
+.table-wrap tbody tr:hover td,.todo-table tbody tr:hover td{ background:#f8fafc; }
+.todo-table tbody td{ transition:background .12s; }
+
+/* 状态标签与分区标记 */
+.pill{ border-radius:10px; }
+.sub-tab{ border-radius:6px; }
+.section-head::before{ background:var(--ux-primary); }
+
+/* 侧栏统一宽度与圆角 */
+.side,.side-nav{ width:210px; }
+.side-item,.side-nav-item{ border-radius:var(--ux-radius-control); }
+.main-content.no-sidebar{ margin-left:210px; }
+@media (max-width:900px){ .main-content.no-sidebar{ margin-left:0; } }
+
+/* 发起目录 */
+.nf-card{ transition:box-shadow .18s,border-color .18s,transform .18s; }
+.nf-card:hover{ border-color:#c9dbfa; box-shadow:var(--ux-shadow-hover); transform:translateY(-1px); }
+.nf-card-head{ padding:13px 16px 12px; }
+.nf-card-head::before{ border-radius:var(--ux-radius-card) var(--ux-radius-card) 0 0; }
+.nf-list{ padding:6px 0 10px; }
+.nf-wrap{ gap:14px; }
+.nf-item{ height:38px; }
+.nf-item:hover{ background:#f5f9ff; }
+.nf-count{
+  display:inline-flex; align-items:center; justify-content:center;
+  height:18px; min-width:18px; padding:0 6px; margin-left:4px;
+  border-radius:9px; background:#f1f5f9; color:var(--ux-text-3);
+  font-size:11px; font-weight:500;
+}
+.nf-right .search-box{ height:32px; }
+
+/* 可访问性与数字对齐 */
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:2px solid rgba(47,111,228,.35); outline-offset:2px;
+}
+.cell-amount,.cell-time-sm,.wait-text,.mono{ font-variant-numeric:tabular-nums; }
+
+/* 用户模式：只保留用户侧导航 */
+body.user-mode .sub-nav-item.admin-only{ display:none; }

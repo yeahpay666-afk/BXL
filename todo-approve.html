@@ -10,7 +10,7 @@
     html, body { height: 100%; }
     body { margin: 0; background: #f0f2f5; color: #1f2329; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 13px; }
 
-    .ap-page { min-height: 100vh; padding: 70px 16px 76px; display: flex; flex-direction: column; }
+    .ap-page { min-height: 100vh; padding: 114px 16px 76px; display: flex; flex-direction: column; }
     body.no-foot .ap-page { padding-bottom: 24px; }
     .ap-crumb { font-size: 12px; color: #8c939d; margin-bottom: 10px; flex-shrink: 0; }
     .ap-crumb a { color: #8c939d; text-decoration: none; }
@@ -27,7 +27,7 @@
 
     .ap-layout { display: flex; gap: 12px; align-items: stretch; flex: 1; min-height: 0; }
     .ap-left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-    .ap-right { width: 360px; flex-shrink: 0; position: sticky; top: 70px; align-self: flex-start; }
+    .ap-right { width: 360px; flex-shrink: 0; position: sticky; top: 114px; align-self: flex-start; }
 
     .ap-card {
       background: #fff; border: 1px solid #e5e7eb; border-radius: 4px;
@@ -77,7 +77,7 @@
     /* 右栏：审批流程 / 修改记录 */
     .ap-right-box {
       background: #fff; border: 1px solid #e5e7eb; border-radius: 4px; overflow: hidden;
-      display: flex; flex-direction: column; height: calc(100vh - 172px); min-height: 320px;
+      display: flex; flex-direction: column; height: calc(100vh - 216px); min-height: 320px;
     }
     .ap-tabs { display: flex; border-bottom: 1px solid #f1f5f9; flex-shrink: 0; }
     .ap-tab {
@@ -229,6 +229,7 @@
       .ap-foot-btns { flex-wrap: wrap; justify-content: flex-end; }
     }
   </style>
+  <link rel="stylesheet" href="assets/css/unified.css">
 </head>
 <body>
   <header class="header">
@@ -244,8 +245,8 @@
       <a href="crm.html" class="header-nav-item">CRM</a>
       <a href="srm.html" class="header-nav-item">SRM</a>
       <a href="bi.html" class="header-nav-item">BI</a>
-      <a href="expense.html" class="header-nav-item">报销</a>
-      <a href="jushuitan.html" class="header-nav-item">聚水潭</a>
+      <a href="expense.html" class="header-nav-item">报表</a>
+      <a href="jushuitan.html" class="header-nav-item">柏家学堂</a>
     </nav>
     <div class="header-right">
       <div class="header-info">
@@ -257,8 +258,19 @@
     </div>
   </header>
 
+  <div class="sub-header">
+    <div class="sub-header-nav">
+      <a href="index.html" class="sub-nav-item">首页概览</a>
+      <a href="todo-list.html" class="sub-nav-item active">我的流程</a>
+      <a href="content-study.html" class="sub-nav-item">内容管理</a>
+      <a href="process-admin.html" class="sub-nav-item">流程中心</a>
+      <a href="api-center.html" class="sub-nav-item">API中心</a>
+      <a href="role-list.html" class="sub-nav-item">系统设置</a>
+    </div>
+  </div>
+
   <div class="ap-page">
-    <div class="ap-crumb"><a href="index.html">首页</a> › <a href="todo-list.html">我的待办</a> › <span id="apCrumb">单据详情</span></div>
+    <div class="ap-crumb"><a href="index.html">首页</a> › <a href="todo-list.html">我的流程</a> › <span id="apCrumb">单据详情</span></div>
 
     <div class="ap-head">
       <div>
@@ -443,14 +455,15 @@
     }
 
     function renderFlow() {
-      document.getElementById('panelFlow').innerHTML = (item.flow || []).map(function (n) {
+      var list = item.flow || [];
+      document.getElementById('panelFlow').innerHTML = list.length ? list.map(function (n) {
         return '<div class="fl-item ' + (n.state || '') + '">' +
           '<div class="fl-dot">' + esc(n.avatar || '') + '</div>' +
           '<div class="fl-name">' + esc(n.name) + '</div>' +
           '<div class="fl-sub">' + esc(n.by || '—') + ' · <span class="fl-act">' + esc(n.action) + '</span></div>' +
           (n.time ? '<div class="fl-time">' + esc(n.time) + '</div>' : '') +
         '</div>';
-      }).join('');
+      }).join('') : '<div class="ap-empty">暂无审批记录</div>';
     }
 
     function renderModify() {
