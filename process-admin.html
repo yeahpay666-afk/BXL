@@ -1660,7 +1660,9 @@ var MODELS = [
   { id: 5, name: '中台-用印申请', key: 'seal_apply', cat: '行政类', ver: 'v1', nodes: 5, form: '用印申请表', scope: '全公司', state: '已发布', updated: '11-22 15:30', owner: '叶佩', desc: '用印类型决定审批层级' },
   { id: 6, name: '中台-资产领用', key: 'asset_claim', cat: '行政类', ver: 'v1', nodes: 4, form: '资产领用单', scope: '全公司', state: '草稿', updated: '11-21 11:20', owner: '叶佩', desc: '草稿，待补充验收节点' },
   { id: 7, name: '中台-客户信用额度调整', key: 'credit_limit', cat: '财务类', ver: 'v1', nodes: 6, form: '信用额度调整表', scope: '销售部 / 财务部', state: '已发布', updated: '11-20 09:15', owner: '叶佩', desc: '销售提报 + 财务风控审批' },
-  { id: 8, name: '中台-项目立项', key: 'project_init', cat: '业务类', ver: 'v2', nodes: 8, form: '项目立项申请（URL）', scope: '各事业部', state: '草稿', updated: '11-19 17:45', owner: '叶佩', desc: '草稿，预算节点待确认' }
+  { id: 8, name: '中台-项目立项', key: 'project_init', cat: '业务类', ver: 'v2', nodes: 8, form: '项目立项申请（URL）', scope: '各事业部', state: '草稿', updated: '11-19 17:45', owner: '叶佩', desc: '草稿，预算节点待确认' },
+  { id: 9, name: '中台-合同用印备案', key: 'contract_filing', cat: '法务类', ver: 'v1', nodes: 4, form: '用印申请表', scope: '全公司', state: '已挂起', updated: '11-29 16:20', owner: '叶佩', desc: '已挂起，暂停发起新单据，恢复后继续流转' },
+  { id: 10, name: '中台-供应商黑名单', key: 'supplier_blacklist', cat: '采购类', ver: 'v2', nodes: 5, form: '供应商准入表', scope: '采购部 / 质量部', state: '已停用', updated: '11-28 10:05', owner: '叶佩', desc: '已停用，终态；如需重新上线请发布新版本' }
 ];
 
 var INSTANCES = [
@@ -1700,7 +1702,9 @@ var DEFS = [
   { name: '中台-用印申请', key: 'seal_apply', ver: 'v1', insts: 63, running: 3, at: '11-22 15:30', state: '启用' },
   { name: '中台-客户信用额度调整', key: 'credit_limit', ver: 'v1', insts: 12, running: 1, at: '11-20 09:15', state: '启用' },
   { name: '中台-项目立项', key: 'project_init', ver: 'v2', insts: 0, running: 0, at: '11-19 17:45', state: '停用' },
-  { name: '中台-资产领用', key: 'asset_claim', ver: 'v1', insts: 0, running: 0, at: '11-21 11:20', state: '停用' }
+  { name: '中台-资产领用', key: 'asset_claim', ver: 'v1', insts: 0, running: 0, at: '11-21 11:20', state: '停用' },
+  { name: '中台-合同用印备案', key: 'contract_filing', ver: 'v1', insts: 0, running: 0, at: '11-29 16:20', state: '已挂起' },
+  { name: '中台-供应商黑名单', key: 'supplier_blacklist', ver: 'v2', insts: 0, running: 0, at: '11-28 10:05', state: '停用' }
 ];
 
 var MIGRATES = [
