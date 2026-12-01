@@ -413,14 +413,24 @@ tbody tr:last-child td { border-bottom: none; }
 .palette-dot.condition { background: #f59e0b; }
 .palette-dot.cc { background: #a855f7; }
 .palette-dot.end { background: #64748b; }
-.dz-canvas-wrap { flex: 1; overflow: auto; padding: 16px; }
+.dz-canvas-wrap { flex: 1; overflow: auto; padding: 28px 16px; background: #f8fafc; }
 .dz-canvas {
-  margin: 0 auto; width: 100%; max-width: 640px;
+  margin: 0 auto; width: 100%; max-width: 540px; padding: 10px 0 6px; border-radius: 12px;
+  background-image: radial-gradient(#e2e8f0 1px, transparent 1px); background-size: 16px 16px;
 }
 .node {
-  position: relative; width: 100%; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px;
-  padding: 12px 14px; cursor: pointer; transition: all .15s;
+  position: relative; width: 100%; background: #fff; border: 1px solid #dbe3ee; border-radius: 10px;
+  padding: 12px 14px; cursor: pointer; transition: all .15s; box-shadow: 0 1px 2px rgba(15,23,42,.04);
 }
+.node[data-type="start"], .node[data-type="end"] {
+  width: 190px; margin: 0 auto; border-radius: 999px; padding: 10px 16px; text-align: center;
+}
+.node[data-type="start"] .node-desc, .node[data-type="end"] .node-desc { display: none; }
+.node[data-type="start"] .node-key, .node[data-type="end"] .node-key { display: none; }
+.node[data-type="condition"] { border-style: dashed; background: #fffdf5; }
+.node[data-type="condition"] .node-type { background: #fef3c7; color: #b45309; }
+.node[data-type="countersign"] .node-type { background: #f5f3ff; color: #7c3aed; }
+.node[data-type="cc"] .node-type { background: #f1f5f9; color: #64748b; }
 .node:hover { border-color: #93c5fd; box-shadow: 0 4px 12px rgba(37,99,235,.10); }
 .node.selected { border-color: #2f6fe4; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
 .node-top { display: flex; align-items: center; gap: 8px; }
@@ -440,11 +450,14 @@ tbody tr:last-child td { border-bottom: none; }
 .prop-del { margin-top: 16px; padding-top: 14px; border-top: 1px dashed #eef0f3; }
 .prop-del .btn { color: #b42318; border-color: #f3c7c3; }
 .prop-del .btn:hover { background: #fef2f2; color: #b42318; }
-.connector { width: 100%; height: 26px; position: relative; }
-.connector::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #cbd5e1; }
+.connector { width: 100%; height: 34px; position: relative; }
+.connector::before {
+  content: ''; position: absolute; left: 50%; top: 0; bottom: 9px; width: 2px;
+  transform: translateX(-50%); background: #cbd5e1; border-radius: 2px;
+}
 .connector::after {
-  content: '▾'; position: absolute; left: 50%; bottom: -1px; transform: translateX(-50%);
-  color: #9aa1ab; font-size: 10px; background: #f1f5f9; line-height: 1;
+  content: ''; position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%);
+  width: 0; height: 0; border: 5px solid transparent; border-top-color: #94a3b8; background: none;
 }
 .dz-props { width: 340px; background: #fff; border-left: 1px solid #e2e8f0; overflow-y: auto; padding: 14px 16px; flex-shrink: 0; }
 .prop-title { font-size: 13px; font-weight: 600; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
@@ -4642,7 +4655,7 @@ function renderCanvas() {
   c.innerHTML = NODES.map(function (n, i) {
     var drag = (i > 0 && n.type !== 'end')
       ? ' draggable="true" ondragstart="flowNodeDragStart(event,' + i + ')" ondragend="flowDragEnd()"' : '';
-    var wrap = '<div class="node' + (i === curNode ? ' selected' : '') + '"' + drag +
+    var wrap = '<div class="node' + (i === curNode ? ' selected' : '') + '" data-type="' + n.type + '"' + drag +
       (drag ? ' title="拖拽可调整节点顺序"' : '') +
       ' onclick="selectNode(' + i + ')">' +
       '<div class="node-top"><span class="node-type">' + TYPE_LABEL[n.type] + '</span>' +
