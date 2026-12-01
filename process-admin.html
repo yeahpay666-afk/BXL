@@ -3849,7 +3849,7 @@ function renderFormBinding() {
   if (_fbIndex >= binds.length) _fbIndex = 0;
   var cur = binds[_fbIndex];
   var forms = FORMS.filter(function (f) { return f.state === '启用'; });
-  var globalOpts = forms.map(function (f) {
+  var globalOpts = '<option value=""' + (!cur.globalForm ? ' selected' : '') + '>未选择表单</option>' + forms.map(function (f) {
     return '<option value="' + esc(f.name) + '"' + (f.name === cur.globalForm ? ' selected' : '') + '>' + esc(f.name) + '（' + f.type + ' · ' + (f.ver || 'v1') + '）</option>';
   }).join('');
   var stageOpts = function (sel) {
@@ -4171,6 +4171,8 @@ function pickModelForm(formName) {
   if (!m) return;
   var oldForm = m.form ? String(m.form).replace(/[（(]URL[)）]/g, '').trim() : '';
   m.form = formName;
+  /* 同步默认绑定的全局表单，避免与流程表单配置不一致 */
+  ensureFormBindings(m)[0].globalForm = formName;
   m.updated = '11-30 15:20';
   /* 同步表单「关联流程」：移出旧表单、写入新表单 */
   if (oldForm && oldForm !== formName) {
@@ -4363,17 +4365,12 @@ function openCreateFlow() {
     return '<option value="' + c.code + '">' + c.name + '</option>';
   }).join('');
   var key = 'flow_' + String(Date.now()).slice(-6);
-  var formOptions = '<option value="">暂不关联（稍后在详情中绑定）</option>' +
-    FORMS.filter(function (f) { return f.state === '启用'; }).map(function (f) {
-      return '<option value="' + esc(f.name) + '">' + esc(f.name) + '（' + f.type + '）</option>';
-    }).join('');
   simpleDrawer('新建流程模型', '第 1 步 / 共 2 步 · 填写基础信息，下一步进入表单与流程设计',
     '<div class="cat-grid">' +
       '<div class="prop-row"><div class="prop-label">流程名称 <i class="req">*</i></div><input class="prop-input" id="nfName" maxlength="30" placeholder="如：合同评审流程"></div>' +
       '<div class="prop-row"><div class="prop-label">业务分类 <i class="req">*</i></div><select class="prop-select" id="nfCat">' + options + '</select></div>' +
       '<div class="prop-row"><div class="prop-label">流程 Key</div><input class="prop-input" id="nfKey" value="' + key + '" readonly></div>' +
       '<div class="prop-row"><div class="prop-label">流程管理员 <i class="req">*</i></div><div style="display:flex;gap:8px;align-items:center"><input class="prop-input" id="nfOwner" readonly placeholder="从组织架构选择"><button type="button" class="btn" onclick="pickPersonInto(\'nfOwner\',\'选择流程管理员\')" style="white-space:nowrap;flex-shrink:0">选择</button></div></div>' +
-      '<div class="prop-row"><div class="prop-label">关联表单</div><select class="prop-select" id="nfForm">' + formOptions + '</select></div>' +
       '<div class="prop-row"><div class="prop-label">谁可以发起 <i class="req">*</i></div><select class="prop-select" id="nfScope" onchange="toggleScopeInput()"><option>全公司</option><option>指定部门</option><option>指定人员</option></select></div>' +
       '<div class="prop-row" id="nfScopeRow" style="display:none"><div class="prop-label">适用范围</div><div class="pick-field"><div class="pick-chips" id="nfScopeChips"><span class="pick-empty">未选择部门</span></div><button type="button" class="pick-add" id="nfScopeBtn" onclick="openScopePicker()">+ 选择部门</button></div></div>' +
     '</div>' +
@@ -4548,14 +4545,6 @@ function createFlowNext() {
   if (!name) return toast('请填写流程名称');
   if (MODELS.some(function (m) { return m.name === name; })) return toast('流程名称「' + name + '」已存在');
   if (!owner) return toast('请选择流程管理员');
-  /* 表单引用范围校验：按分类限制表单可被哪些流程绑定 */
-  var formName = document.getElementById('nfForm').value;
-  if (formName) {
-    var fp = FORM_PERM[formName];
-    if (fp && fp.use && !fp.use.all && fp.use.cats.indexOf(catName) === -1) {
-      return toast('表单「' + formName + '」的引用范围不含分类「' + catName + '」，请先在表单权限中放开');
-    }
-  }
   if (scope === '指定部门' && !_nfDepts.length) return toast('请选择适用部门');
   if (scope === '指定人员' && !_nfPeople.length) return toast('请选择适用人员');
   var scopeText = '全公司';
@@ -4569,7 +4558,7 @@ function createFlowNext() {
     cat: catName,
     key: document.getElementById('nfKey').value,
     owner: owner,
-    form: document.getElementById('nfForm').value,
+    form: '',
     scope: scopeText,
     desc: document.getElementById('nfDesc').value.trim()
   };
