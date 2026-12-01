@@ -1783,7 +1783,7 @@ function renderModel() {
       ops += '<button class="btn-link" onclick="resumeModel(' + m.id + ')">恢复</button>' +
         '<button class="btn-link danger" onclick="offlineModel(' + m.id + ')">停用</button>';
     } else {
-      ops += '<button class="btn-link" onclick="resumeModel(' + m.id + ')">启用</button>';
+      ops += '<button class="btn-link" onclick="publishModel(' + m.id + ')">发布新版本</button>';
     }
     return '<tr>' +
       '<td><div class="t-name">' + m.name + '</div><div class="t-sub mono">' + m.key + '</div></td>' +
@@ -1838,12 +1838,16 @@ function publishModel(id) {
     target = 'v1';
     vs = vs.filter(function (v) { return v.status !== 'draft'; });
     m.versions = vs;
+  } else if (m.state === '已停用') {
+    var curVer = parseInt(String(m.ver).replace('v', ''), 10) || 0;
+    var offDraft = draftVerOf(m);
+    target = offDraft ? offDraft.ver : ('v' + (curVer + 1));
   } else {
     var draft = draftVerOf(m);
     target = draft ? draft.ver : m.ver;
   }
   if (!vs.some(function (v) { return v.ver === target; })) {
-    vs.unshift({ ver: target, status: 'current', at: '11-30 15:20', by: m.owner, insts: 0, running: 0, note: '首次发布' });
+    vs.unshift({ ver: target, status: 'current', at: '11-30 15:20', by: m.owner, insts: 0, running: 0, note: m.state === '已停用' ? '停用后重新发布' : '首次发布' });
   }
   vs.forEach(function (v) { v.status = v.ver === target ? 'current' : 'history'; });
   m.ver = target;
@@ -1862,9 +1866,11 @@ function suspendModel(id) {
   m.state = '已挂起';
   m.updated = '11-30 15:20';
   syncDefState(m, '已挂起');
+  freezeInstancesOf(m.name);
   renderModel();
   renderDefinition();
-  toast('「' + m.name + '」已挂起：不可发起新实例，在途实例继续流转；可恢复或停用');
+  renderInstance();
+  toast('「' + m.name + '」已挂起：不可发起新实例，在途实例已暂停；恢复后继续流转');
 }
 
 function resumeModel(id) {
@@ -1873,9 +1879,11 @@ function resumeModel(id) {
   m.state = '已发布';
   m.updated = '11-30 15:20';
   syncDefState(m, '启用');
+  unfreezeInstancesOf(m.name);
   renderModel();
   renderDefinition();
-  toast('「' + m.name + '」已恢复，可正常发起新实例');
+  renderInstance();
+  toast('「' + m.name + '」已恢复，可发起新实例，暂停的实例已继续流转');
 }
 
 function offlineModel(id) {
@@ -1886,7 +1894,7 @@ function offlineModel(id) {
   syncDefState(m, '停用');
   renderModel();
   renderDefinition();
-  toast('「' + m.name + '」已停用：需完成迁移与归档，在途实例继续流转');
+  toast('「' + m.name + '」已停用：不可发起新实例，在途实例继续办完；停用为终态，如需恢复请发布新版本');
 }
 
 /* ===== 流程发起 ===== */
@@ -1927,6 +1935,26 @@ function syncDefCounts() {
     d.insts = list.length;
     d.running = list.filter(function (i) { return i.state === '运行中'; }).length;
   });
+}
+
+/* 流程级挂起：冻结该流程下在途实例；恢复时只还原这批被冻结的实例 */
+function freezeInstancesOf(defName) {
+  INSTANCES.forEach(function (i) {
+    if (i.def === defName && i.state === '运行中') {
+      i.state = '已挂起';
+      i.suspendedByDef = true;
+    }
+  });
+  syncDefCounts();
+}
+function unfreezeInstancesOf(defName) {
+  INSTANCES.forEach(function (i) {
+    if (i.def === defName && i.suspendedByDef) {
+      i.state = '运行中';
+      delete i.suspendedByDef;
+    }
+  });
+  syncDefCounts();
 }
 
 /* 当前登录人（原型固定）：用于校验表单使用范围 */
@@ -2478,6 +2506,11 @@ function confirmInstanceAction() {
     return;
   }
   if (st.act === 'resume') {
+    if (i.suspendedByDef) {
+      closeDrawer();
+      toast('该流程已挂起，请先在流程建模恢复流程后再恢复实例');
+      return;
+    }
     i.state = '运行中';
     syncDefCounts();
     renderDefinition();
@@ -2518,7 +2551,9 @@ function renderInstance() {
       (i.state === '运行中' ? '<button class="btn-link" onclick="openInstanceAction(\'' + i.id + '\',\'transfer\')">转办</button>' +
         '<button class="btn-link" onclick="openInstanceAction(\'' + i.id + '\',\'suspend\')">挂起</button>' +
         '<button class="btn-link danger" onclick="openInstanceAction(\'' + i.id + '\',\'terminate\')">终止</button>' : '') +
-      (i.state === '已挂起' ? '<button class="btn-link" onclick="openInstanceAction(\'' + i.id + '\',\'resume\')">恢复</button>' : '') +
+      (i.state === '已挂起' ? (i.suspendedByDef
+        ? '<span class="muted" title="流程级挂起，请在流程建模恢复">流程挂起中</span>'
+        : '<button class="btn-link" onclick="openInstanceAction(\'' + i.id + '\',\'resume\')">恢复</button>') : '') +
       '</td></tr>';
   }).join('');
   paginate('instanceBody', 'instancePager', 'instance', 5);
@@ -2677,7 +2712,7 @@ function renderDefinition() {
       '<td><span class="pill ' + pill(d.state) + '">' + d.state + '</span></td>' +
       '<td><button class="btn-link" onclick="openDefDetail(\'' + d.key + '\')">详情</button>' +
       (d.state === '启用' ? '<button class="btn-link" onclick="openDefDebug(\'' + d.key + '\')">调试</button>' : '') +
-      '<button class="btn-link" onclick="toggleDef(\'' + d.key + '\')">' + (d.state === '启用' ? '挂起' : d.state === '已挂起' ? '恢复' : '启用') + '</button>' +
+      (d.state !== '停用' ? '<button class="btn-link" onclick="toggleDef(\'' + d.key + '\')">' + (d.state === '启用' ? '挂起' : '恢复') + '</button>' : '') +
       '<button class="btn-link" onclick="openDefExport(\'' + d.key + '\')">导出</button></td></tr>';
   }).join('');
   paginate('definitionBody', 'definitionPager', 'definition', 5);
@@ -2725,11 +2760,11 @@ function openDefDetail(key) {
     '</dl>' +
     '<div class="section-title">版本记录</div>' + verHtml +
     '<div class="section-title">运行实例</div>' + instHtml +
-    '<p class="hint" style="margin-top:12px">此页状态与流程建模共用同一状态：在任一侧挂起 / 恢复，另一侧同步变更，不会出现两套状态。</p>' +
+    '<p class="hint" style="margin-top:12px">状态与流程建模共用：挂起会暂停在途实例并可恢复；停用为终态，在途继续办完，需发布新版本才能重新上线。</p>' +
     '<div style="margin-top:14px;display:flex;gap:8px">' +
     (m ? '<button class="btn btn-sm" onclick="openDrawer(' + m.id + ')">查看流程模型</button>' : '') +
-    '<button class="btn btn-sm" onclick="openDefDebug(\'' + d.key + '\')">发起调试</button>' +
-    (m && m.state === '已发布' ? '<button class="btn btn-sm" onclick="offlineModel(' + m.id + ');closeDrawer()">停用流程</button>' : '') +
+    (d.state === '启用' ? '<button class="btn btn-sm" onclick="openDefDebug(\'' + d.key + '\')">发起调试</button>' : '') +
+    (m && (m.state === '已发布' || m.state === '已挂起') ? '<button class="btn btn-sm" onclick="offlineModel(' + m.id + ');closeDrawer()">停用流程</button>' : '') +
     '<button class="btn btn-sm" onclick="openDefExport(\'' + d.key + '\')">导出流程包</button></div>');
 }
 
@@ -2856,18 +2891,22 @@ function doDefExport() {
 function toggleDef(key) {
   var d = DEFS.filter(function (x) { return x.key === key; })[0];
   if (!d) return;
-  if (d.state === '启用') d.state = '已挂起';
-  else d.state = '启用';
+  if (d.state === '停用') return toast('已停用的定义不可恢复，请到流程建模发布新版本');
+  var suspending = d.state === '启用';
+  d.state = suspending ? '已挂起' : '启用';
   var m = MODELS.filter(function (x) { return x.key === key; })[0];
   if (m) {
-    m.state = d.state === '启用' ? '已发布' : '已挂起';
+    m.state = suspending ? '已挂起' : '已发布';
     m.updated = '11-30 15:20';
   }
+  if (suspending) freezeInstancesOf(d.name); else unfreezeInstancesOf(d.name);
   renderDefinition();
   renderModel();
-  toast(d.state === '启用'
-    ? '定义「' + d.name + '」已恢复，可发起新实例'
-    : '定义「' + d.name + '」已挂起：不可发起新实例，在途实例继续流转');
+  renderInstance();
+  renderStartPage();
+  toast(suspending
+    ? '定义「' + d.name + '」已挂起：不可发起新实例，在途实例已暂停'
+    : '定义「' + d.name + '」已恢复，暂停的实例已继续流转');
 }
 
 function renderMigrate() {
