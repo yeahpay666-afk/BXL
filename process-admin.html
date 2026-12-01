@@ -3119,7 +3119,6 @@ function openDefDetail(key) {
     '<p class="hint" style="margin-top:12px">状态与流程建模共用：挂起会暂停在途实例并可恢复；停用为终态，在途继续办完，需发布新版本才能重新上线。</p>' +
     '<div style="margin-top:14px;display:flex;gap:8px">' +
     (m ? '<button class="btn btn-sm" onclick="openDrawer(' + m.id + ')">查看流程模型</button>' : '') +
-    (d.state === '启用' ? '<button class="btn btn-sm" onclick="openDefDebug(\'' + d.key + '\')">发起调试</button>' : '') +
     (m && (m.state === '已发布' || m.state === '已挂起') ? '<button class="btn btn-sm" onclick="offlineModel(' + m.id + ');closeDrawer()">停用流程</button>' : '') +
     '<button class="btn btn-sm" onclick="openDefExport(\'' + d.key + '\')">导出流程包</button></div>');
 }
@@ -3127,19 +3126,17 @@ function openDefDetail(key) {
 /* 发布结果：直接在同一上下文里调试，不用另开调试页面 */
 function showPublishResult(m) {
   var hasBind = hasFormBinding(m);
-  simpleDrawer('发布成功 · ' + m.name, m.ver + ' 已部署并启用' + (hasBind ? '，可直接调试验证' : '；尚未配置表单，配置后可调试'),
+  simpleDrawer('发布成功 · ' + m.name, m.ver + ' 已部署并启用' + (hasBind ? '，可在列表点击「调试」验证' : '；尚未配置表单，配置后可调试'),
     '<dl class="kv">' +
       '<dt>定义 Key</dt><dd class="mono">' + esc(m.key) + '</dd>' +
       '<dt>当前版本</dt><dd class="mono">' + m.ver + '</dd>' +
       '<dt>状态</dt><dd><span class="pill on">启用</span></dd>' +
       '<dt>节点 / 表单</dt><dd>' + m.nodes + ' 个节点 · ' + esc(m.form || '默认表单') + '</dd>' +
     '</dl>' +
-    '<p class="hint" style="margin-top:10px">调试会用当前版本生成一条真实实例，可在运行监控中跟踪、挂起或终止，不写回业务系统。</p>' +
+    '<p class="hint" style="margin-top:10px">调试统一在流程建模列表的操作列发起；调试会生成一条真实实例，可在运行监控中跟踪、挂起或终止，不写回业务系统。</p>' +
     '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">关闭</button>' +
     '<button class="btn" onclick="viewDefFromPublish(\'' + esc(m.key) + '\')">查看定义</button>' +
-    (hasBind
-      ? '<button class="btn btn-primary" onclick="openDefDebug(\'' + esc(m.key) + '\')">立即调试</button>'
-      : '<button class="btn btn-primary" onclick="closeDrawer();openFormBinding(' + m.id + ')">配置表单</button>') + '</div>');
+    (hasBind ? '' : '<button class="btn btn-primary" onclick="closeDrawer();openFormBinding(' + m.id + ')">配置表单</button>') + '</div>');
 }
 
 function viewDefFromPublish(key) {
