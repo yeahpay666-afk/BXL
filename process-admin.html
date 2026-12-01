@@ -445,6 +445,15 @@ tbody tr:last-child td { border-bottom: none; }
 }
 .node:hover .node-del, .node.selected .node-del { opacity: 1; }
 .node-del:hover { color: #b42318; background: #fef2f2; }
+.node-copy {
+  position: absolute; right: 34px; top: 8px; width: 22px; height: 22px; border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; line-height: 1; color: #94a3b8; background: #fff;
+  cursor: pointer; opacity: 0; transition: all .15s;
+}
+.node:hover .node-copy, .node.selected .node-copy { opacity: 1; }
+.node-copy:hover { color: #2f6fe4; background: #eff6ff; }
+@media (hover: none) { .node-copy { opacity: 1; } }
 .node-key { margin-top: 3px; font-size: 11px; color: #b6c2d2; font-family: ui-monospace, Menlo, monospace; }
 @media (hover: none) { .node-del { opacity: 1; } }
 .prop-del { margin-top: 16px; padding-top: 14px; border-top: 1px dashed #eef0f3; }
@@ -4687,6 +4696,7 @@ function renderCanvas() {
       '<span class="node-name">' + n.name + '</span></div>' +
       '<div class="node-desc">' + nodeDesc(n) + '</div>' +
       '<div class="node-key">' + esc(n.key || '') + '</div>' +
+      (i > 0 && n.type !== 'end' ? '<div class="node-copy" title="复制节点" onclick="copyNode(event,' + i + ')">⧉</div>' : '') +
       (i > 0 && n.type !== 'end' ? '<div class="node-del" title="删除节点" onclick="delNode(event,' + i + ')">×</div>' : '') +
       '</div>';
     var fork = '';
@@ -4805,6 +4815,29 @@ function addNode(type) {
   renderCanvas();
   renderFlowProps();
   toast('已添加「' + label + '」，在右侧配置属性');
+}
+
+function copyNode(e, i) {
+  if (e) e.stopPropagation();
+  var src = NODES[i];
+  if (!src || src.type === 'start' || src.type === 'end') return;
+  var copy = JSON.parse(JSON.stringify(src));
+  copy.key = '';
+  copy.name = src.name + ' 副本';
+  NODES.splice(i + 1, 0, copy);
+  ensureNodeKeys(NODES);
+  /* 环节表单按节点名存放，复制时一并带上 */
+  if (editModelId) {
+    var m = MODELS.filter(function (x) { return x.id === editModelId; })[0];
+    if (m) {
+      var st = ensureFormBindings(m)[0].stageForms || {};
+      if (st[src.name]) st[copy.name] = st[src.name];
+    }
+  }
+  curNode = i + 1;
+  renderCanvas();
+  renderFlowProps();
+  toast('已复制节点「' + src.name + '」，可直接编辑属性');
 }
 
 function delNode(e, i) {
@@ -4928,7 +4961,8 @@ function renderFlowProps() {
   }
   html += '<div class="prop-tip">退回无需画线：选择退回目标后，引擎按命令回退并记录轮次；退回后业务状态置为「已退回」。</div>';
   if (curNode > 0 && n.type !== 'end') {
-    html += '<div class="prop-del"><button class="btn btn-sm" onclick="removeNode(' + curNode + ')">删除该节点</button></div>';
+    html += '<div class="prop-del" style="display:flex;gap:8px"><button class="btn btn-sm" onclick="copyNode(null,' + curNode + ')">复制该节点</button>' +
+      '<button class="btn btn-sm" onclick="removeNode(' + curNode + ')">删除该节点</button></div>';
   }
   box.innerHTML = html;
 }
