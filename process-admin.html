@@ -2806,10 +2806,6 @@ function openFormDetail(name) {
     fields = fieldsFor(f.name).slice(0, f.fields || 999);
   }
   var linked = MODELS.filter(function (m) { return m.form && m.form.indexOf(f.name) > -1; });
-  var perm = FORM_PERM[name];
-  var permText = perm
-    ? '管理对象 ' + perm.managers.length + ' 个 · ' + (perm.use.all ? '全部流程可引用' : '按分类 / 流程限定引用')
-    : '未单独配置，沿用默认：流程管理员可管理、全部流程可引用';
   var fieldHtml = f.type === 'URL表单'
     ? '<div class="empty">URL 表单：字段由外部系统提供，中台仅保存地址与字段映射</div>'
     : (fields.length ? '<table class="mini-table"><thead><tr><th>字段</th><th>类型</th><th>必填</th><th>宽度</th></tr></thead><tbody>' +
@@ -2842,7 +2838,6 @@ function openFormDetail(name) {
     '<div class="section-title">字段清单</div>' + fieldHtml +
     '<div class="section-title">版本记录</div>' + verHtml +
     '<div class="section-title">权限摘要</div>' +
-    '<div class="list-line"><span>管理权限</span><span class="muted">' + permText + '</span></div>' +
     '<div class="list-line"><span>字段权限</span><span class="muted">按环节 × 字段控制（可编辑 / 必填 / 只读 / 隐藏），发起可编辑、审批默认只读</span></div>' +
     '<div class="section-title">引用流程</div>' + procHtml +
     '<div style="margin-top:14px;display:flex;gap:8px">' +
@@ -6179,7 +6174,7 @@ function openMigrateDetail(batch) {
     '<p class="hint" style="margin-top:10px">校验项：流程数、节点数、表单字段、办理人规则四项一致才允许切换；切换前需试运行 20 单。</p>');
 }
 
-/* ===== 表单三层权限：管理权限 / 使用范围 / 字段权限矩阵 ===== */
+/* ===== 表单权限：使用范围 / 字段权限矩阵 / 数据权限 ===== */
 var FORM_PERM = {};
 var PERM_ROLES = ['流程管理员', '法务专员', '财务专员', '行政主管', '采购主管', '部门负责人'];
 var PERM_STAGES = ['发起', '部门审核', '会签审批', '归档'];
@@ -6187,16 +6182,10 @@ var PERM_FIELD_LEVELS = ['可编辑', '必填', '只读', '隐藏'];
 var permFormName = null;
 var permTab = 'use';
 var permFieldObj = '__default';
-var _permAdd = null;
 
 function formPerm(name) {
   if (!FORM_PERM[name]) {
     FORM_PERM[name] = {
-      managers: [
-        { id: 'p1', type: '角色', obj: '流程管理员', level: '管理', sub: false, exclude: false, source: '显式' },
-        { id: 'p2', type: '部门', obj: '法务部', level: '协作者', sub: true, exclude: false, source: '显式' },
-        { id: 'p3', type: '部门', obj: '总裁办', level: '只读', sub: true, exclude: false, source: '继承' }
-      ],
       use: { all: true, cats: [], procs: [] },
       scope: { mode: '全员', depts: [], persons: [], roles: ['流程管理员'], sub: true, exDepts: [], exPersons: [] },
       data: { view: '全部数据', export: true },
@@ -6224,126 +6213,16 @@ function renderPermission() {
     tab('use', '使用范围') +
     tab('field', '字段权限') +
     tab('data', '数据权限') +
-    tab('manage', '管理权限', p.managers.length) +
     '</div><div id="permBody">' +
-    (permTab === 'use' ? permUseHTML(p) : permTab === 'field' ? permFieldHTML(p) : permTab === 'data' ? permDataHTML(p) : permManageHTML(p)) +
+    (permTab === 'use' ? permUseHTML(p) : permTab === 'field' ? permFieldHTML(p) : permDataHTML(p)) +
     '</div>';
-  simpleDrawer('表单权限 · ' + permFormName, '参考飞书：使用范围（谁可发起）/ 字段权限（按节点）/ 数据权限 / 管理权限', html);
+  simpleDrawer('表单权限 · ' + permFormName, '使用范围（谁可发起）/ 字段权限（按节点）/ 数据权限', html);
   document.getElementById('drawer').style.width = '960px';
 }
 
 function switchPermTab(key) {
   permTab = key;
   renderPermission();
-}
-
-function permManageHTML(p) {
-  var rows = p.managers.map(function (m) {
-    var lvl = '<select onchange="setPermLevel(\'' + m.id + '\',this.value)">' +
-      ['管理', '协作者', '只读'].map(function (o) { return '<option' + (o === m.level ? ' selected' : '') + '>' + o + '</option>'; }).join('') +
-      '</select>';
-    return '<tr><td class="t-name">' + esc(m.obj) + '</td><td>' + m.type + '</td>' +
-      '<td>' + lvl + '</td>' +
-      '<td>' + (m.type === '部门' ? (m.sub ? '包含' : '不包含') : '—') + '</td>' +
-      '<td><span class="pill ' + (m.source === '显式' ? 'blue' : 'gray') + '">' + m.source + '</span>' +
-      (m.exclude ? ' <span class="pill danger">排除</span>' : '') + '</td>' +
-      '<td><button class="btn-link danger" onclick="removePerm(\'' + m.id + '\')">移除</button></td></tr>';
-  }).join('');
-  return '<div class="perm-rule">生效顺序：<b>人员 &gt; 角色 &gt; 部门</b>；<b>显式授权 &gt; 继承授权</b>；部门默认包含子部门，可单独关闭；支持将对象设为「排除」以收回权限。</div>' +
-    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
-    '<div class="section-title" style="margin:0">已授权对象</div>' +
-    '<button class="btn btn-sm" onclick="openPermAdd()">+ 添加授权</button></div>' +
-    '<table class="mini-table"><thead><tr><th>对象</th><th>类型</th><th>权限级别</th><th>子部门</th><th>来源</th><th style="width:70px">操作</th></tr></thead><tbody>' +
-    rows + '</tbody></table>' +
-    '<p class="hint" style="margin-top:10px">管理=可改表单与权限；协作者=可编辑表单、不可改权限；只读=仅可查看。</p>';
-}
-
-function setPermLevel(id, level) {
-  var p = formPerm(permFormName);
-  var m = p.managers.filter(function (x) { return x.id === id; })[0];
-  if (m) m.level = level;
-  toast('权限级别已调整为「' + level + '」');
-}
-
-function removePerm(id) {
-  var p = formPerm(permFormName);
-  p.managers = p.managers.filter(function (x) { return x.id !== id; });
-  renderPermission();
-  toast('已移除该授权对象');
-}
-
-function openPermAdd() {
-  _permAdd = { type: '部门', objs: [], level: '协作者', sub: true, exclude: false };
-  renderPermAdd();
-}
-
-function renderPermAdd() {
-  var a = _permAdd;
-  if (a.type === '角色') {
-    a.objs = a.objs.length ? a.objs : ['流程管理员'];
-  }
-  var objBox;
-  if (a.type === '角色') {
-    objBox = '<select class="prop-select" onchange="_permAdd.objs=[this.value]">' +
-      PERM_ROLES.map(function (r) { return '<option' + (a.objs[0] === r ? ' selected' : '') + '>' + r + '</option>'; }).join('') + '</select>';
-  } else {
-    objBox = '<div class="pick-field"><div class="pick-chips">' +
-      (a.objs.length ? a.objs.map(function (o) {
-        return '<span class="pick-chip">' + esc(o) + '<i onclick="removePermAddObj(\'' + esc(o) + '\')">×</i></span>';
-      }).join('') : '<span class="pick-empty">未选择' + (a.type === '部门' ? '部门' : '人员') + '</span>') +
-      '</div><button type="button" class="pick-add" onclick="openPermObjPicker()">+ 选择</button></div>';
-  }
-  simpleDrawer('添加授权对象', '对象可多选；人员 / 角色 / 部门三种类型，按生效顺序取最高权限',
-    '<div class="cat-grid">' +
-      '<div class="prop-row"><div class="prop-label">对象类型</div><select class="prop-select" onchange="_permAdd.type=this.value;_permAdd.objs=[];renderPermAdd()">' +
-      ['部门', '角色', '人员'].map(function (t) { return '<option' + (a.type === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') +
-      '</select></div>' +
-      '<div class="prop-row"><div class="prop-label">权限级别</div><select class="prop-select" onchange="_permAdd.level=this.value">' +
-      ['管理', '协作者', '只读'].map(function (l) { return '<option' + (a.level === l ? ' selected' : '') + '>' + l + '</option>'; }).join('') +
-      '</select></div>' +
-    '</div>' +
-    '<div class="prop-row"><div class="prop-label">授权对象 <i class="req">*</i></div>' + objBox + '</div>' +
-    '<label class="prop-switch"><input type="checkbox"' + (a.sub ? ' checked' : '') + (a.type === '部门' ? '' : ' disabled') +
-    ' onchange="_permAdd.sub=this.checked"> 部门包含子部门</label>' +
-    '<label class="prop-switch"><input type="checkbox"' + (a.exclude ? ' checked' : '') + ' onchange="_permAdd.exclude=this.checked"> 设为排除（收回该对象权限）</label>' +
-    '<div class="cat-actions"><button class="btn" onclick="renderPermission()">取消</button><button class="btn btn-primary" onclick="savePermAdd()">确定添加</button></div>');
-  document.getElementById('drawer').style.width = '620px';
-}
-
-function openPermObjPicker() {
-  var mode = _permAdd.type === '部门' ? 'dept' : 'person';
-  openPick(mode, '选择' + (mode === 'dept' ? '部门' : '人员'),
-    mode === 'dept' ? '按组织架构勾选，可多选；部门默认包含子部门' : '展示格式：姓名-部门-职位，可多选',
-    _permAdd.objs, function (sel) {
-      _permAdd.objs = sel;
-      renderPermAdd();
-    });
-}
-
-function removePermAddObj(o) {
-  _permAdd.objs = _permAdd.objs.filter(function (x) { return x !== o; });
-  renderPermAdd();
-}
-
-function savePermAdd() {
-  var a = _permAdd;
-  if (!a.objs.length) return toast('请选择授权对象');
-  var p = formPerm(permFormName);
-  a.objs.forEach(function (o, i) {
-    p.managers.push({
-      id: 'p' + Date.now() + i,
-      type: a.type,
-      obj: o,
-      level: a.level,
-      sub: a.type === '部门' ? a.sub : false,
-      exclude: a.exclude,
-      source: '显式'
-    });
-  });
-  permTab = 'manage';
-  _permAdd = null;
-  renderPermission();
-  toast('已添加 ' + a.objs.length + ' 个授权对象');
 }
 
 function permUseHTML(p) {
@@ -6498,7 +6377,7 @@ function permDataHTML(p) {
     '<div class="section-title">查看范围</div>' +
     '<div class="perm-checks">' + ['全部数据', '本部门及下级', '仅本人提交'].map(opt).join('') + '</div>' +
     '<div style="max-width:420px"><label class="fd-switch-row">允许导出数据<input type="checkbox"' + (d.export ? ' checked' : '') + ' onchange="setDataExport(this.checked)"></label></div>' +
-    '<p class="hint" style="margin-top:12px">当前：' + d.view + ' · ' + (d.export ? '允许导出' : '禁止导出') + '。管理权限中的「管理 / 协作者」默认拥有全部数据查看权。</p>';
+    '<p class="hint" style="margin-top:12px">当前：' + d.view + ' · ' + (d.export ? '允许导出' : '禁止导出') + '。流程管理员默认拥有全部数据查看与导出权。</p>';
 }
 
 function setDataView(v) {
