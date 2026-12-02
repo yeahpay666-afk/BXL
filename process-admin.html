@@ -3035,7 +3035,7 @@ function renderDefinition() {
       '<td><div>' + esc(d.at) + '</div><div class="t-sub">' + esc(d.by || '—') + '</div></td>' +
       '<td><span class="pill ' + pill(d.state) + '">' + d.state + '</span></td>' +
       '<td><button class="btn-link" onclick="openDefDetail(\'' + d.key + '\')">详情</button>' +
-      (d.state !== '停用' ? '<button class="btn-link" onclick="toggleDef(\'' + d.key + '\')">' + (d.state === '启用' ? '挂起' : '恢复') + '</button>' : '') +
+      '<button class="btn-link" onclick="gotoModelOfDef(\'' + d.key + '\')">流程管理</button>' +
       '<button class="btn-link" onclick="openDefExport(\'' + d.key + '\')">导出</button></td></tr>';
   }).join('');
   paginate('definitionBody', 'definitionPager', 'definition');
@@ -3057,6 +3057,21 @@ function defFormInfo(d) {
   var f = FORMS.filter(function (x) { return x.name === name || x.name === fallback; })[0];
   var ver = it && it.globalVer ? it.globalVer : (f ? (f.ver || 'v1') : '—');
   return { name: name, ver: ver };
+}
+
+/* 从流程部署定位到流程建模（挂起 / 恢复 / 停用统一在建模操作） */
+function gotoModelOfDef(key) {
+  var m = defModelOf(key);
+  if (!m) return toast('未找到对应流程模型');
+  switchPage('model', '流程建模');
+  var kw = document.getElementById('mdKw');
+  if (kw) kw.value = m.name;
+  var cat = document.getElementById('mdCat');
+  if (cat) cat.value = 'all';
+  var st = document.getElementById('mdState');
+  if (st) st.value = 'all';
+  renderModel();
+  toast('已定位到流程建模 · ' + m.name);
 }
 
 function openDefDetail(key) {
@@ -3084,7 +3099,7 @@ function openDefDetail(key) {
     return '<div class="tl-item ok"><div class="tl-title">' + esc(l.action) + ' <span class="pill gray">' + esc(l.by || '—') + '</span></div>' +
       '<div class="tl-desc">' + esc(l.at) + (l.note ? ' · ' + esc(l.note) : '') + '</div></div>';
   }).join('') + '</div>';
-  simpleDrawer('流程定义详情 · ' + d.name, d.key + ' · 当前 ' + d.ver + ' · ' + d.state,
+  simpleDrawer('流程部署详情 · ' + d.name, d.key + ' · 当前 ' + d.ver + ' · ' + d.state,
     '<dl class="kv">' +
     '<dt>流程名称</dt><dd>' + esc(d.name) + '</dd>' +
     '<dt>定义 Key</dt><dd class="mono">' + esc(d.key) + '</dd>' +
@@ -3106,10 +3121,10 @@ function openDefDetail(key) {
     '<div class="section-title">版本记录</div>' + verHtml +
     '<div class="section-title">运行实例</div>' + instHtml +
     '<div class="section-title">状态变更记录</div>' + logHtml +
-    '<p class="hint" style="margin-top:12px">状态与流程建模共用：挂起会暂停在途实例并可恢复；停用为终态，在途继续办完，需发布新版本才能重新上线。</p>' +
+    '<p class="hint" style="margin-top:12px">流程部署只读展示部署台账；挂起 / 恢复 / 停用请到流程建模操作。停用为终态，在途实例继续办完，需发布新版本才能重新上线。</p>' +
     '<div style="margin-top:14px;display:flex;gap:8px">' +
     (m ? '<button class="btn btn-sm" onclick="openDrawer(' + m.id + ')">查看流程模型</button>' : '') +
-    (m && (m.state === '已发布' || m.state === '已挂起') ? '<button class="btn btn-sm" onclick="offlineModel(' + m.id + ');closeDrawer()">停用流程</button>' : '') +
+    (m ? '<button class="btn btn-sm" onclick="closeDrawer();gotoModelOfDef(\'' + d.key + '\')">流程管理</button>' : '') +
     '<button class="btn btn-sm" onclick="openDefExport(\'' + d.key + '\')">导出流程包</button></div>');
 }
 
@@ -3228,29 +3243,6 @@ function doDefExport() {
   setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   closeDrawer();
   toast('已导出「' + d.name + '」流程包 ' + d.ver);
-}
-
-function toggleDef(key) {
-  if (!canManageFlow()) return toast('暂无权限');
-  var d = DEFS.filter(function (x) { return x.key === key; })[0];
-  if (!d) return;
-  if (d.state === '停用') return toast('已停用的定义不可恢复，请到流程建模发布新版本');
-  var suspending = d.state === '启用';
-  d.state = suspending ? '已挂起' : '启用';
-  logDef(d, suspending ? '挂起' : '恢复', suspending ? '定义页手动挂起，暂停在途实例' : '定义页手动恢复');
-  var m = MODELS.filter(function (x) { return x.key === key; })[0];
-  if (m) {
-    m.state = suspending ? '已挂起' : '已发布';
-    m.updated = '11-30 15:20';
-  }
-  if (suspending) freezeInstancesOf(d.name); else unfreezeInstancesOf(d.name);
-  renderDefinition();
-  renderModel();
-  renderInstance();
-  renderStartPage();
-  toast(suspending
-    ? '定义「' + d.name + '」已挂起：不可发起新实例，在途实例已暂停'
-    : '定义「' + d.name + '」已恢复，暂停的实例已继续流转');
 }
 
 function renderScopes() {
