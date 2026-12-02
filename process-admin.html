@@ -209,36 +209,7 @@ tbody tr:last-child td { border-bottom: none; }
   display: flex; align-items: center; gap: 8px; padding: 7px 14px;
   font-size: 12.5px; color: #475569; cursor: pointer;
 }
-.nf-item:hover { background: #f5f9ff; color: #2f6fe4; }
-.nf-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nf-act, .nf-fav {
-  font-style: normal; color: #9aa1ab; font-size: 13px; opacity: 0;
-  flex-shrink: 0; width: 16px; text-align: center; line-height: 1;
-}
-.nf-act:hover { color: #2f6fe4; }
-.nf-item:hover .nf-act, .nf-item:hover .nf-fav { opacity: 1; }
-.nf-fav { color: #cbd5e1; }
-.nf-fav.on { opacity: 1; color: #f5a623; }
-.nf-empty { grid-column: 1 / -1; background: #fff; border: 1px solid #e5e7eb; border-radius: 3px; }
-
-/* 新建单据页 */
-.nd-head {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 14px; margin-bottom: 14px;
-}
-.nd-head-left { display: flex; align-items: center; gap: 14px; }
-.nd-back { font-size: 13px; color: #64748b; cursor: pointer; }
-.nd-back:hover { color: #2f6fe4; }
-#page-newdoc.active {
-  display: flex; flex-direction: column;
-  min-height: calc(100vh - 144px); margin-bottom: -32px;
-}
-.nd-card {
-  background: #fff; border: 1px solid #e5e7eb; border-radius: 3px;
-  padding: 18px 20px; width: 100%; flex: 1 1 auto;
-  display: flex; flex-direction: column; box-sizing: border-box;
-}
-.nd-card-actions {
+6.nd-card-actions {
   display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 16px;
 }
 .nd-form { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 24px; }
@@ -1662,10 +1633,12 @@ var FORMS = [
   { name: '合同评审-法务会签页', key: 'contract_review_legal', type: '在线设计', fields: 5, proc: '中台-合同评审', ver: 'v1', state: '启用' },
   { name: '费用预支申请单', key: 'expense_advance_form', type: '在线设计', fields: 6, proc: '中台-费用预支', ver: 'v2', state: '启用' },
   { name: '供应商准入表', key: 'supplier_onboard_form', type: '在线设计', fields: 9, proc: '中台-供应商引入', ver: 'v1', state: '启用' },
-  { name: '印章借用申请', key: 'seal_borrow_form', type: 'URL表单', fields: 0, proc: '中台-印章借用', ver: 'v1', state: '启用', url: 'https://example.com', openMode: '内嵌页面' },
+  { name: '印章借用申请', key: 'seal_borrow_form', type: 'URL表单', fields: 0, proc: '中台-印章借用', ver: 'v1', state: '启用', url: 'https://example.com', openMode: '内嵌页面',
+    fieldMap: [{ ext: 'borrow_reason', key: '借用事由', type: '文本', required: '是' }, { ext: 'return_date', key: '归还日期', type: '日期', required: '是' }, { ext: 'seal_type', key: '印章类型', type: '文本', required: '否' }] },
   { name: '用印申请表', key: 'seal_apply_form', type: '在线设计', fields: 7, proc: '中台-用印申请', ver: 'v1', state: '启用' },
   { name: '资产领用单', key: 'asset_claim_form', type: '在线设计', fields: 5, proc: '中台-资产领用', ver: 'v1', state: '草稿' },
-  { name: '项目立项申请', key: 'project_init_form', type: 'URL表单', fields: 0, proc: '中台-项目立项', ver: 'v2', state: '启用', url: 'https://example.com', openMode: '新窗口' }
+  { name: '项目立项申请', key: 'project_init_form', type: 'URL表单', fields: 0, proc: '中台-项目立项', ver: 'v2', state: '启用', url: 'https://example.com', openMode: '新窗口',
+    fieldMap: [{ ext: 'project_name', key: '项目名称', type: '文本', required: '是' }, { ext: 'budget_amount', key: '预算金额', type: '数字', required: '是' }, { ext: 'project_owner', key: '项目负责人', type: '文本', required: '是' }, { ext: 'plan_date', key: '计划启动日期', type: '日期', required: '否' }] }
 ];
 
 var DEFS = [
@@ -3450,9 +3423,34 @@ function openUrlFormEdit(name) {
         '<option value="内嵌页面"' + (f.openMode === '内嵌页面' ? ' selected' : '') + '>内嵌页面（iframe）</option>' +
       '</select>' +
       '<div class="hint" style="margin-top:4px">内嵌页面需外部系统允许被嵌入；无法加载时发起页会提示改用新窗口打开。</div></div>' +
-    '<p class="hint">保存后，新建该流程时按打开方式渲染内嵌页面或新窗口跳转；建议同时校验回调参数与字段映射。</p>' +
+    '<div class="section-title">字段映射</div>' +
+    '<table class="mini-table"><thead><tr><th>外部字段</th><th>中台字段</th><th>类型</th><th>必填</th><th style="width:56px">操作</th></tr></thead>' +
+      '<tbody id="ufeMapBody">' +
+        (f.fieldMap || []).map(function (m) { return urlMapRowHtml(m); }).join('') +
+      '</tbody></table>' +
+    '<div style="margin-top:8px"><button class="btn btn-sm" onclick="addUrlMapRow()">+ 添加映射</button></div>' +
+    '<p class="hint">外部系统回传字段与中台字段的对应关系，用于发起校验、字段权限与归档快照；字段名以外部系统接口文档为准。</p>' +
     '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">取消</button>' +
     '<button class="btn btn-primary" onclick="saveUrlFormEdit(\'' + esc(name) + '\')">保存</button></div>');
+}
+
+function urlMapRowHtml(m) {
+  m = m || {};
+  return '<tr class="ufe-map-row">' +
+    '<td><input class="prop-input" data-k="ext" value="' + esc(m.ext || '') + '" placeholder="如 borrow_reason"></td>' +
+    '<td><input class="prop-input" data-k="key" value="' + esc(m.key || '') + '" placeholder="如 借用事由"></td>' +
+    '<td><select class="prop-select" data-k="type">' +
+      ['文本', '数字', '日期', '附件'].map(function (t) { return '<option' + (m.type === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') +
+    '</select></td>' +
+    '<td><select class="prop-select" data-k="required">' +
+      ['是', '否'].map(function (t) { return '<option' + (m.required === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') +
+    '</select></td>' +
+    '<td><button class="btn-link danger" onclick="this.closest(\'tr\').remove()">删除</button></td></tr>';
+}
+
+function addUrlMapRow() {
+  var body = document.getElementById('ufeMapBody');
+  if (body) body.insertAdjacentHTML('beforeend', urlMapRowHtml(null));
 }
 
 function saveUrlFormEdit(name) {
@@ -3463,6 +3461,20 @@ function saveUrlFormEdit(name) {
   if (!/^https?:\/\/.+/.test(url)) return toast('请填写以 http(s):// 开头的表单地址');
   f.url = url;
   if (modeEl) f.openMode = modeEl.value;
+  var map = [];
+  document.querySelectorAll('#ufeMapBody .ufe-map-row').forEach(function (tr) {
+    var ext = tr.querySelector('[data-k="ext"]').value.trim();
+    var key = tr.querySelector('[data-k="key"]').value.trim();
+    if (!ext && !key) return;
+    map.push({
+      ext: ext,
+      key: key,
+      type: tr.querySelector('[data-k="type"]').value,
+      required: tr.querySelector('[data-k="required"]').value
+    });
+  });
+  if (map.some(function (m) { return !m.ext || !m.key; })) return toast('字段映射需同时填写外部字段与中台字段');
+  f.fieldMap = map;
   closeDrawer();
   toast('「' + name + '」表单地址与打开方式已保存');
 }
@@ -3774,7 +3786,7 @@ function renderFormBinding() {
 
 /* ===== 归档规则 ===== */
 var ARCHIVE_RULES = [
-  { id: 'ar0', name: '实例结束兜底归档', process: '全部流程', processKey: 'all', trigger: '任意结束（兜底）', keep: '3 年', enabled: true },
+  { id: 'ar0', name: '实例结束兜底归档', process: '全部流程', processKey: 'all', trigger: '任意结束（兜底）', keep: '永久', enabled: true },
   { id: 'ar1', name: '流程结束自动归档', process: '全部流程', processKey: 'all', trigger: '最后一个审批节点通过', keep: '3 年', enabled: true },
   { id: 'ar2', name: '驳回结束归档', process: '合同评审', processKey: 'contract_review', trigger: '驳回且不再重提', keep: '3 年', enabled: true },
   { id: 'ar3', name: '撤回单据归档', process: '全部流程', processKey: 'all', trigger: '发起人撤回', keep: '1 年', enabled: true }
@@ -3816,7 +3828,7 @@ function openArchiveRule(id) {
   document.getElementById('arcName').value = r ? r.name : '';
   fillArchiveProcessOptions(r ? (r.processKey || 'all') : 'all');
   document.getElementById('arcTrigger').value = r ? r.trigger : '最后一个审批节点通过';
-  document.getElementById('arcKeep').value = r ? r.keep : '3 年';
+  document.getElementById('arcKeep').value = r ? r.keep : '永久';
   document.getElementById('arcEnabled').checked = r ? r.enabled : true;
   document.getElementById('arcMask').classList.add('show');
   document.getElementById('arcDrawer').classList.add('show');
@@ -4486,14 +4498,14 @@ function openDesigner(id) {
         form: n.t.indexOf('会签') > -1 ? '合同评审-法务会签页' : '继承全局表单',
         sla: isSign ? '48' : (isStart || isEnd || n.t.indexOf('条件') > -1 ? '' : '24'),
         back: !isStart && !isEnd,
-        mode: 'parallel', orderBy: 'org', orders: [], ratio: '2/3'
+        mode: 'parallel', orderBy: 'org', orders: []
       };
     });
     }
   } else {
     NODES = [
       { type: 'start', name: '发起申请', approver: '发起人', rule: '', form: '继承全局表单', sla: '', back: false },
-      { type: 'approval', name: '直属上级审批', approver: '发起人直属上级', rule: '或签', form: '继承全局表单', sla: '24', back: true, mode: 'parallel', orderBy: 'org', orders: [], ratio: '2/3' },
+      { type: 'approval', name: '直属上级审批', approver: '发起人直属上级', rule: '或签', form: '继承全局表单', sla: '24', back: true, mode: 'parallel', orderBy: 'org', orders: [] },
       { type: 'end', name: '结束', approver: '', rule: '', form: '', sla: '', back: false }
     ];
   }
@@ -4562,7 +4574,7 @@ function nodeDesc(n) {
   if (n.type === 'condition') return '条件：' + (n.cond || '未配置，可在右侧引用流程变量');
   if (n.type === 'cc') return '抄送：' + (n.approver || '发起人直属上级');
   var s = '审批人：' + (n.approver || '未配置') + ' · ' + ((n.mode === 'serial') ? '串行' : '并行') + ' · ' +
-    (n.rule === '比例会签' ? '比例会签 ' + (n.ratio || '2/3') : (n.rule || '或签'));
+    (n.rule || '或签');
   if (n.sla) s += ' · 超时 ' + n.sla + ' 小时';
   if (n.back) s += ' · 可退回';
   return s;
@@ -4651,7 +4663,7 @@ function flowTypeLabel(type) {
 
 function addNode(type) {
   var label = type === 'approval' ? '审批节点' : type === 'condition' ? '条件分支' : type === 'countersign' ? '会签节点' : type === 'cc' ? '抄送节点' : '结束';
-  NODES.splice(NODES.length - 1, 0, { type: type, name: label, approver: '', rule: '', form: '继承全局表单', sla: '', back: true, mode: 'parallel', orderBy: 'org', orders: [], ratio: '2/3' });
+  NODES.splice(NODES.length - 1, 0, { type: type, name: label, approver: '', rule: '', form: '继承全局表单', sla: '', back: true, mode: 'parallel', orderBy: 'org', orders: [] });
   ensureNodeKeys(NODES);
   curNode = NODES.length - 2;
   renderCanvas();
@@ -4727,7 +4739,7 @@ function renderFlowProps() {
       '<option value="__pick">指定人员（从组织架构选择）…</option></select></div>';
     if (n.type === 'approval' || n.type === 'countersign') {
       var mode = n.mode || 'parallel';
-      var rule = (n.rule === '会签' || n.rule === '比例会签') ? n.rule : '或签';
+      var rule = (n.rule === '会签') ? n.rule : '或签';
       html += '<div class="prop-row"><div class="prop-label">办理方式</div>' +
         '<select class="prop-select" onchange="setNodeMode(this.value)">' +
         '<option value="parallel"' + (mode === 'parallel' ? ' selected' : '') + '>并行（多人同时到达）</option>' +
@@ -4735,13 +4747,9 @@ function renderFlowProps() {
         '</select></div>';
       html += '<div class="prop-row"><div class="prop-label">通过规则</div>' +
         '<select class="prop-select" onchange="setNodeRule(this.value)">' +
-        ['或签', '会签', '比例会签'].map(function (o) {
+        ['或签', '会签'].map(function (o) {
           return '<option' + (rule === o ? ' selected' : '') + '>' + o + '</option>';
         }).join('') + '</select></div>';
-      if (rule === '比例会签') {
-        html += '<div class="prop-row"><div class="prop-label">通过比例</div>' +
-          '<input class="prop-input" value="' + esc(n.ratio || '2/3') + '" placeholder="如：2/3" onchange="setProp(\'ratio\',this.value)"></div>';
-      }
       if (mode === 'serial') {
         var ob = n.orderBy || 'org';
         html += '<div class="prop-row"><div class="prop-label">顺序规则</div>' +
