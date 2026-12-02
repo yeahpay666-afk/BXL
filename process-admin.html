@@ -1434,7 +1434,6 @@ tbody tr:hover td { background: #fafbfc; }
     </div>
     <div style="display:flex;gap:6px;align-items:center">
       <button class="btn btn-sm" id="dCopyFlow" onclick="copyModel(window._drawerModelId);closeDrawer()">复制流程</button>
-      <button class="btn btn-sm" id="dEditFlow" onclick="openDesigner(window._drawerModelId)">编辑流程</button>
       <button class="drawer-close" onclick="closeDrawer()">×</button>
     </div>
   </div>
@@ -3958,7 +3957,6 @@ function openDrawer(id) {
   window._drawerModelId = id;
   document.getElementById('drawer').style.width = '';
   document.querySelector('#drawer .drawer-tabs').style.display = 'flex';
-  document.getElementById('dEditFlow').style.display = '';
   document.getElementById('dCopyFlow').style.display = '';
   document.getElementById('dTitle').textContent = m.name;
   document.getElementById('dSub').textContent = m.cat + ' · ' + m.key + ' · ' + m.ver + ' · ' + m.state;
@@ -3984,8 +3982,7 @@ function openDrawer(id) {
   document.getElementById('dp-nodes').innerHTML =
     '<div class="timeline">' + ns.map(function (n, i) {
       return '<div class="tl-item' + (i === 0 ? ' ok' : '') + '"><div class="tl-title">' + n.t + '</div><div class="tl-desc">' + n.d + '</div></div>';
-    }).join('') + '</div>' +
-    '<div style="margin-top:14px"><button class="btn btn-sm" onclick="openDesigner(' + m.id + ')">在设计器中打开</button></div>';
+    }).join('') + '</div>';
 
   document.getElementById('dp-form').innerHTML =
     '<div class="section-title">关联表单' +
@@ -4110,7 +4107,6 @@ function switchTraceTab(key, el) {
 function showTrace(id) {
   var i = INSTANCES.find(function (x) { return x.id === id; });
   document.querySelector('#drawer .drawer-tabs').style.display = 'flex';
-  document.getElementById('dEditFlow').style.display = 'none';
   document.getElementById('dCopyFlow').style.display = 'none';
   document.getElementById('dTitle').textContent = i.id;
   document.getElementById('dSub').textContent = i.def + ' ' + i.ver + ' · ' + i.biz + ' · ' + i.state;
@@ -6301,7 +6297,6 @@ function simpleDrawer(title, sub, html) {
   document.getElementById('dTitle').textContent = title;
   document.getElementById('dSub').textContent = sub;
   document.querySelector('#drawer .drawer-tabs').style.display = 'none';
-  document.getElementById('dEditFlow').style.display = 'none';
   document.getElementById('dCopyFlow').style.display = 'none';
   document.querySelectorAll('#drawer .d-panel').forEach(function (p) { p.classList.remove('active'); });
   var base = document.getElementById('dp-base');
