@@ -814,17 +814,18 @@
     var SYS_TEXT = { '每刻': '每刻', 'OA': '泛微 OA', '中台': '中台 BPM' };
     var state = { tab: 'pending', sub: 'all', sys: 'all', status: 'all', type: 'all', kw: '' };
     var PAGER = {};
+    var PAGE_SIZE = 20;
 
-    function paginate(tbodyId, pagerId, key, size) {
+    function paginate(tbodyId, pagerId, key) {
       var body = document.getElementById(tbodyId);
       var pager = document.getElementById(pagerId);
       if (!body || !pager) return;
       var rows = Array.prototype.filter.call(body.children, function (tr) {
         return tr.tagName === 'TR' && !tr.classList.contains('empty-row') && !tr.querySelector('td.empty');
       });
-      if (!PAGER[key]) PAGER[key] = { page: 1, size: size || 10 };
+      if (!PAGER[key]) PAGER[key] = { page: 1, size: PAGE_SIZE };
       var st = PAGER[key];
-      st.size = st.size || size || 10;
+      st.size = PAGE_SIZE;
       st.rows = rows;
       st.pager = pager;
       if (!rows.length) { pager.innerHTML = ''; return; }
@@ -862,9 +863,7 @@
           }).join('') +
           '<button class="pager-btn" onclick="gotoPage(\'' + key + '\',' + (page + 1) + ')"' + (page >= pages ? ' disabled' : '') + '>›</button>' +
         '</div>' +
-        '<div class="pager-size">每页 <select onchange="setPagerSize(\'' + key + '\',this.value)">' +
-          [5, 10, 20].map(function (s) { return '<option value="' + s + '"' + (s === size ? ' selected' : '') + '>' + s + '</option>'; }).join('') +
-        '</select> 条</div>';
+        '<div class="pager-size">每页 ' + PAGE_SIZE + ' 条</div>';
     }
 
     function gotoPage(key, p) {
@@ -873,14 +872,6 @@
       var pages = Math.max(1, Math.ceil(st.rows.length / st.size));
       if (p < 1 || p > pages) return;
       st.page = p;
-      renderPager(key);
-    }
-
-    function setPagerSize(key, size) {
-      var st = PAGER[key];
-      if (!st) return;
-      st.size = parseInt(size, 10) || 10;
-      st.page = 1;
       renderPager(key);
     }
 
@@ -1034,7 +1025,7 @@
       if (!rows.length) {
         var span = isPending ? 9 : (isMine ? 10 : 11);
         tbody.innerHTML = '<tr class="empty-row"><td colspan="' + span + '">暂无数据</td></tr>';
-        paginate('todoTbody', 'todoPager', 'todo', 10);
+        paginate('todoTbody', 'todoPager', 'todo');
         return;
       }
 
@@ -1081,7 +1072,7 @@
           '<td><div class="op-cell">' + opCell(item) + '</div></td>' +
           '</tr>';
       }).join('');
-      paginate('todoTbody', 'todoPager', 'todo', 10);
+      paginate('todoTbody', 'todoPager', 'todo');
     }
 
     function resetFilters() {

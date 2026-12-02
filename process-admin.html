@@ -1897,7 +1897,7 @@ function renderModel() {
   var body = document.getElementById('modelBody');
   if (!rows.length) {
     body.innerHTML = '<tr><td colspan="9" class="empty">未找到匹配的流程</td></tr>';
-    paginate('modelBody', 'modelPager', 'model', 5);
+    paginate('modelBody', 'modelPager', 'model');
     return;
   }
   body.innerHTML = rows.map(function (m) {
@@ -1927,7 +1927,7 @@ function renderModel() {
       '<td class="muted">' + m.updated + '</td>' +
       '<td>' + ops + '</td></tr>';
   }).join('');
-  paginate('modelBody', 'modelPager', 'model', 5);
+  paginate('modelBody', 'modelPager', 'model');
 }
 
 /* 发布部署：写入/更新流程定义、监控筛选项、表单关联与发起列表 */
@@ -2883,7 +2883,7 @@ function renderInstance() {
   var body = document.getElementById('instanceBody');
   if (!rows.length) {
     body.innerHTML = '<tr><td colspan="9" class="empty">未找到匹配的实例</td></tr>';
-    paginate('instanceBody', 'instancePager', 'instance', 5);
+    paginate('instanceBody', 'instancePager', 'instance');
     return;
   }
   body.innerHTML = rows.map(function (i) {
@@ -2911,7 +2911,7 @@ function renderInstance() {
       '<td><span class="pill ' + pill(i.state) + '">' + i.state + '</span></td>' +
       '<td style="white-space:nowrap">' + ops + '</td></tr>';
   }).join('');
-  paginate('instanceBody', 'instancePager', 'instance', 5);
+  paginate('instanceBody', 'instancePager', 'instance');
 }
 
 /* 运行监控：跟踪只读；挂起 / 转办 / 停用 / 设计需流程管理员 */
@@ -2954,7 +2954,7 @@ function renderForm() {
   var body = document.getElementById('formBody');
   if (!rows.length) {
     body.innerHTML = '<tr><td colspan="8" class="empty">未找到匹配的表单</td></tr>';
-    paginate('formBody', 'formPager', 'form', 5);
+    paginate('formBody', 'formPager', 'form');
     return;
   }
   body.innerHTML = rows.map(function (f) {
@@ -2980,7 +2980,7 @@ function renderForm() {
       '<td><span class="pill ' + pill(f.state) + '">' + f.state + '</span></td>' +
       '<td>' + ops + '</td></tr>';
   }).join('');
-  paginate('formBody', 'formPager', 'form', 5);
+  paginate('formBody', 'formPager', 'form');
 }
 
 function publishFormItem(name) {
@@ -3075,7 +3075,7 @@ function renderDefinition() {
   var body = document.getElementById('definitionBody');
   if (!rows.length) {
     body.innerHTML = '<tr><td colspan="8" class="empty">未找到匹配的流程定义</td></tr>';
-    paginate('definitionBody', 'definitionPager', 'definition', 5);
+    paginate('definitionBody', 'definitionPager', 'definition');
     return;
   }
   body.innerHTML = rows.map(function (d) {
@@ -3091,7 +3091,7 @@ function renderDefinition() {
       (d.state !== '停用' ? '<button class="btn-link" onclick="toggleDef(\'' + d.key + '\')">' + (d.state === '启用' ? '挂起' : '恢复') + '</button>' : '') +
       '<button class="btn-link" onclick="openDefExport(\'' + d.key + '\')">导出</button></td></tr>';
   }).join('');
-  paginate('definitionBody', 'definitionPager', 'definition', 5);
+  paginate('definitionBody', 'definitionPager', 'definition');
 }
 
 function defModelOf(key) {
@@ -3294,7 +3294,7 @@ function renderMigrate() {
       '<td class="muted">' + m.plan + '</td>' +
       '<td><button class="btn-link" onclick="gotoMigBoard(\'' + m.batch + '\')">任务台</button></td></tr>';
   }).join('');
-  paginate('migrateBody', 'migratePager', 'migrate', 5);
+  paginate('migrateBody', 'migratePager', 'migrate');
 }
 
 function renderScopes() {
@@ -3303,7 +3303,7 @@ function renderScopes() {
       '<td>' + s.create + '</td><td>' + s.admin + '</td>' +
       '<td><button class="btn-link" onclick="openScopeForm(' + i + ')">编辑</button></td></tr>';
   }).join('');
-  paginate('scopeBody', 'scopePager', 'scope', 5);
+  paginate('scopeBody', 'scopePager', 'scope');
 }
 
 /* 新建 / 编辑授权 */
@@ -7187,19 +7187,20 @@ function gotoMigBoard(batch) {
   renderMigBoard();
 }
 
-/* ===== 列表翻页 ===== */
+/* ===== 列表翻页（流程中心全局统一每页 20 条） ===== */
 var PAGER = {};
+var PAGE_SIZE = 20;
 
-function paginate(tbodyId, pagerId, key, size) {
+function paginate(tbodyId, pagerId, key) {
   var body = document.getElementById(tbodyId);
   var pager = document.getElementById(pagerId);
   if (!body || !pager) return;
   var rows = Array.prototype.filter.call(body.children, function (tr) {
     return tr.tagName === 'TR' && !tr.classList.contains('empty-row') && !tr.querySelector('td.empty');
   });
-  if (!PAGER[key]) PAGER[key] = { page: 1, size: size || 10 };
+  if (!PAGER[key]) PAGER[key] = { page: 1, size: PAGE_SIZE };
   var st = PAGER[key];
-  st.size = st.size || size || 10;
+  st.size = PAGE_SIZE;
   st.rows = rows;
   st.pager = pager;
   if (!rows.length) { pager.innerHTML = ''; return; }
@@ -7237,9 +7238,7 @@ function renderPager(key) {
       }).join('') +
       '<button class="pager-btn" onclick="gotoPage(\'' + key + '\',' + (page + 1) + ')"' + (page >= pages ? ' disabled' : '') + '>›</button>' +
     '</div>' +
-    '<div class="pager-size">每页 <select onchange="setPagerSize(\'' + key + '\',this.value)">' +
-      [5, 10, 20].map(function (s) { return '<option value="' + s + '"' + (s === size ? ' selected' : '') + '>' + s + '</option>'; }).join('') +
-    '</select> 条</div>';
+    '<div class="pager-size">每页 ' + PAGE_SIZE + ' 条</div>';
 }
 
 function gotoPage(key, p) {
@@ -7248,14 +7247,6 @@ function gotoPage(key, p) {
   var pages = Math.max(1, Math.ceil(st.rows.length / st.size));
   if (p < 1 || p > pages) return;
   st.page = p;
-  renderPager(key);
-}
-
-function setPagerSize(key, size) {
-  var st = PAGER[key];
-  if (!st) return;
-  st.size = parseInt(size, 10) || 10;
-  st.page = 1;
   renderPager(key);
 }
 
