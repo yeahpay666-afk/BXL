@@ -1949,6 +1949,7 @@ function offlineModel(id) {
 /* ===== 流程发起 ===== */
 var _startModelId = null;
 var _startFields = null;
+var _editingDraft = null;
 
 function startableModels() {
   return MODELS.filter(function (m) {
@@ -2439,15 +2440,20 @@ function dsStartBlur(i) {
   }, 160);
 }
 
-function openStartFlow(id) {
+function openStartFlow(id, draft) {
   var m = MODELS.find(function (x) { return x.id === id; });
   if (!m) return;
+  if (!draft) _editingDraft = null;
   if (m.state !== '已发布') { toast('该流程当前为「' + m.state + '」，不可新建'); return; }
   var mdef = defOfModel(m);
   if (mdef && mdef.state !== '启用') { toast('该流程定义已' + mdef.state + '，暂不可发起'); return; }
   var mform = formOfModel(m);
   if (mform && mform.state !== '启用') { toast('该流程关联的表单已' + mform.state + '，暂不可发起'); return; }
   if (!scopeAllowsStart(formNameOf(m))) { toast('你不在该表单的使用范围内，无法发起'); return; }
+  if (draft && draft.modelId === id) {
+    _startModelId = id;
+    _startBindIndex = draft.bindIndex || 0;
+  }
   if (_startModelId !== id) _startBindIndex = 0;
   _startModelId = id;
   _startFields = null;
@@ -2507,13 +2513,121 @@ function openStartFlow(id) {
   body = actions + body;
   document.getElementById('ndForm').innerHTML = body;
   applyFieldDefaults(_startFields);
+  if (draft) {
+    _editingDraft = draft;
+    restoreStartDraft(draft);
+  }
   switchPage('newdoc', '新建单据');
   window.scrollTo(0, 0);
 }
 
-/* 发起页：存为草稿（原型演示） */
+/* 发起页：保存草稿，写入「我的流程 - 我发起的」，可再次编辑 */
+function draftDocNo() {
+  var d = new Date();
+  var p = function (n) { return n < 10 ? '0' + n : '' + n; };
+  return 'CG-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + String(Date.now()).slice(-4);
+}
+
+function collectStartDraftValues() {
+  var out = [];
+  (_startFields || []).forEach(function (f, i) {
+    if (f.type === 'note' || f.type === 'group' || f._readonly || f.type === 'table') return;
+    var rec = { i: i };
+    if (f.type === 'radio' || f.type === 'checkbox') {
+      rec.vals = Array.prototype.map.call(
+        document.querySelectorAll('input[name="sf_' + i + '"]:checked'),
+        function (x) { return x.value; }
+      );
+    } else if (f.type === 'daterange') {
+      var a = document.getElementById('sf_' + i + '_a');
+      var b = document.getElementById('sf_' + i + '_b');
+      rec.a = a ? a.value : '';
+      rec.b = b ? b.value : '';
+    } else if (['person', 'dept', 'members', 'depts', 'attachment', 'image', 'signature'].indexOf(f.type) > -1) {
+      var ph = document.getElementById('sfph_' + i);
+      rec.text = ph ? ph.textContent.trim() : '';
+    } else {
+      var el = document.getElementById('sf_' + i);
+      rec.v = el ? el.value : '';
+      if (el && el.getAttribute('data-dsval')) rec.dsval = el.getAttribute('data-dsval');
+    }
+    out.push(rec);
+  });
+  return out;
+}
+
+function restoreStartDraft(draft) {
+  (draft.fields || []).forEach(function (rec) {
+    var f = (_startFields || [])[rec.i];
+    if (!f) return;
+    if (f.type === 'radio' || f.type === 'checkbox') {
+      var opts = document.querySelectorAll('input[name="sf_' + rec.i + '"]');
+      for (var k = 0; k < opts.length; k++) {
+        opts[k].checked = (rec.vals || []).indexOf(opts[k].value) > -1;
+      }
+    } else if (f.type === 'daterange') {
+      var a = document.getElementById('sf_' + rec.i + '_a');
+      var b = document.getElementById('sf_' + rec.i + '_b');
+      if (a) a.value = rec.a || '';
+      if (b) b.value = rec.b || '';
+    } else if (['person', 'dept', 'members', 'depts', 'attachment', 'image', 'signature'].indexOf(f.type) > -1) {
+      var ph = document.getElementById('sfph_' + rec.i);
+      if (ph && rec.text) {
+        ph.textContent = rec.text;
+        ph.style.color = '#1e293b';
+        ph.style.borderStyle = 'solid';
+        ph.setAttribute('data-filled', '1');
+      }
+    } else {
+      var el = document.getElementById('sf_' + rec.i);
+      if (el) {
+        el.value = rec.v || '';
+        if (rec.dsval) el.setAttribute('data-dsval', rec.dsval);
+      }
+    }
+  });
+}
+
 function saveStartDraft() {
-  toast('已存为草稿（原型演示，未写入待办）');
+  var m = MODELS.find(function (x) { return x.id === _startModelId; });
+  if (!m) return;
+  if (/URL/.test(m.form || '')) return toast('URL 表单由外部系统承载，暂不支持保存草稿');
+  var t = nowMd();
+  var bind = ensureFormBindings(m)[_startBindIndex] || ensureFormBindings(m)[0];
+  var docType = (bind && bind.bizType) || String(m.name).replace('中台-', '');
+  var d = _editingDraft || { id: 'd' + Date.now(), docNo: draftDocNo(), createdAt: t };
+  d.modelId = m.id;
+  d.modelName = m.name;
+  d.bindIndex = _startBindIndex;
+  d.title = docType + '申请';
+  d.type = docType;
+  d.fields = collectStartDraftValues();
+  d.updated = t;
+  var item = null;
+  if (window.TODO_DATA) {
+    item = window.TODO_DATA.filter(function (x) {
+      return x.tab === 'mine' && (x.draftId === d.id || (d.todoId && x.id === d.todoId));
+    })[0] || null;
+    if (!item) {
+      item = {
+        id: 'd' + d.id, tab: 'mine', draftId: d.id, isDraft: true,
+        title: d.title, docNo: d.docNo, bizNo: d.docNo, type: d.type, sys: '中台',
+        node: '草稿', person: '', dept: CURRENT_USER.dept, initiator: CURRENT_USER.name,
+        amount: '', sub: t, waitText: '—', waitMin: 0, waitLevel: 'normal',
+        lastUpdate: t, status: '草稿', docStatus: '待提交', srcStatus: '草稿'
+      };
+      window.TODO_DATA.push(item);
+    } else {
+      item.title = d.title;
+      item.type = d.type;
+      item.lastUpdate = t;
+    }
+    d.todoId = item.id;
+    if (window.TODO_SAVE_ITEM) window.TODO_SAVE_ITEM(item);
+  }
+  if (window.TODO_SAVE_DRAFT) window.TODO_SAVE_DRAFT(d);
+  _editingDraft = d;
+  toast('已保存草稿，可在「我的流程 - 我发起的」继续编辑');
   setTimeout(backToStart, 400);
 }
 
@@ -2651,6 +2765,12 @@ function submitStartFlow() {
   if (window.TODO_SAVE_INSTANCE) window.TODO_SAVE_INSTANCE(inst);
   /* 同一单据写入「我的流程 - 我发起的」，并给当前节点审批人生成待办 */
   pushTodoOfStart(insId, bizNo, docName, docType, nodeName, values, amount, bind, nodes);
+  /* 草稿提交后清理草稿单据，避免「我发起的」出现重复记录 */
+  if (_editingDraft) {
+    if (window.TODO_DELETE_ITEM) window.TODO_DELETE_ITEM(_editingDraft.todoId || ('d' + _editingDraft.id));
+    if (window.TODO_DELETE_DRAFT) window.TODO_DELETE_DRAFT(_editingDraft.id);
+    _editingDraft = null;
+  }
   /* 定义计数由实例汇总回写 */
   syncDefCounts();
   renderDefinition();
@@ -7194,6 +7314,13 @@ function gotoPage(key, p) {
     var backMf = document.getElementById('backMyFlow');
     if (backMf) backMf.style.display = '';
     switchPage('start', '发起流程');
+  }
+  /* 从「我发起的」打开草稿：直接进入新建单据页并回填 */
+  var draftId = new URLSearchParams(location.search).get('draft');
+  if (draftId && window.TODO_GET_DRAFT) {
+    var d = window.TODO_GET_DRAFT(draftId);
+    if (d) openStartFlow(d.modelId, d);
+    else toast('草稿不存在或已提交');
   }
 })();
 </script>

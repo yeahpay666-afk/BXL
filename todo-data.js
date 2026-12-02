@@ -296,11 +296,39 @@ window.TODO_SAVE_ITEM = function (it) {
     all[a.id] = a;
     writeStore(AKEY, all);
   };
+  /* ===== 新建单据草稿 ===== */
+  var DKEY = 'bxl_flow_drafts_v1';
+  window.TODO_GET_DRAFTS = function () { return readStore(DKEY); };
+  window.TODO_GET_DRAFT = function (id) {
+    var all = readStore(DKEY);
+    return all[id] || null;
+  };
+  window.TODO_SAVE_DRAFT = function (d) {
+    if (!d || !d.id) return;
+    var all = readStore(DKEY);
+    all[d.id] = d;
+    writeStore(DKEY, all);
+  };
+  window.TODO_DELETE_DRAFT = function (id) {
+    var all = readStore(DKEY);
+    if (all[id]) { delete all[id]; writeStore(DKEY, all); }
+  };
+  window.TODO_DELETE_ITEM = function (id) {
+    if (!id) return;
+    try {
+      var all = JSON.parse(localStorage.getItem(KEY) || '{}');
+      if (all[id]) { delete all[id]; localStorage.setItem(KEY, JSON.stringify(all)); }
+    } catch (e) {}
+    for (var i = window.TODO_DATA.length - 1; i >= 0; i--) {
+      if (window.TODO_DATA[i].id === id) window.TODO_DATA.splice(i, 1);
+    }
+  };
   window.TODO_RESET = function () {
     try {
       localStorage.removeItem(KEY);
       localStorage.removeItem(IKEY);
       localStorage.removeItem(AKEY);
+      localStorage.removeItem(DKEY);
     } catch (e) {}
     location.reload();
   };

@@ -810,7 +810,7 @@
       m6: '人事管理类', m7: '报销申请单', m8: '对公支付单', m9: '财务审批类', m10: '资源开发/管理类'
     };
 
-    var STATUS_CLS = { '待阅': 'read', '待我审批': 'wait', '审批中': 'mid', '已通过': 'done', '已驳回': 'reject', '已撤回': 'revoke', '已同意': 'done', '已阅': 'mid', '已转办': 'revoke', '已退回': 'back' };
+    var STATUS_CLS = { '待阅': 'read', '待我审批': 'wait', '审批中': 'mid', '已通过': 'done', '已驳回': 'reject', '已撤回': 'revoke', '已同意': 'done', '已阅': 'mid', '已转办': 'revoke', '已退回': 'back', '草稿': 'revoke' };
     var SYS_TEXT = { '每刻': '每刻', 'OA': '泛微 OA', '中台': '中台 BPM' };
     var state = { tab: 'pending', sub: 'all', sys: 'all', status: 'all', type: 'all', kw: '' };
     var PAGER = {};
@@ -970,7 +970,7 @@
 
     var SUB_TABS = {
       pending: [['all', '全部'], ['待我审批', '待我审批'], ['待阅', '待阅'], ['退回', '被退回'], ['督办', '被督办']],
-      mine: [['all', '全部'], ['active', '进行中'], ['已通过', '已完成'], ['已驳回', '已驳回'], ['已撤回', '已撤回']],
+      mine: [['all', '全部'], ['active', '进行中'], ['草稿', '草稿'], ['已通过', '已完成'], ['已驳回', '已驳回'], ['已撤回', '已撤回']],
       done: [['all', '全部'], ['已同意', '已同意'], ['已驳回', '已驳回'], ['已退回', '已退回'], ['已转办', '已转办'], ['已阅', '已阅']]
     };
 
@@ -1144,11 +1144,18 @@
     /* 操作列：统一「查看详情」，具体动作全部在详情页完成 */
     function openDoc(id) {
       var it = findItem(id);
+      if (it && (it.isDraft || it.status === '草稿')) {
+        location.href = 'process-admin.html?draft=' + encodeURIComponent(it.draftId) + '&user=1';
+        return;
+      }
       if (it && it.unread) { it.unread = false; render(); }
       location.href = 'todo-approve.html?id=' + id;
     }
 
     function opCell(item) {
+      if (item.isDraft || item.status === '草稿') {
+        return '<span class="op-link" onclick="openDoc(\'' + item.id + '\')">继续编辑</span>';
+      }
       if (item.sys === '中台') {
         var resub = (state.tab === 'mine' && item.status === '已驳回' && !item.resubmittedTo)
           ? '<span class="op-link" onclick="resubmitFromList(\'' + item.id + '\')">重新提交</span> '
@@ -1194,7 +1201,9 @@
     // 从首页概览带单据 ID 进入时，直接打开对应单据
     if (target) {
       setTimeout(function () {
-        if (target.sys === '中台') {
+        if (target.isDraft || target.status === '草稿') {
+          location.href = 'process-admin.html?draft=' + encodeURIComponent(target.draftId) + '&user=1';
+        } else if (target.sys === '中台') {
           location.href = 'todo-approve.html?id=' + target.id;
         } else {
           viewDetail(target.id);
