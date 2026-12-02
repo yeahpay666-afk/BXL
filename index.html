@@ -3232,10 +3232,6 @@ body { background: #f4f5f7; color: #1f2329; }
                 <div class="portal-card-header">
                   <div class="portal-card-title">
                     我的流程
-                    <span class="todo-help-wrap">
-                      <span class="todo-help-icon" onclick="toggleTodoHelp(event)">?</span>
-                      <span class="todo-bubble" id="todoBubble">日程功能尚未完成对接，会议室预定暂沿用现有方式，请通过“企业微信工作台—OA系统”操作！</span>
-                    </span>
                   </div>
                   <a href="todo-list.html?tab=pending" class="portal-card-more" id="todoMoreLink">查看全部 →</a>
                 </div>
@@ -4583,7 +4579,6 @@ body { background: #f4f5f7; color: #1f2329; }
       if (target) target.classList.toggle('show');
     }
 
-    function toggleTodoHelp(e) { toggleBubble('todoBubble', e); }
     function toggleScheduleHelp(e) { toggleBubble('scheduleBubble', e); }
 
     document.addEventListener('click', function(e) {
