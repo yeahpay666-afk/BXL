@@ -2830,7 +2830,6 @@ function renderInstance() {
     return;
   }
   body.innerHTML = rows.map(function (i) {
-    var m = MODELS.filter(function (x) { return x.name === i.def; })[0];
     var ops = '<button class="btn-link" onclick="showTrace(\'' + i.id + '\')">跟踪</button>';
     if (i.state === '已完成' || i.state === '已终止') {
       ops += '<button class="btn-link" onclick="openArchiveByBiz(\'' + i.biz + '\')">归档</button>';
@@ -2841,9 +2840,6 @@ function renderInstance() {
     }
     if (i.state === '已挂起' && !i.suspendedByDef) {
       ops += '<button class="btn-link" onclick="openInstanceAction(\'' + i.id + '\',\'resume\')">恢复</button>';
-    }
-    if (m && m.state !== '已停用') {
-      ops += '<button class="btn-link danger" onclick="offlineModel(' + m.id + ')">停用</button>';
     }
     return '<tr>' +
       '<td class="mono">' + i.id + '</td>' +
@@ -2860,7 +2856,7 @@ function renderInstance() {
   paginate('instanceBody', 'instancePager', 'instance');
 }
 
-/* 运行监控：跟踪只读；挂起 / 转办 / 停用 / 设计需流程管理员 */
+/* 运行监控：实例挂起 / 转办 / 恢复需流程管理员；流程生命周期动作统一在流程建模 */
 function canManageFlow() {
   return CURRENT_USER.roles.indexOf('流程管理员') > -1;
 }
