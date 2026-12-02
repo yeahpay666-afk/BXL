@@ -225,7 +225,42 @@ window.TODO_DATA.forEach(function (it) {
     if (seedIds[id] || !map[id] || !map[id].tab) return;
     window.TODO_DATA.push(map[id]);
   });
-  window.TODO_SAVE_ITEM = function (it) {
+  /* 驳回重提：生成新实例，原实例保留（1 单据 : N 实例） */
+window.todoResubmit = function (item) {
+  if (!item) return null;
+  var now = new Date();
+  var pad = function (n) { return n < 10 ? '0' + n : '' + n; };
+  var md = pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+  var hm = pad(now.getHours()) + ':' + pad(now.getMinutes());
+  var instNo = 'PI-' + now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + '-' + String(Math.floor(Math.random() * 9000) + 1000);
+  var copy = JSON.parse(JSON.stringify(item));
+  copy.id = 'r' + Date.now();
+  copy.instNo = instNo;
+  copy.prevInstNo = item.instNo || '';
+  copy.bizNo = item.bizNo || item.docNo;
+  copy.status = '审批中';
+  copy.docStatus = '审批中';
+  copy.srcStatus = '待办中';
+  copy.node = '部门审核';
+  copy.person = '李娜';
+  copy.sub = md + ' ' + hm;
+  copy.lastUpdate = md + ' ' + hm;
+  copy.waitText = '—';
+  copy.waitMin = 0;
+  copy.unread = false;
+  copy.tag = '';
+  copy.flow = null;
+  copy.form = null;
+  copy.modify = null;
+  window.TODO_SAVE_ITEM(copy);
+  window.TODO_DATA.push(copy);
+  /* 原实例标记去向，便于追溯；不改变其状态与最后更新时间 */
+  item.resubmittedTo = instNo;
+  window.TODO_SAVE_ITEM(item);
+  return copy;
+};
+
+window.TODO_SAVE_ITEM = function (it) {
     try {
       var all = JSON.parse(localStorage.getItem(KEY) || '{}');
       all[it.id] = it;

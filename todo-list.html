@@ -1150,9 +1150,23 @@
 
     function opCell(item) {
       if (item.sys === '中台') {
-        return '<span class="op-link" onclick="openDoc(\'' + item.id + '\')">查看详情</span>';
+        var resub = (state.tab === 'mine' && item.status === '已驳回' && !item.resubmittedTo)
+          ? '<span class="op-link" onclick="resubmitFromList(\'' + item.id + '\')">重新提交</span> '
+          : '';
+        return resub + '<span class="op-link" onclick="openDoc(\'' + item.id + '\')">查看详情</span>';
       }
       return '<span class="op-link" onclick="viewDetail(\'' + item.id + '\')">查看详情</span>';
+    }
+
+    /* 驳回重提：生成新实例，原实例保留可查（1 单据 : N 实例） */
+    function resubmitFromList(id) {
+      var it = findItem(id);
+      if (!it) return;
+      window.todoEnsureDetail(it);
+      var copy = window.todoResubmit(it);
+      if (!copy) return;
+      showToast('已重新提交，生成新实例 ' + copy.instNo);
+      render();
     }
 
     var toastTimer = null;

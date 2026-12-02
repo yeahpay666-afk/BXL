@@ -489,7 +489,7 @@
       var isMid = item.sys === '中台';
       var canApprove = isMid && item.tab === 'pending' && item.status === '待我审批';
       var canRead = isMid && item.tab === 'pending' && item.status === '待阅';
-      var canResubmit = isMid && item.tab === 'mine' && item.status === '已驳回';
+      var canResubmit = isMid && item.tab === 'mine' && item.status === '已驳回' && !item.resubmittedTo;
       var canUrge = isMid && item.tab === 'mine' && item.status === '审批中';
 
       document.getElementById('apCommentCard').style.display = canApprove ? '' : 'none';
@@ -723,18 +723,11 @@
         toast('请先上传补充附件');
         return;
       }
-      item.status = '审批中';
-      item.node = '部门审核';
-      item.person = '李娜';
-      item.docStatus = '审批中';
-      item.srcStatus = '待办中';
-      item.lastUpdate = nowStr();
-      item.flow = null;
-      window.todoEnsureDetail(item);
-      item.modify.unshift({ by: window.todoMe(), time: nowStr(), field: '重新提交', from: '已驳回', to: '已补充材料，重新提交' });
-      window.TODO_SAVE_ITEM(item);
+      var copy = window.todoResubmit(item);
+      if (!copy) return;
+      toast('已重新提交，生成新实例 ' + copy.instNo + '，原实例保留可查');
       render();
-      toast('已重新提交，单据进入审批中');
+      setTimeout(back, 700);
     }
 
     /* ===== 附件查看 / 下载 ===== */
