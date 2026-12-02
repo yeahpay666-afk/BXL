@@ -106,10 +106,15 @@ body.user-mode .main { margin-left: 0; }
 /* 筛选 */
 .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
 .search-box {
-  display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px;
+  display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px;
   border: 1px solid #e2e8f0; border-radius: 6px; background: #fff; width: 260px;
+  transition: border-color .15s, box-shadow .15s;
 }
-.search-box input { border: none; flex: 1; font-size: 13px; }
+.search-box:hover { border-color: #cbd5e1; }
+.search-box:focus-within { border-color: #2f6fe4; box-shadow: 0 0 0 3px rgba(47,111,228,.12); }
+.search-box svg { width: 14px; height: 14px; flex-shrink: 0; color: #94a3b8; }
+.search-box input { border: none; flex: 1; min-width: 0; font-size: 13px; color: #1e293b; background: transparent; }
+.search-box input::placeholder { color: #9aa1ab; }
 .search-box span { color: #9aa1ab; font-size: 13px; }
 .select {
   height: 32px; padding: 0 10px; border: 1px solid #e2e8f0; border-radius: 6px;
@@ -1029,7 +1034,7 @@ tbody tr:hover td { background: #fafbfc; }
         </div>
         <div class="nf-right">
           <span class="nf-total">共 <b id="stCount">0</b> 个流程</span>
-          <div class="search-box"><span>⌕</span><input id="stKw" placeholder="搜索流程名称 / 分类" oninput="renderStartPage()"></div>
+          <div class="search-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input id="stKw" placeholder="搜索流程名称 / 分类" oninput="renderStartPage()"></div>
         </div>
       </div>
       <div class="nf-wrap" id="startGrid"></div>
@@ -1060,7 +1065,7 @@ tbody tr:hover td { background: #fafbfc; }
         </div>
       </div>
       <div class="toolbar">
-        <div class="search-box"><span>⌕</span><input id="insKw" placeholder="实例编号 / 业务单据号 / 发起人" oninput="renderInstance()"></div>
+        <div class="search-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input id="insKw" placeholder="实例编号 / 业务单据号 / 发起人" oninput="renderInstance()"></div>
         <select class="select" id="insDef" onchange="renderInstance()"><option value="all">全部流程</option></select>
         <select class="select" id="insState" onchange="renderInstance()">
           <option value="all">全部状态</option><option value="运行中">运行中</option><option value="已完成">已完成</option>
@@ -1094,7 +1099,7 @@ tbody tr:hover td { background: #fafbfc; }
         </div>
       </div>
       <div class="toolbar">
-        <div class="search-box"><span>⌕</span><input id="mdKw" placeholder="搜索流程名称 / 模型 Key" oninput="renderModel()"></div>
+        <div class="search-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input id="mdKw" placeholder="搜索流程名称 / 模型 Key" oninput="renderModel()"></div>
         <select class="select" id="mdCat" onchange="renderModel()"><option value="all">全部分类</option></select>
         <select class="select" id="mdState" onchange="renderModel()">
           <option value="all">全部状态</option><option value="已发布">已发布</option><option value="草稿">草稿</option>
@@ -1126,7 +1131,7 @@ tbody tr:hover td { background: #fafbfc; }
         </div>
       </div>
       <div class="toolbar">
-        <div class="search-box"><span>⌕</span><input id="fmKw" placeholder="表单名称 / 表单 Key" oninput="renderForm()"></div>
+        <div class="search-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input id="fmKw" placeholder="表单名称 / 表单 Key" oninput="renderForm()"></div>
         <select class="select" id="fmType" onchange="renderForm()">
           <option value="all">全部类型</option><option value="在线设计">在线设计</option><option value="URL表单">URL 表单</option>
         </select>
@@ -1153,7 +1158,7 @@ tbody tr:hover td { background: #fafbfc; }
         </div>
       </div>
       <div class="toolbar">
-        <div class="search-box"><span>⌕</span><input id="dfKw" placeholder="流程名称 / 定义 Key" oninput="renderDefinition()"></div>
+        <div class="search-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input id="dfKw" placeholder="流程名称 / 定义 Key" oninput="renderDefinition()"></div>
         <select class="select" id="dfState" onchange="renderDefinition()">
           <option value="all">全部状态</option><option value="启用">启用</option>
           <option value="已挂起">已挂起</option><option value="停用">停用</option>
@@ -1260,13 +1265,12 @@ tbody tr:hover td { background: #fafbfc; }
       </div>
       <div class="muted" id="arcCount" style="font-size:12px;margin-bottom:8px"></div>
       <div class="toolbar">
-        <div class="search-box"><span>⌕</span><input id="arcKw" placeholder="归档编号 / 单据号 / 单据名称 / 发起人" oninput="renderArchives()"></div>
+        <div class="search-box" style="width:320px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input id="arcKw" placeholder="归档编号 / 单据号 / 单据名称 / 发起人" oninput="renderArchives()"></div>
         <select class="select" id="arcDef" onchange="renderArchives()"><option value="all">全部流程</option></select>
-        <div class="toolbar-right"><span class="muted" style="font-size:12px">归档文件只读，保留期内可检索与下载</span></div>
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>归档编号</th><th>单据</th><th>流程</th><th>发起人</th><th>归档时间</th><th>文件</th><th>保留期</th><th>归档规则</th><th style="width:120px">操作</th></tr></thead>
+          <thead><tr><th>归档编号</th><th>单据</th><th>流程</th><th>发起人</th><th>归档时间</th><th>保留期</th><th>归档规则</th><th style="width:120px">操作</th></tr></thead>
           <tbody id="archiveBody"></tbody>
         </table>
         <div class="pager" id="archivePager"></div>
@@ -6792,7 +6796,7 @@ function renderArchives() {
   var cnt = document.getElementById('arcCount');
   if (cnt) cnt.textContent = '共 ' + rows.length + ' 条数据';
   if (!rows.length) {
-    body.innerHTML = '<tr><td colspan="9" class="empty">未找到匹配的归档文件</td></tr>';
+    body.innerHTML = '<tr><td colspan="8" class="empty">未找到匹配的归档文件</td></tr>';
   } else {
     body.innerHTML = rows.map(function (a) {
       var ops = '<button class="btn-link" onclick="openArchivePreview(\'' + a.id + '\')">预览</button>' +
@@ -6803,7 +6807,6 @@ function renderArchives() {
         '<td><div>' + esc(a.def) + '</div><div class="t-sub">' + esc(a.ver) + '</div></td>' +
         '<td><div>' + esc(a.starter) + '</div><div class="t-sub">' + esc(a.dept) + '</div></td>' +
         '<td class="muted">' + a.at + '</td>' +
-        '<td>' + a.pages + ' 页 · ' + archiveSize(a.kb) + '</td>' +
         '<td>' + esc(a.keep) + '</td>' +
         '<td class="t-sub" title="' + esc(a.rule || '') + '">' + esc(a.rule || '—') + '</td>' +
         '<td style="white-space:nowrap">' + ops + '</td></tr>';
