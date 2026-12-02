@@ -1182,7 +1182,8 @@ tbody tr:hover td { background: #fafbfc; }
     <section class="page" id="page-rule">
       <div class="page-head">
         <div>
-          <div class="page-title">规则与事件</div>
+          <span class="nd-back" onclick="returnFromRule()">‹ 返回</span>
+          <div class="page-title" style="margin-top:4px">规则与事件</div>
         </div>
         <div class="page-actions">
           <button class="btn" onclick="exportRules()">导出</button>
@@ -1722,6 +1723,12 @@ function toast(msg) {
 }
 
 function switchPage(key, label) {
+  var curEl = document.querySelector('.page.active');
+  var curKey = curEl ? curEl.id.replace('page-', '') : '';
+  if (curKey && curKey !== key) {
+    window._prevPage = curKey;
+    window._prevLabel = document.getElementById('crumbPage').textContent;
+  }
   document.querySelectorAll('.page').forEach(function (p) { p.classList.remove('active'); });
   var el = document.getElementById('page-' + key);
   if (el) el.classList.add('active');
@@ -6887,6 +6894,13 @@ function openArchiveByBiz(biz) {
   var a = ARCHIVES.filter(function (x) { return x.biz === biz; })[0];
   if (a) { openArchivePreview(a.id); return; }
   toast('该单据尚未生成归档文件');
+}
+
+function returnFromRule() {
+  var k = window._prevPage;
+  var l = window._prevLabel;
+  if (!k || k === 'rule') { switchPage('archive', '归档管理'); return; }
+  switchPage(k, l || '');
 }
 
 function gotoArchiveRules() {
