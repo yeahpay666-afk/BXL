@@ -1165,7 +1165,7 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th style="width:22%">流程名称</th><th>定义 Key</th><th>版本</th><th>实例数</th><th>在途</th><th>部署时间</th><th>状态</th><th style="width:240px">操作</th></tr>
+            <tr><th style="width:17%">流程名称</th><th style="width:11%">定义 Key</th><th style="width:9%">版本</th><th style="width:13%">关联表单</th><th style="width:15%">实例情况</th><th style="width:11%">部署</th><th style="width:7%">状态</th><th style="width:190px">操作</th></tr>
           </thead>
           <tbody id="definitionBody"></tbody>
         </table>
@@ -1688,6 +1688,30 @@ var DEFS = [
   { name: '中台-供应商黑名单', key: 'supplier_blacklist', ver: 'v2', insts: 0, running: 0, at: '11-28 10:05', state: '停用' }
 ];
 
+/* 定义部署信息补全：发布人 / 发布说明 / 部署来源 / 状态变更留痕 */
+var DEF_NOTE = { contract_review: '新增条件分支', expense_advance: '调整会签规则', supplier_onboard: '首次发布', seal_borrow: '新增归还确认' };
+DEFS.forEach(function (d) {
+  if (!d.by) d.by = '叶佩';
+  if (!d.note) d.note = DEF_NOTE[d.key] || '首次发布';
+  if (!d.source) d.source = (d.key === 'seal_borrow' || d.key === 'project_init') ? '导入流程包' : '建模发布';
+  if (!d.log) d.log = [{ action: '部署', by: d.by, at: d.at, note: d.note + ' · ' + d.source }];
+});
+
+function logDef(d, action, note) {
+  d.log = d.log || [];
+  d.log.unshift({ action: action, by: (typeof CURRENT_USER !== 'undefined' ? CURRENT_USER.name : '系统'), at: nowMd(), note: note || '' });
+  if (d.log.length > 20) d.log.length = 20;
+}
+
+function stampDeploy(d, source, note) {
+  d.at = nowMd();
+  d.by = (typeof CURRENT_USER !== 'undefined' ? CURRENT_USER.name : '系统');
+  d.note = note || d.note || '首次发布';
+  d.source = source || '建模发布';
+  logDef(d, '部署', d.note);
+}
+
+
 var SCOPES = [
   { obj: '全公司', type: '组织', visible: '26', create: '20', admin: '否' },
   { obj: '财务部', type: '部门', visible: '8', create: '6', admin: '否' },
@@ -1746,7 +1770,7 @@ var VER_NOTE = { 1: '首次发布', 2: '调整会签规则', 3: '新增条件分
 
 function versionStats(m, ver) {
   var list = INSTANCES.filter(function (i) { return i.def === m.name && i.ver === ver; });
-  return { insts: list.length, running: list.filter(function (i) { return i.state === '运行中'; }).length };
+  return { insts: list.length, running: list.filter(function (i) { return i.state === '运行中' || i.state === '已挂起'; }).length };
 }
 
 function refreshVersionCounts(m) {
@@ -1791,7 +1815,10 @@ function draftVerOf(m) {
 
 function syncDefState(m, state) {
   var d = DEFS.filter(function (x) { return x.key === m.key; })[0];
-  if (d) d.state = state;
+  if (!d) return;
+  var changed = d.state !== state;
+  d.state = state;
+  if (changed) logDef(d, state === '启用' ? '恢复' : state, state === '启用' ? '恢复发起新实例' : '流程建模同步' + state);
 }
 
 function renderModel() {
@@ -1842,15 +1869,18 @@ function renderModel() {
 
 /* 发布部署：写入/更新流程定义、监控筛选项、表单关联与发起列表 */
 function deployModel(m) {
+  var v = (m.versions || []).filter(function (x) { return x.ver === m.ver; })[0];
+  var note = v && v.note ? v.note : ('发布 ' + m.ver);
   var d = DEFS.filter(function (x) { return x.key === m.key; })[0];
   if (!d) {
-    DEFS.unshift({ name: m.name, key: m.key, ver: m.ver, insts: 0, running: 0, at: '11-30 15:20', state: '启用' });
+    d = { name: m.name, key: m.key, ver: m.ver, insts: 0, running: 0, at: nowMd(), state: '启用' };
+    DEFS.unshift(d);
   } else {
     d.name = m.name;
     d.ver = m.ver;
     d.state = '启用';
-    d.at = '11-30 15:20';
   }
+  stampDeploy(d, '建模发布', note);
   var defSel = document.getElementById('insDef');
   if (defSel && !Array.prototype.some.call(defSel.options, function (o) { return o.value === m.name; })) {
     var op = document.createElement('option');
@@ -1867,8 +1897,6 @@ function deployModel(m) {
   }
   syncDefCounts();
   renderDefinition();
-  renderArchiveFilters();
-  renderArchives();
   renderStartPage();
 }
 
@@ -1985,12 +2013,15 @@ function defAllowsStart(m) {
   return !d || d.state === '启用';
 }
 
-/* 定义计数 = 运行监控中该流程的实例汇总 */
+/* 定义计数 = 运行监控中该流程的实例汇总（累计 / 在途 / 已完成 / 超时 / 终止） */
 function syncDefCounts() {
   DEFS.forEach(function (d) {
     var list = INSTANCES.filter(function (i) { return i.def === d.name; });
     d.insts = list.length;
-    d.running = list.filter(function (i) { return i.state === '运行中'; }).length;
+    d.running = list.filter(function (i) { return i.state === '运行中' || i.state === '已挂起'; }).length;
+    d.done = list.filter(function (i) { return i.state === '已完成'; }).length;
+    d.timeout = list.filter(function (i) { return !!i.timeout; }).length;
+    d.terminated = list.filter(function (i) { return i.state === '已终止'; }).length;
   });
 }
 
@@ -2994,13 +3025,14 @@ function renderDefinition() {
     return;
   }
   body.innerHTML = rows.map(function (d) {
+    var fi = defFormInfo(d);
     return '<tr>' +
-      '<td class="t-name">' + d.name + '</td>' +
-      '<td class="mono">' + d.key + '</td>' +
-      '<td class="mono">' + d.ver + '</td>' +
-      '<td>' + d.insts + '</td>' +
-      '<td>' + d.running + '</td>' +
-      '<td class="muted">' + d.at + '</td>' +
+      '<td><div class="t-name">' + esc(d.name) + '</div><div class="t-sub" title="' + esc(d.note || '') + '">' + esc(d.note || '—') + '</div></td>' +
+      '<td class="mono">' + esc(d.key) + '</td>' +
+      '<td><div class="mono">' + esc(d.ver) + '</div><div class="t-sub">' + esc(d.source || '—') + '</div></td>' +
+      '<td><div>' + esc(fi.name) + '</div><div class="t-sub">' + esc(fi.ver) + '</div></td>' +
+      '<td><div>累计 ' + d.insts + ' · 在途 ' + d.running + '</div><div class="t-sub">已完成 ' + (d.done || 0) + ' · 超时 ' + (d.timeout || 0) + ' · 终止 ' + (d.terminated || 0) + '</div></td>' +
+      '<td><div>' + esc(d.at) + '</div><div class="t-sub">' + esc(d.by || '—') + '</div></td>' +
       '<td><span class="pill ' + pill(d.state) + '">' + d.state + '</span></td>' +
       '<td><button class="btn-link" onclick="openDefDetail(\'' + d.key + '\')">详情</button>' +
       (d.state !== '停用' ? '<button class="btn-link" onclick="toggleDef(\'' + d.key + '\')">' + (d.state === '启用' ? '挂起' : '恢复') + '</button>' : '') +
@@ -3013,10 +3045,25 @@ function defModelOf(key) {
   return MODELS.filter(function (m) { return m.key === key; })[0] || null;
 }
 
+/* 定义当前版本对应的表单与表单版本（发布时快照） */
+function defFormInfo(d) {
+  var m = defModelOf(d.key);
+  var raw = m ? String(m.form || '') : '';
+  var fallback = raw.replace(/[（(]URL[)）]/g, '').trim();
+  if (!m) return { name: d.form || '—', ver: '—' };
+  var rec = (m.formVersions || []).filter(function (x) { return x.pver === d.ver; })[0];
+  var it = rec && rec.items && rec.items[0];
+  var name = it && it.globalForm ? it.globalForm : (fallback || '—');
+  var f = FORMS.filter(function (x) { return x.name === name || x.name === fallback; })[0];
+  var ver = it && it.globalVer ? it.globalVer : (f ? (f.ver || 'v1') : '—');
+  return { name: name, ver: ver };
+}
+
 function openDefDetail(key) {
   var d = DEFS.filter(function (x) { return x.key === key; })[0];
   if (!d) return;
   var m = defModelOf(key);
+  var fi = defFormInfo(d);
   var insts = INSTANCES.filter(function (i) { return i.def === d.name; });
   var vs = m ? ensureVersions(m) : [];
   var verHtml = vs.length ? '<table class="mini-table"><thead><tr><th>版本</th><th>状态</th><th>发布时间</th><th>实例 / 在途</th><th>说明</th><th style="width:70px">操作</th></tr></thead><tbody>' +
@@ -3033,16 +3080,23 @@ function openDefDetail(key) {
       return '<tr><td class="mono">' + i.id + '</td><td>' + i.biz + '</td><td>' + i.node + '</td>' +
         '<td><span class="pill ' + pill(i.state) + '">' + i.state + '</span></td></tr>';
     }).join('') + '</tbody></table>' : '<div class="empty">暂无运行实例</div>';
+  var logHtml = '<div class="timeline">' + (d.log || []).map(function (l) {
+    return '<div class="tl-item ok"><div class="tl-title">' + esc(l.action) + ' <span class="pill gray">' + esc(l.by || '—') + '</span></div>' +
+      '<div class="tl-desc">' + esc(l.at) + (l.note ? ' · ' + esc(l.note) : '') + '</div></div>';
+  }).join('') + '</div>';
   simpleDrawer('流程定义详情 · ' + d.name, d.key + ' · 当前 ' + d.ver + ' · ' + d.state,
     '<dl class="kv">' +
-    '<dt>流程名称</dt><dd>' + d.name + '</dd>' +
-    '<dt>定义 Key</dt><dd class="mono">' + d.key + '</dd>' +
-    '<dt>当前版本</dt><dd class="mono">' + d.ver + '</dd>' +
-    '<dt>部署时间</dt><dd>' + d.at + '</dd>' +
-    '<dt>实例 / 在途</dt><dd>' + d.insts + ' / ' + d.running + '</dd>' +
+    '<dt>流程名称</dt><dd>' + esc(d.name) + '</dd>' +
+    '<dt>定义 Key</dt><dd class="mono">' + esc(d.key) + '</dd>' +
+    '<dt>当前版本</dt><dd class="mono">' + esc(d.ver) + '</dd>' +
+    '<dt>部署时间</dt><dd>' + esc(d.at) + '</dd>' +
+    '<dt>发布人</dt><dd>' + esc(d.by || '—') + '</dd>' +
+    '<dt>发布说明</dt><dd>' + esc(d.note || '—') + '</dd>' +
+    '<dt>部署来源</dt><dd>' + esc(d.source || '—') + '</dd>' +
+    '<dt>实例情况</dt><dd>累计 ' + d.insts + ' · 在途 ' + d.running + ' · 已完成 ' + (d.done || 0) + ' · 超时 ' + (d.timeout || 0) + ' · 终止 ' + (d.terminated || 0) + '</dd>' +
     '<dt>状态</dt><dd><span class="pill ' + pill(d.state) + '">' + d.state + '</span></dd>' +
     '<dt>流程负责人</dt><dd>' + (m ? m.owner : '—') + '</dd>' +
-    '<dt>关联表单</dt><dd>' + (m ? m.form : '—') + '</dd>' +
+    '<dt>关联表单</dt><dd>' + esc(fi.name) + ' · ' + esc(fi.ver) + '</dd>' +
     (m && m.bizLink
       ? '<dt>业务对象</dt><dd>' + esc(m.bizLink.object) + ' · 主键 ' + esc(m.bizLink.key) + '</dd>' +
         '<dt>单据号规则</dt><dd class="mono">' + esc(m.bizLink.rule) + '</dd>'
@@ -3051,6 +3105,7 @@ function openDefDetail(key) {
     '</dl>' +
     '<div class="section-title">版本记录</div>' + verHtml +
     '<div class="section-title">运行实例</div>' + instHtml +
+    '<div class="section-title">状态变更记录</div>' + logHtml +
     '<p class="hint" style="margin-top:12px">状态与流程建模共用：挂起会暂停在途实例并可恢复；停用为终态，在途继续办完，需发布新版本才能重新上线。</p>' +
     '<div style="margin-top:14px;display:flex;gap:8px">' +
     (m ? '<button class="btn btn-sm" onclick="openDrawer(' + m.id + ')">查看流程模型</button>' : '') +
@@ -3182,6 +3237,7 @@ function toggleDef(key) {
   if (d.state === '停用') return toast('已停用的定义不可恢复，请到流程建模发布新版本');
   var suspending = d.state === '启用';
   d.state = suspending ? '已挂起' : '启用';
+  logDef(d, suspending ? '挂起' : '恢复', suspending ? '定义页手动挂起，暂停在途实例' : '定义页手动恢复');
   var m = MODELS.filter(function (x) { return x.key === key; })[0];
   if (m) {
     m.state = suspending ? '已挂起' : '已发布';
@@ -4966,13 +5022,16 @@ function saveDesign(kind, skipFormCheck) {
       vs.forEach(function (v) { if (v.ver === target) v.nodes = cloneNodes(); });
       recordFormVersion(m);
       var def = DEFS.filter(function (x) { return x.key === m.key; })[0];
-      if (def) {
+      if (!def) {
+        def = { name: m.name, key: m.key, ver: target, insts: 0, running: 0, at: nowMd(), state: '启用' };
+        DEFS.unshift(def);
+      } else {
         def.name = m.name;
         def.ver = target;
         def.state = '启用';
-      } else {
-        DEFS.unshift({ name: m.name, key: m.key, ver: target, insts: 0, running: 0, at: '11-30 10:20', state: '启用' });
       }
+      var tv = vs.filter(function (v) { return v.ver === target; })[0];
+      stampDeploy(def, '设计器发布', tv && tv.note ? tv.note : ('发布 ' + target));
       var defSel = document.getElementById('insDef');
       if (defSel && !Array.prototype.some.call(defSel.options, function (o) { return o.value === m.name; })) {
         var op = document.createElement('option');
@@ -5017,7 +5076,9 @@ function saveDesign(kind, skipFormCheck) {
       }
       /* 同步生成流程定义，保证「流程定义与部署」与发起入口都能看到新流程 */
       if (!DEFS.some(function (d) { return d.key === nm.key; })) {
-        DEFS.unshift({ name: nm.name, key: nm.key, ver: 'v1', insts: 0, running: 0, at: '11-30 10:20', state: '启用' });
+        var nd = { name: nm.name, key: nm.key, ver: 'v1', insts: 0, running: 0, at: nowMd(), state: '启用' };
+        DEFS.unshift(nd);
+        stampDeploy(nd, '建模发布', '首次发布');
       }
       var defSel = document.getElementById('insDef');
       if (defSel && !Array.prototype.some.call(defSel.options, function (o) { return o.value === nm.name; })) {
@@ -6978,6 +7039,8 @@ function gotoPage(key, p) {
   renderInstance();
   renderForm();
   renderDefinition();
+  renderArchiveFilters();
+  renderArchives();
   renderScopes();
   renderCanvas();
   if (USER_MODE) {
