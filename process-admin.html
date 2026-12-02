@@ -2957,18 +2957,7 @@ function openFormDetail(name) {
   var f = FORMS.filter(function (x) { return x.name === name; })[0];
   if (!f) return;
   var vs = ensureFormVersions(f.key);
-  var fields = [];
-  if (f.type === '在线设计') {
-    fields = fieldsFor(f.name).slice(0, f.fields || 999);
-  }
   var linked = MODELS.filter(function (m) { return m.form && m.form.indexOf(f.name) > -1; });
-  var fieldHtml = f.type === 'URL表单'
-    ? '<div class="empty">URL 表单：字段由外部系统提供，中台仅保存地址与字段映射</div>'
-    : (fields.length ? '<table class="mini-table"><thead><tr><th>字段</th><th>类型</th><th>必填</th><th>宽度</th></tr></thead><tbody>' +
-      fields.map(function (x) {
-        return '<tr><td>' + esc(x.label) + '</td><td>' + FD_TYPE[x.type].label + '</td>' +
-          '<td>' + (x.required ? '是' : '否') + '</td><td>' + (x.width === 'half' ? '半行' : '整行') + '</td></tr>';
-      }).join('') + '</tbody></table>' : '<div class="empty">暂无字段，请进入设计器添加</div>');
   var verHtml = vs.length ? '<table class="mini-table"><thead><tr><th>版本</th><th>状态</th><th>发布时间</th><th>字段数</th><th>说明</th></tr></thead><tbody>' +
     vs.map(function (v) {
       return '<tr><td class="mono">' + v.ver + '</td><td>' + verPill(v.status) + '</td>' +
@@ -2987,14 +2976,9 @@ function openFormDetail(name) {
         '<dt>打开方式</dt><dd>' + (f.openMode || '新窗口') + '</dd>'
       : '') +
     '<dt>当前版本</dt><dd class="mono">' + f.ver + '</dd>' +
-    '<dt>字段数量</dt><dd>' + (f.type === 'URL表单' ? '—' : f.fields) + '</dd>' +
-    '<dt>关联流程</dt><dd>' + (f.proc || '—') + '</dd>' +
     '<dt>状态</dt><dd><span class="pill ' + pill(f.state) + '">' + f.state + '</span></dd>' +
     '</dl>' +
-    '<div class="section-title">字段清单</div>' + fieldHtml +
     '<div class="section-title">版本记录</div>' + verHtml +
-    '<div class="section-title">权限摘要</div>' +
-    '<div class="list-line"><span>字段权限</span><span class="muted">按环节 × 字段控制（可编辑 / 必填 / 只读 / 隐藏），发起可编辑、审批默认只读</span></div>' +
     '<div class="section-title">引用流程</div>' + procHtml +
     '<div style="margin-top:14px;display:flex;gap:8px">' +
     (f.type === '在线设计' ? '<button class="btn btn-sm" onclick="closeDrawer();openFormDesigner(\'' + f.name + '\')">打开设计器</button>' : '') +
