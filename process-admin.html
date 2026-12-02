@@ -1238,7 +1238,7 @@ tbody tr:hover td { background: #fafbfc; }
         </div>
         <div id="rule-archive" class="rule-panel" style="display:none;padding-top:14px">
           <table class="mini-table">
-            <thead><tr><th>规则名称</th><th>所属流程</th><th>触发条件</th><th>归档动作</th><th>保留期限</th><th>状态</th><th style="width:80px">操作</th></tr></thead>
+            <thead><tr><th>规则名称</th><th>所属流程</th><th>触发条件</th><th>保留期限</th><th>状态</th><th style="width:80px">操作</th></tr></thead>
             <tbody id="tbArchive"></tbody>
           </table>
         </div>
@@ -1250,7 +1250,7 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="page-head">
         <div>
           <div class="page-title">归档管理</div>
-          <div class="page-desc">中台流程实例结束后按归档规则生成只读存档，支持检索、预览与下载；业务系统存量单据暂不迁入。</div>
+          <div class="page-desc">中台流程实例结束后由系统按归档规则自动归档，生成只读存档，支持检索、预览与下载；业务系统存量单据暂不迁入。</div>
         </div>
         <div class="page-actions">
           <button class="btn" onclick="gotoArchiveRules()">归档规则</button>
@@ -1261,14 +1261,11 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="toolbar">
         <div class="search-box"><span>⌕</span><input id="arcKw" placeholder="归档编号 / 单据号 / 单据名称 / 发起人" oninput="renderArchives()"></div>
         <select class="select" id="arcDef" onchange="renderArchives()"><option value="all">全部流程</option></select>
-        <select class="select" id="arcState" onchange="renderArchives()">
-          <option value="all">全部状态</option><option value="已归档">已归档</option><option value="待确认">待确认</option>
-        </select>
         <div class="toolbar-right"><span class="muted" style="font-size:12px">归档文件只读，保留期内可检索与下载</span></div>
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>归档编号</th><th>单据</th><th>流程</th><th>发起人</th><th>归档时间</th><th>文件</th><th>保留期</th><th>状态</th><th style="width:152px">操作</th></tr></thead>
+          <thead><tr><th>归档编号</th><th>单据</th><th>流程</th><th>发起人</th><th>归档时间</th><th>文件</th><th>保留期</th><th>归档方式</th><th style="width:120px">操作</th></tr></thead>
           <tbody id="archiveBody"></tbody>
         </table>
         <div class="pager" id="archivePager"></div>
@@ -1377,7 +1374,7 @@ tbody tr:hover td { background: #fafbfc; }
   <div class="drawer-head">
     <div>
       <div class="drawer-title" id="arcTitle">新建归档规则</div>
-      <div class="drawer-sub">流程按配置规则结束后归档，单据与审批记录留痕</div>
+      <div class="drawer-sub">实例结束由系统按规则自动归档，单据与审批记录留痕</div>
     </div>
     <button class="drawer-close" onclick="closeArchiveRule()">×</button>
   </div>
@@ -1398,12 +1395,6 @@ tbody tr:hover td { background: #fafbfc; }
       <select class="prop-select" id="arcTrigger">
         <option>最后一个审批节点通过</option><option>驳回且不再重提</option>
         <option>发起人撤回</option><option>实例终止</option>
-      </select>
-    </div>
-    <div class="prop-row">
-      <div class="prop-label">归档方式</div>
-      <select class="prop-select" id="arcAction">
-        <option>自动归档</option><option>管理员确认后归档</option>
       </select>
     </div>
     <div class="prop-row">
@@ -3788,7 +3779,7 @@ function renderFormBinding() {
 var ARCHIVE_RULES = [
   { id: 'ar1', name: '流程结束自动归档', process: '全部流程', trigger: '最后一个审批节点通过', action: '自动归档', keep: '3 年', enabled: true },
   { id: 'ar2', name: '驳回结束归档', process: '合同评审', trigger: '驳回且不再重提', action: '自动归档', keep: '3 年', enabled: true },
-  { id: 'ar3', name: '撤回单据归档', process: '全部流程', trigger: '发起人撤回', action: '管理员确认后归档', keep: '1 年', enabled: true }
+  { id: 'ar3', name: '撤回单据归档', process: '全部流程', trigger: '发起人撤回', action: '自动归档', keep: '1 年', enabled: true }
 ];
 var arcEditId = null;
 
@@ -3799,7 +3790,6 @@ function renderArchiveRules() {
     return '<tr><td class="t-name">' + escHtml(r.name) + '</td>' +
       '<td>' + escHtml(r.process) + '</td>' +
       '<td class="mono">' + escHtml(r.trigger) + '</td>' +
-      '<td>' + escHtml(r.action) + '</td>' +
       '<td>' + escHtml(r.keep) + '</td>' +
       '<td>' + (r.enabled ? '<span class="pill on">启用</span>' : '<span class="pill off">停用</span>') + '</td>' +
       '<td><button class="btn-link" onclick="openArchiveRule(\'' + r.id + '\')">编辑</button> ' +
@@ -3819,7 +3809,6 @@ function openArchiveRule(id) {
   document.getElementById('arcName').value = r ? r.name : '';
   document.getElementById('arcProcess').value = r ? r.process : '全部流程';
   document.getElementById('arcTrigger').value = r ? r.trigger : '最后一个审批节点通过';
-  document.getElementById('arcAction').value = r ? r.action : '自动归档';
   document.getElementById('arcKeep').value = r ? r.keep : '3 年';
   document.getElementById('arcEnabled').checked = r ? r.enabled : true;
   document.getElementById('arcMask').classList.add('show');
@@ -3839,7 +3828,7 @@ function saveArchiveRule() {
     name: name,
     process: document.getElementById('arcProcess').value,
     trigger: document.getElementById('arcTrigger').value,
-    action: document.getElementById('arcAction').value,
+    action: '自动归档',
     keep: document.getElementById('arcKeep').value,
     enabled: document.getElementById('arcEnabled').checked
   };
@@ -6748,9 +6737,9 @@ var ARCHIVES = [
   { id: 'AR-20261118-0003', inst: 'PI-20261118-0014', biz: 'YY-2026-0207', title: '投标文件用印', def: '中台-用印申请', ver: 'v1', starter: '孙悦', dept: '财务部', endAt: '11-18 11:10', at: '11-18 11:11', pages: 6, kb: 520, keep: '3 年', state: '已归档', rule: '流程结束自动归档' },
   { id: 'AR-20261117-0002', inst: 'PI-20261117-0013', biz: 'GYS-2026-0055', title: '包装材料供应商准入', def: '中台-供应商引入', ver: 'v1', starter: '王强', dept: '采购中心', endAt: '11-17 15:45', at: '11-17 15:46', pages: 19, kb: 2410, keep: '5 年', state: '已归档', rule: '流程结束自动归档' },
   { id: 'AR-20261116-0001', inst: 'PI-20261116-0012', biz: '合同评审-HT2026-0803', title: '年度采购框架协议', def: '中台-合同评审', ver: 'v2', starter: '陈曦', dept: '商务部', endAt: '11-16 10:25', at: '11-16 10:26', pages: 14, kb: 1760, keep: '3 年', state: '已归档', rule: '流程结束自动归档' },
-  { id: 'AR-20261128-0015', inst: 'PI-20261128-0018', biz: '合同评审-HT2026-0788', title: '设备采购合同评审', def: '中台-合同评审', ver: 'v3', starter: '王强', dept: '采购中心', endAt: '11-28 09:40', at: '—', pages: 12, kb: 1540, keep: '3 年', state: '待确认', rule: '撤回单据归档（管理员确认）' },
-  { id: 'AR-20261128-0014', inst: 'PI-20261128-0017', biz: 'FY-2026-0450', title: '客户拜访预支', def: '中台-费用预支', ver: 'v2', starter: '李娜', dept: '法务部', endAt: '11-28 09:10', at: '—', pages: 6, kb: 560, keep: '1 年', state: '待确认', rule: '撤回单据归档（管理员确认）' },
-  { id: 'AR-20261127-0013', inst: 'PI-20261127-0016', biz: 'YY-2026-0230', title: '合同用印申请', def: '中台-用印申请', ver: 'v1', starter: '刘洋', dept: '商务部', endAt: '11-27 16:35', at: '—', pages: 5, kb: 430, keep: '1 年', state: '待确认', rule: '实例终止归档（管理员确认）' }
+  { id: 'AR-20261128-0015', inst: 'PI-20261128-0018', biz: '合同评审-HT2026-0788', title: '设备采购合同评审', def: '中台-合同评审', ver: 'v3', starter: '王强', dept: '采购中心', endAt: '11-28 09:40', at: '11-28 09:42', pages: 12, kb: 1540, keep: '3 年', state: '已归档', rule: '撤回单据自动归档' },
+  { id: 'AR-20261128-0014', inst: 'PI-20261128-0017', biz: 'FY-2026-0450', title: '客户拜访预支', def: '中台-费用预支', ver: 'v2', starter: '李娜', dept: '法务部', endAt: '11-28 09:10', at: '11-28 09:12', pages: 6, kb: 560, keep: '1 年', state: '已归档', rule: '撤回单据自动归档' },
+  { id: 'AR-20261127-0013', inst: 'PI-20261127-0016', biz: 'YY-2026-0230', title: '合同用印申请', def: '中台-用印申请', ver: 'v1', starter: '刘洋', dept: '商务部', endAt: '11-27 16:35', at: '11-27 16:37', pages: 5, kb: 430, keep: '1 年', state: '已归档', rule: '实例终止自动归档' }
 ];
 
 function archiveSize(kb) {
@@ -6777,13 +6766,12 @@ function renderArchiveFilters() {
 function renderArchiveStats() {
   var box = document.getElementById('arcStats');
   if (!box) return;
-  var pending = ARCHIVES.filter(function (a) { return a.state === '待确认'; }).length;
   var defs = [];
   ARCHIVES.forEach(function (a) { if (defs.indexOf(a.def) === -1) defs.push(a.def); });
   var kb = ARCHIVES.reduce(function (n, a) { return n + a.kb; }, 0);
   var cards = [
     ['归档文件', ARCHIVES.length, '中台流程实例结束自动归档'],
-    ['待确认归档', pending, pending ? '需管理员确认后生效' : '无待确认文件'],
+    ['归档规则', ARCHIVE_RULES.filter(function (r) { return r.enabled; }).length + ' 条启用', '实例结束由系统自动触发'],
     ['覆盖流程', defs.length, '按流程版本留痕'],
     ['存储占用', (kb / 1024).toFixed(1) + ' MB', '只读归档库 · 支持全文检索']
   ];
@@ -6796,12 +6784,10 @@ function renderArchiveStats() {
 function renderArchives() {
   var kw = (document.getElementById('arcKw').value || '').trim().toLowerCase();
   var def = document.getElementById('arcDef').value;
-  var st = document.getElementById('arcState').value;
   var rows = ARCHIVES.filter(function (a) {
     if (kw && a.id.toLowerCase().indexOf(kw) === -1 && a.biz.toLowerCase().indexOf(kw) === -1 &&
       a.title.toLowerCase().indexOf(kw) === -1 && a.starter.indexOf(kw) === -1) return false;
     if (def !== 'all' && a.def !== def) return false;
-    if (st !== 'all' && a.state !== st) return false;
     return true;
   });
   var body = document.getElementById('archiveBody');
@@ -6812,16 +6798,15 @@ function renderArchives() {
     body.innerHTML = rows.map(function (a) {
       var ops = '<button class="btn-link" onclick="openArchivePreview(\'' + a.id + '\')">预览</button>' +
         '<button class="btn-link" onclick="downloadArchiveFile(\'' + a.id + '\')">下载</button>';
-      if (a.state === '待确认') ops += '<button class="btn-link" onclick="confirmArchive(\'' + a.id + '\')">确认归档</button>';
       return '<tr>' +
         '<td class="mono">' + a.id + '</td>' +
         '<td><div class="t-name">' + esc(a.title) + '</div><div class="t-sub">' + esc(a.biz) + '</div></td>' +
         '<td><div>' + esc(a.def) + '</div><div class="t-sub">' + esc(a.ver) + '</div></td>' +
         '<td><div>' + esc(a.starter) + '</div><div class="t-sub">' + esc(a.dept) + '</div></td>' +
-        '<td class="muted">' + (a.state === '待确认' ? '待确认' : a.at) + '</td>' +
+        '<td class="muted">' + a.at + '</td>' +
         '<td>' + a.pages + ' 页 · ' + archiveSize(a.kb) + '</td>' +
         '<td>' + esc(a.keep) + '</td>' +
-        '<td><span class="pill ' + (a.state === '已归档' ? 'on' : 'warn') + '">' + a.state + '</span></td>' +
+        '<td><span class="pill blue">自动归档</span></td>' +
         '<td style="white-space:nowrap">' + ops + '</td></tr>';
     }).join('');
   }
@@ -6837,19 +6822,18 @@ function openArchivePreview(id) {
   var a = archiveById(id);
   if (!a) return;
   var formName = archiveFormOf(a.def);
-  var ok = a.state === '已归档';
   var traj = [
     ['发起申请', a.starter + ' · ' + a.dept],
     ['部门负责人审核', '直属上级 · 同意'],
     [a.def.replace('中台-', '') + '审批', '流程审批通过'],
-    ['归档生成', ok ? a.at + ' · ' + a.rule : '等待管理员确认']
+    ['系统自动归档', a.at + ' · ' + a.rule]
   ];
   simpleDrawer('归档文件 · ' + a.id, a.title + ' · ' + a.biz,
     '<table class="mini-table"><tbody>' +
       '<tr><th style="width:96px">归档编号</th><td class="mono">' + a.id + '</td><th style="width:96px">单据编号</th><td class="mono">' + esc(a.biz) + '</td></tr>' +
       '<tr><th>流程 / 版本</th><td>' + esc(a.def) + ' · ' + esc(a.ver) + '</td><th>归档方式</th><td>' + esc(a.rule) + '</td></tr>' +
       '<tr><th>发起人</th><td>' + esc(a.starter) + ' · ' + esc(a.dept) + '</td><th>结束时间</th><td>' + a.endAt + '</td></tr>' +
-      '<tr><th>归档时间</th><td>' + (ok ? a.at : '—') + '</td><th>保留期限</th><td>' + esc(a.keep) + '</td></tr>' +
+      '<tr><th>归档时间</th><td>' + a.at + '</td><th>保留期限</th><td>' + esc(a.keep) + '</td></tr>' +
       '<tr><th>文件规格</th><td>' + a.pages + ' 页 · ' + archiveSize(a.kb) + '</td><th>存储位置</th><td>只读归档库</td></tr>' +
     '</tbody></table>' +
     '<div class="arc-sec">归档内容</div>' +
@@ -6861,7 +6845,7 @@ function openArchivePreview(id) {
     '</tbody></table>' +
     '<div class="arc-sec">审批轨迹</div>' +
     '<div class="timeline">' + traj.map(function (t) {
-      return '<div class="tl-item' + (ok ? ' ok' : '') + '"><div class="tl-title">' + t[0] + '</div><div class="tl-desc">' + t[1] + '</div></div>';
+      return '<div class="tl-item ok"><div class="tl-title">' + t[0] + '</div><div class="tl-desc">' + t[1] + '</div></div>';
     }).join('') + '</div>' +
     '<p class="hint" style="margin-top:10px">归档文件只读，不可编辑或删除；保留期满后按归档规则处置。业务系统存量单据暂不迁入中台。</p>' +
     '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">关闭</button>' +
@@ -6873,9 +6857,9 @@ function downloadArchiveFile(id) {
   if (!a) return;
   var rows = [
     ['归档编号', a.id], ['单据编号', a.biz], ['单据名称', a.title], ['流程 / 版本', a.def + ' · ' + a.ver],
-    ['发起人', a.starter + ' · ' + a.dept], ['结束时间', a.endAt], ['归档时间', a.state === '已归档' ? a.at : '待确认'],
+    ['发起人', a.starter + ' · ' + a.dept], ['结束时间', a.endAt], ['归档时间', a.at],
     ['归档方式', a.rule], ['保留期限', a.keep], ['文件规格', a.pages + ' 页 · ' + archiveSize(a.kb)],
-    ['存储位置', '只读归档库'], ['状态', a.state]
+    ['存储位置', '只读归档库']
   ];
   var html = '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>' + a.id + ' 归档存档</title>' +
     '<style>body{font-family:-apple-system,"PingFang SC",sans-serif;color:#1f2329;padding:32px;line-height:1.7}' +
@@ -6901,24 +6885,6 @@ function downloadArchiveFile(id) {
   toast('归档文件已下载');
 }
 
-function confirmArchive(id) {
-  var a = archiveById(id);
-  if (!a) return;
-  confirmDrawer('确认归档 · ' + a.id, a.title + ' · ' + a.def,
-    '确认后生成只读归档文件，单据与审批记录不可再修改；可在归档管理中检索与下载。',
-    '确认归档', 'doConfirmArchive', id);
-}
-
-function doConfirmArchive(id) {
-  var a = archiveById(id);
-  if (!a) return;
-  a.state = '已归档';
-  a.at = nowMd();
-  closeDrawer();
-  renderArchives();
-  toast('「' + a.id + '」已归档');
-}
-
 function openArchiveByBiz(biz) {
   var a = ARCHIVES.filter(function (x) { return x.biz === biz; })[0];
   if (a) { openArchivePreview(a.id); return; }
@@ -6932,10 +6898,10 @@ function gotoArchiveRules() {
 }
 
 function exportArchiveList() {
-  var lines = ['归档编号,单据编号,单据名称,流程,版本,发起人,部门,归档时间,页数,大小,保留期,状态'];
+  var lines = ['归档编号,单据编号,单据名称,流程,版本,发起人,部门,归档时间,页数,大小,保留期'];
   ARCHIVES.forEach(function (a) {
-    lines.push([a.id, a.biz, a.title, a.def, a.ver, a.starter, a.dept, a.state === '已归档' ? a.at : '待确认',
-      a.pages, archiveSize(a.kb), a.keep, a.state].join(','));
+    lines.push([a.id, a.biz, a.title, a.def, a.ver, a.starter, a.dept, a.at,
+      a.pages, archiveSize(a.kb), a.keep].join(','));
   });
   downloadText('归档文件清单.csv', lines.join('\r\n'));
   toast('已导出 ' + ARCHIVES.length + ' 条归档记录');
