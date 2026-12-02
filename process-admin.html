@@ -2896,9 +2896,9 @@ function renderForm() {
   }
   body.innerHTML = rows.map(function (f) {
     var ops = '<button class="btn-link" onclick="openFormDetail(\'' + f.name + '\')">详情</button>' +
-      (f.type === '在线设计'
-        ? '<button class="btn-link" onclick="openFormDesigner(\'' + f.name + '\')">设计</button>'
-        : '<button class="btn-link" onclick="openUrlFormEdit(\'' + f.name + '\')">配置地址</button>') +
+      (f.type === 'URL表单'
+        ? '<button class="btn-link" onclick="openUrlFormEdit(\'' + f.name + '\')">配置地址</button>'
+        : '') +
       '<button class="btn-link" onclick="openFormPermission(\'' + f.name + '\')">权限</button>';
     if (f.state === '草稿') {
       ops += '<button class="btn-link" onclick="publishFormItem(\'' + f.name + '\')">发布</button>';
@@ -2997,7 +2997,7 @@ function openFormDetail(name) {
     '<div class="list-line"><span>字段权限</span><span class="muted">按环节 × 字段控制（可编辑 / 必填 / 只读 / 隐藏），发起可编辑、审批默认只读</span></div>' +
     '<div class="section-title">引用流程</div>' + procHtml +
     '<div style="margin-top:14px;display:flex;gap:8px">' +
-    (f.type === '在线设计' ? '<button class="btn btn-sm" onclick="openFormDesigner(\'' + f.name + '\')">打开设计器</button>' : '') +
+    (f.type === '在线设计' ? '<button class="btn btn-sm" onclick="closeDrawer();openFormDesigner(\'' + f.name + '\')">打开设计器</button>' : '') +
     '<button class="btn btn-sm" onclick="openFormPermission(\'' + f.name + '\')">权限设置</button></div>');
 }
 
