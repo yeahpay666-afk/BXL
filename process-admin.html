@@ -209,15 +209,54 @@ tbody tr:last-child td { border-bottom: none; }
   display: flex; align-items: center; gap: 8px; padding: 7px 14px;
   font-size: 12.5px; color: #475569; cursor: pointer;
 }
-6.nd-card-actions {
-  display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 16px;
+/* 新建单据填报页 */
+#page-newdoc { max-width: 1120px; margin: 0 auto; padding-bottom: 28px; }
+.nd-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+  background: #fff; border: 1px solid #e5e7eb; border-radius: 3px;
+  padding: 16px 20px; margin-bottom: 12px;
 }
-.nd-form { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 24px; }
+.nd-head-left { display: flex; align-items: flex-start; gap: 14px; min-width: 0; }
+.nd-back { font-size: 12.5px; color: #64748b; cursor: pointer; white-space: nowrap; padding-top: 4px; }
+.nd-back:hover { color: #2f6fe4; }
+.nd-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 3px; padding: 20px 24px 0; }
+.nd-section-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 18px; border-bottom: 1px solid #f1f5f9;
+}
+.nd-section-title { font-size: 13.5px; font-weight: 600; color: #1f2329; }
+.nd-section-sub { font-size: 12px; color: #94a3b8; }
+.nd-draft-tag {
+  margin-left: 8px; font-size: 11px; color: #b45309; background: #fffbeb;
+  border: 1px solid #fde68a; border-radius: 8px; padding: 1px 7px;
+}
+.nd-form { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 18px 28px; }
 .nd-form .sf-full { grid-column: 1 / -1; }
-.nd-form .fd-search { height: 32px; border-radius: 3px; border-color: #dcdfe5; }
+.nd-form .sf-row { margin-bottom: 0; }
+.nd-form .fd-search { height: 34px; border-radius: 3px; border-color: #dcdfe5; }
+.nd-form .prop-input, .nd-form .prop-select { height: 34px; }
+.nd-form .prop-area { min-height: 88px; resize: vertical; }
 .nd-form .sf-row input, .nd-form .sf-row select, .nd-form .sf-row textarea { width: 100%; box-sizing: border-box; }
+.nd-form .fd-range { display: flex; align-items: center; gap: 8px; }
+.nd-form .fd-range .prop-input { flex: 1; min-width: 0; }
+.start-bind { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; font-size: 12.5px; color: #475569; }
+.start-bind select { height: 32px; min-width: 260px; }
+.nd-actions {
+  position: sticky; bottom: 0; z-index: 6;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  margin: 22px -24px 0; padding: 12px 24px;
+  background: rgba(255,255,255,.96); border-top: 1px solid #eef0f3;
+}
+.nd-actions-note { font-size: 12px; color: #94a3b8; }
+.nd-actions-btns { display: flex; gap: 8px; margin-left: auto; }
 @media (max-width: 900px) {
   .nd-form .sf-row { grid-column: 1 / -1 !important; }
+}
+@media (max-width: 720px) {
+  #page-newdoc { padding-left: 0; padding-right: 0; }
+  .nd-card { padding: 16px 16px 0; }
+  .nd-actions { margin-left: -16px; margin-right: -16px; padding: 10px 16px; flex-wrap: wrap; }
+  .nd-actions-note { display: none; }
 }
 .nd-empty { font-size: 13px; color: #9aa1ab; padding: 10px 0; }
 
@@ -2255,7 +2294,7 @@ function widthCols(f) {
   if (w === 'third') return 4;
   if (w === 'quarter') return 3;
   if (w === 'twothird') return 8;
-  return 12;
+  return 6;
 }
 
 function layoutStartFields(fs) {
@@ -2492,25 +2531,35 @@ function openStartFlow(id, draft) {
     if (!fs2.length) {
       body = '<div class="start-form-tip">该表单在发起环节的字段均为隐藏，提交后将直接进入第一个审批环节。</div>';
     } else {
-      body = '<div class="start-form-tip">带 <span class="req">*</span> 为必填项；人员、部门、附件、签名等控件点击即可选择或上传。</div>' +
+      body = '<div class="start-form-tip">人员、部门、附件、签名等控件点击即可选择或上传。</div>' +
         '<div class="nd-form">' + layoutStartFields(fs2).map(function (it) {
           return startCtrl(fs2[it.i], it.i, it.span);
         }).join('') + '</div>';
     }
   }
   /* 一个流程绑定多个表单时，按业务类型选择本次填写的表单 */
+  var bindRow = '';
   if (binds.length > 1) {
-    body = '<div class="start-bind">业务类型<select onchange="switchStartBind(this.value)">' +
+    bindRow = '<div class="start-bind"><span>业务类型</span><select onchange="switchStartBind(this.value)">' +
       binds.map(function (b, i) {
         return '<option value="' + i + '"' + (i === _startBindIndex ? ' selected' : '') + '>' + esc(b.bizType) + ' · ' + esc(b.globalForm) + '</option>';
-      }).join('') + '</select></div>' + body;
+      }).join('') + '</select></div>';
   }
-  var actions = '<div class="nd-card-actions">' +
-      '<button class="btn" onclick="backToStart()">取消</button>' +
-      '<button class="btn" onclick="saveStartDraft()">存为草稿</button>' +
-      '<button class="btn btn-primary" onclick="submitStartFlow()">提交</button>' +
+  var draftTag = draft ? '<span class="nd-draft-tag">草稿</span>' : '';
+  body = '<div class="nd-section">' +
+      '<div class="nd-section-head">' +
+        '<div><span class="nd-section-title">表单信息</span>' + draftTag + '</div>' +
+        '<span class="nd-section-sub">' + esc(bindForm) + ' · 带 <span class="req">*</span> 为必填</span>' +
+      '</div>' + bindRow + body +
+    '</div>' +
+    '<div class="nd-actions">' +
+      '<div class="nd-actions-note">保存草稿后可在「我的流程 · 我发起的」继续编辑</div>' +
+      '<div class="nd-actions-btns">' +
+        '<button class="btn" onclick="backToStart()">取消</button>' +
+        '<button class="btn" onclick="saveStartDraft()">存为草稿</button>' +
+        '<button class="btn btn-primary" onclick="submitStartFlow()">提交</button>' +
+      '</div>' +
     '</div>';
-  body = actions + body;
   document.getElementById('ndForm').innerHTML = body;
   applyFieldDefaults(_startFields);
   if (draft) {
