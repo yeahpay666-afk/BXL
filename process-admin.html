@@ -1002,7 +1002,7 @@ tbody tr:hover td { background: #fafbfc; }
     <div class="side-group" onclick="toggleSideGroup(this)">配置管理</div>
     <div class="side-item" data-page="form" onclick="switchPage('form','表单管理')">表单管理</div>
     <div class="side-item" data-page="model" onclick="switchPage('model','流程建模')">流程建模</div>
-    <div class="side-item" data-page="definition" onclick="switchPage('definition','流程定义与部署')">流程定义与部署</div>
+    <div class="side-item" data-page="definition" onclick="switchPage('definition','流程部署')">流程部署</div>
     <div class="side-item active" data-page="overview" onclick="switchPage('overview','运行监控')">运行监控</div>
 
     <div class="side-group" onclick="toggleSideGroup(this)">流程管理</div>
@@ -1145,11 +1145,11 @@ tbody tr:hover td { background: #fafbfc; }
       </div>
     </section>
 
-    <!-- 流程定义与部署 -->
+    <!-- 流程部署 -->
     <section class="page" id="page-definition">
       <div class="page-head">
         <div>
-          <div class="page-title">流程定义与部署</div>
+          <div class="page-title">流程部署</div>
         </div>
       </div>
       <div class="toolbar">
@@ -5074,7 +5074,7 @@ function saveDesign(kind, skipFormCheck) {
         else if (fm.proc.indexOf(nm.name) === -1) fm.proc += ' / ' + nm.name;
         renderForm();
       }
-      /* 同步生成流程定义，保证「流程定义与部署」与发起入口都能看到新流程 */
+      /* 同步生成流程定义，保证「流程部署」与发起入口都能看到新流程 */
       if (!DEFS.some(function (d) { return d.key === nm.key; })) {
         var nd = { name: nm.name, key: nm.key, ver: 'v1', insts: 0, running: 0, at: nowMd(), state: '启用' };
         DEFS.unshift(nd);
@@ -5090,7 +5090,7 @@ function saveDesign(kind, skipFormCheck) {
       renderModel();
       renderDefinition();
       renderStartPage();
-      toast('流程已发布 ' + name + ' · v1，可在「流程定义与部署」查看');
+      toast('流程已发布 ' + name + ' · v1，可在「流程部署」查看');
       publishedModel = nm;
     }
     newFlowDraft = null;
