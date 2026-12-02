@@ -1031,9 +1031,6 @@ tbody tr:hover td { background: #fafbfc; }
         <div>
           <div class="page-title">运行监控</div>
         </div>
-        <div class="page-actions">
-          <button class="btn" onclick="switchPage('archive','归档管理')">归档管理</button>
-        </div>
       </div>
       <div class="toolbar">
         <div class="search-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input id="insKw" placeholder="实例编号 / 业务单据号 / 发起人" oninput="renderInstance()"></div>
@@ -1134,9 +1131,6 @@ tbody tr:hover td { background: #fafbfc; }
           <option value="all">全部状态</option><option value="启用">启用</option>
           <option value="已挂起">已挂起</option><option value="停用">停用</option>
         </select>
-        <div class="toolbar-right">
-          <button class="btn" onclick="openImportFlow()">导入流程</button>
-        </div>
       </div>
       <div class="table-wrap">
         <table>
@@ -1679,12 +1673,12 @@ function stampDeploy(d, source, note) {
 
 
 var SCOPES = [
-  { obj: '全公司', type: '组织', visible: '26', create: '20', admin: '否' },
-  { obj: '财务部', type: '部门', visible: '8', create: '6', admin: '否' },
-  { obj: '采购部', type: '部门', visible: '6', create: '5', admin: '否' },
-  { obj: '法务部', type: '部门', visible: '4', create: '3', admin: '否' },
-  { obj: '流程管理员', type: '角色', visible: '26', create: '26', admin: '是' },
-  { obj: '张建国', type: '人员', visible: '26', create: '26', admin: '是' }
+  { obj: '全公司', type: '组织', visible: '10', create: '6', admin: '否' },
+  { obj: '财务部', type: '部门', visible: '7', create: '5', admin: '否' },
+  { obj: '采购部', type: '部门', visible: '8', create: '5', admin: '否' },
+  { obj: '法务部', type: '部门', visible: '6', create: '4', admin: '否' },
+  { obj: '流程管理员', type: '角色', visible: '10', create: '6', admin: '是' },
+  { obj: '张建国', type: '人员', visible: '10', create: '6', admin: '是' }
 ];
 
 function toast(msg) {
@@ -3202,10 +3196,48 @@ function doDefExport() {
   toast('已导出「' + d.name + '」流程包 ' + d.ver);
 }
 
+/* 授权对象可访问的流程：部门按流程发起范围（含全公司）过滤，组织 / 角色 / 人员为全部；可发起仅已发布 */
+function scopeFlowList(s, mode) {
+  return MODELS.filter(function (m) {
+    if (s.type === '部门') {
+      var depts = String(s.obj || '').split('、');
+      var hit = m.scope === '全公司' || depts.some(function (d) {
+        return d && m.scope.indexOf(d) >= 0;
+      });
+      if (!hit) return false;
+    }
+    return mode === 'create' ? m.state === '已发布' : true;
+  });
+}
+
+/* 点击数量查看流程明细 */
+function openScopeFlowDetail(idx, mode) {
+  var s = SCOPES[idx];
+  if (!s) return;
+  var list = scopeFlowList(s, mode);
+  var isCreate = mode === 'create';
+  var html = list.length
+    ? '<table class="mini-table"><thead><tr><th>流程名称</th><th>Key</th><th style="width:88px">状态</th></tr></thead><tbody>' +
+      list.map(function (m) {
+        return '<tr><td class="t-name">' + esc(m.name) + '</td><td class="mono">' + esc(m.key) + '</td>' +
+          '<td><span class="pill ' + pill(m.state) + '">' + m.state + '</span></td></tr>';
+      }).join('') + '</tbody></table>' +
+      '<p class="hint" style="margin-top:10px">' + (isCreate
+        ? '仅已发布流程可发起；实际发起还需表单启用且在授权范围内。'
+        : '可见范围包含草稿、已挂起与已停用流程，仅用于查看与配置参考。') + '</p>'
+    : '<div class="empty">暂无流程</div>';
+  simpleDrawer(s.obj + ' · ' + (isCreate ? '可发起流程' : '可见流程'),
+    s.type + ' · 共 ' + list.length + ' 个流程', html);
+}
+
 function renderScopes() {
   document.getElementById('scopeBody').innerHTML = SCOPES.map(function (s, i) {
-    return '<tr><td class="t-name">' + s.obj + '</td><td>' + s.type + '</td><td>' + s.visible + '</td>' +
-      '<td>' + s.create + '</td><td>' + s.admin + '</td>' +
+    s.visible = String(scopeFlowList(s, 'visible').length);
+    s.create = String(scopeFlowList(s, 'create').length);
+    return '<tr><td class="t-name">' + s.obj + '</td><td>' + s.type + '</td>' +
+      '<td><button class="btn-link" style="padding:0;font-variant-numeric:tabular-nums" onclick="openScopeFlowDetail(' + i + ',\'visible\')">' + s.visible + '</button></td>' +
+      '<td><button class="btn-link" style="padding:0;font-variant-numeric:tabular-nums" onclick="openScopeFlowDetail(' + i + ',\'create\')">' + s.create + '</button></td>' +
+      '<td>' + s.admin + '</td>' +
       '<td><button class="btn-link" onclick="openScopeForm(' + i + ')">编辑</button></td></tr>';
   }).join('');
   paginate('scopeBody', 'scopePager', 'scope');
@@ -3235,17 +3267,18 @@ function openScopeForm(idx) {
       '<div class="pick-field"><div class="pick-chips" id="scChips"></div>' +
       '<button type="button" class="pick-add" id="scAddBtn" onclick="openScopeObjPicker()">+ 选择</button></div></div>' +
     '<div class="cat-grid">' +
-      '<div class="prop-row"><div class="prop-label">可见流程数</div><input class="prop-input" id="scVisibleCnt" type="number" value="' + (s ? s.visible : '26') + '"></div>' +
-      '<div class="prop-row"><div class="prop-label">可发起流程数</div><input class="prop-input" id="scCreateCnt" type="number" value="' + (s ? s.create : '20') + '"></div>' +
+      '<div class="prop-row"><div class="prop-label">可见流程数</div><input class="prop-input" id="scVisibleCnt" type="number" value="' + (s ? s.visible : MODELS.length) + '"></div>' +
+      '<div class="prop-row"><div class="prop-label">可发起流程数</div><input class="prop-input" id="scCreateCnt" type="number" value="' + (s ? s.create : MODELS.filter(function (m) { return m.state === '已发布'; }).length) + '"></div>' +
     '</div>' +
     '<label class="prop-switch"><input type="checkbox" id="scAdmin"' + (s && s.admin === '是' ? ' checked' : '') + '> 设为流程管理员（可干预实例：挂起 / 终止 / 转办）</label>' +
     '<p class="hint" style="margin-top:6px">部门默认包含子部门；人员授权优先级高于角色与部门。可见但不发起表示只能查看流程与实例。</p>' +
     '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">取消</button><button class="btn btn-primary" onclick="saveScopeForm()">保存</button></div>');
   renderScopeChipsForm();
   if (s) {
-    document.getElementById('scVisible').value = Number(s.visible) >= 26 ? '全部流程' : '仅本部门流程';
+    document.getElementById('scVisible').value = s.type === '部门' ? '仅本部门流程' : '全部流程';
   }
   onScopeTypeChange();
+  onScopeVisibleChange();
 }
 
 function renderScopeChipsForm() {
@@ -3292,8 +3325,14 @@ function onScopeVisibleChange() {
   var v = document.getElementById('scVisible').value;
   var one = document.getElementById('scVisibleCnt');
   var two = document.getElementById('scCreateCnt');
-  if (v === '全部流程') { one.value = 26; two.value = 26; }
-  else if (v === '仅本部门流程') { one.value = 8; two.value = 6; }
+  var probe = { obj: _scopeObjs.join('、'), type: document.getElementById('scType').value };
+  if (v === '全部流程') {
+    one.value = MODELS.length;
+    two.value = MODELS.filter(function (m) { return m.state === '已发布'; }).length;
+  } else if (v === '仅本部门流程') {
+    one.value = scopeFlowList(probe, 'visible').length;
+    two.value = scopeFlowList(probe, 'create').length;
+  }
 }
 
 function openScopeObjPicker() {
@@ -3526,41 +3565,6 @@ function formTypeNext() {
   renderForm();
   closeDrawer();
   toast('URL 表单「' + name + '」已创建并启用');
-}
-
-/* 导入流程包 */
-function openImportFlow() {
-  window._importFile = '';
-  simpleDrawer('导入流程', '支持 .bpmn 与中台流程包（.zip），导入后生成草稿流程',
-    '<div class="prop-row"><div class="prop-label">流程包文件 <i class="req">*</i></div>' +
-      '<label class="pick-field" style="cursor:pointer;justify-content:center">' +
-      '<input type="file" accept=".bpmn,.zip" style="display:none" onchange="onImportFile(this)">' +
-      '<span id="impFileName" class="pick-empty">点击选择文件</span></label></div>' +
-    '<label class="prop-switch"><input type="checkbox" id="impForm" checked> 同时导入流程包内的表单</label>' +
-    '<label class="prop-switch"><input type="checkbox" id="impRule" checked> 同时导入办理人与条件规则</label>' +
-    '<p class="hint" style="margin-top:8px">导入的流程为草稿状态，需检查节点与表单绑定后手动发布；Key 冲突时会自动追加后缀。</p>' +
-    '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">取消</button>' +
-    '<button class="btn btn-primary" onclick="doImportFlow()">开始导入</button></div>');
-}
-
-function onImportFile(el) {
-  if (!el.files || !el.files.length) return;
-  window._importFile = el.files[0].name;
-  document.getElementById('impFileName').textContent = el.files[0].name;
-  document.getElementById('impFileName').className = '';
-}
-
-function doImportFlow() {
-  if (!window._importFile) return toast('请选择流程包文件');
-  var name = window._importFile.replace(/\.(bpmn|zip)$/i, '');
-  MODELS.unshift({
-    id: Date.now(), name: name, key: 'import_' + String(Date.now()).slice(-6), cat: '业务类',
-    ver: 'v0.1', nodes: 4, form: '默认表单', scope: '全公司',
-    state: '草稿', updated: '11-30 15:20', owner: '叶佩', desc: '由流程包导入，待检查后发布'
-  });
-  renderModel();
-  closeDrawer();
-  toast('已导入「' + name + '」，请检查节点与表单后发布');
 }
 
 var CUSTOM_RULES = [];
