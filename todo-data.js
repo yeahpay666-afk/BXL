@@ -14,9 +14,9 @@ window.TODO_DATA = (function () {
     { id: 'p10', tab: 'pending', title: '员工入职流程', docNo: 'OA-2026-11-0902', type: '人事', sys: 'OA', node: '人事专员', person: '李娜', dept: '人力资源部', initiator: '李娜', amount: '', sub: '11-25 08:40', waitText: '6 小时', waitMin: 360, waitLevel: 'normal', status: '待我审批' },
     { id: 'p11', tab: 'pending', title: '印刷油墨采购申请', docNo: 'OA-2026-11-0890', type: '采购', sys: 'OA', node: '财务复核', person: '赵敏', dept: '生产中心', initiator: '赵敏', amount: '23,800.00', sub: '11-24 15:10', waitText: '18 小时', waitMin: 1080, waitLevel: 'normal', status: '待我审批' },
     { id: 'p12', tab: 'pending', title: '设备租赁合同审批', docNo: 'OA-2026-11-0855', type: '合同', sys: 'OA', node: '法务审核', person: '周航', dept: '法务部', initiator: '周航', amount: '', sub: '11-24 11:30', waitText: '22 小时', waitMin: 1320, waitLevel: 'normal', status: '待我审批' },
-    { id: 'p13', tab: 'pending', title: '年度框架协议评审', docNo: 'HT-2026-11-0891', type: '合同评审', sys: '中台', node: '法务会签', person: '王强', dept: '法务部', initiator: '李娜', amount: '', sub: '11-27 09:20', waitText: '4 小时', waitMin: 240, waitLevel: 'normal', status: '待我审批' },
-    { id: 'p14', tab: 'pending', title: '客户拜访差旅预支', docNo: 'FY-2026-0451', type: '费用预支', sys: '中台', node: '财务审核', person: '赵磊', dept: '财务部', initiator: '赵磊', amount: '15,000.00', sub: '11-27 08:40', waitText: '5 小时', waitMin: 300, waitLevel: 'normal', status: '待我审批' },
-    { id: 'p15', tab: 'pending', title: '合同用印申请', docNo: 'YY-2026-0233', type: '用印申请', sys: '中台', node: '部门审核', person: '刘洋', dept: '商务部', initiator: '刘洋', amount: '', sub: '11-26 17:30', waitText: '20 小时', waitMin: 1200, waitLevel: 'near', status: '待我审批' },
+    { id: 'p13', tab: 'pending', title: '年度框架协议评审', docNo: 'HT-2026-11-0891', instanceId: 'PI-20261127-0012', type: '合同评审', sys: '中台', node: '法务会签', person: '王强', dept: '法务部', initiator: '李娜', amount: '', sub: '11-27 09:20', waitText: '4 小时', waitMin: 240, waitLevel: 'normal', status: '待我审批' },
+    { id: 'p14', tab: 'pending', title: '客户拜访差旅预支', docNo: 'FY-2026-0451', instanceId: 'PI-20261127-0011', type: '费用预支', sys: '中台', node: '财务审核', person: '赵磊', dept: '财务部', initiator: '赵磊', amount: '15,000.00', sub: '11-27 08:40', waitText: '5 小时', waitMin: 300, waitLevel: 'normal', status: '待我审批' },
+    { id: 'p15', tab: 'pending', title: '合同用印申请', docNo: 'YY-2026-0233', instanceId: 'PI-20261127-0010', type: '用印申请', sys: '中台', node: '部门审核', person: '刘洋', dept: '商务部', initiator: '刘洋', amount: '', sub: '11-26 17:30', waitText: '20 小时', waitMin: 1200, waitLevel: 'near', status: '待我审批' },
     { id: 'p16', tab: 'pending', title: '年度框架协议评审（传阅）', docNo: 'HT-2026-11-0892', type: '合同评审', sys: '中台', node: '法务会签', person: '王强', dept: '法务部', initiator: '李娜', amount: '', sub: '11-27 10:10', waitText: '3 小时', waitMin: 180, waitLevel: 'normal', status: '待阅' },
   
     // ---- 我提交的 ----
@@ -27,7 +27,7 @@ window.TODO_DATA = (function () {
     { id: 'm5', tab: 'mine', title: '市场活动费用报销', docNo: 'MX-20261115-0018', type: '费用报销', sys: '每刻', node: '已完成', person: '', dept: '', initiator: '张建国', amount: '12,400.00', sub: '11-15 11:20', waitText: '—', waitMin: 0, waitLevel: 'normal', lastUpdate: '11-17 10:08', status: '已通过' },
     { id: 'm6', tab: 'mine', title: '员工调岗审批', docNo: 'OA-2026-11-0650', type: '人事', sys: 'OA', node: '已退回发起人', person: '', dept: '', initiator: '张建国', amount: '', sub: '11-13 15:40', waitText: '—', waitMin: 0, waitLevel: 'normal', lastUpdate: '11-14 09:30', status: '已驳回' },
     { id: 'm7', tab: 'mine', title: '差旅费用报销单', docNo: 'MX-20261112-0007', type: '费用报销', sys: '每刻', node: '已完成', person: '', dept: '', initiator: '张建国', amount: '4,600.00', sub: '11-12 08:50', waitText: '—', waitMin: 0, waitLevel: 'normal', lastUpdate: '11-13 14:02', status: '已通过' },
-    { id: 'm8', tab: 'mine', title: '办公租赁付款申请', docNo: 'MX-20261110-0002', type: '付款申请', sys: '每刻', node: '已撤回', person: '', dept: '', initiator: '张建国', amount: '18,000.00', sub: '11-10 16:10', waitText: '—', waitMin: 0, waitLevel: 'normal', lastUpdate: '11-10 17:05', status: '已撤销' },
+    { id: 'm8', tab: 'mine', title: '办公租赁付款申请', docNo: 'MX-20261110-0002', type: '付款申请', sys: '每刻', node: '已撤回', person: '', dept: '', initiator: '张建国', amount: '18,000.00', sub: '11-10 16:10', waitText: '—', waitMin: 0, waitLevel: 'normal', lastUpdate: '11-10 17:05', status: '已撤回' },
     { id: 'm9', tab: 'mine', title: '项目预算追加申请', docNo: 'OA-2026-11-0588', type: '预算', sys: 'OA', node: '已完成', person: '', dept: '', initiator: '张建国', amount: '', sub: '11-08 10:20', waitText: '—', waitMin: 0, waitLevel: 'normal', lastUpdate: '11-25 09:30', status: '已通过' },
     { id: 'm10', tab: 'mine', title: '供应商准入申请', docNo: 'OA-2026-11-0521', type: '采购', sys: 'OA', node: '已完成', person: '', dept: '', initiator: '张建国', amount: '', sub: '11-05 09:10', waitText: '—', waitMin: 0, waitLevel: 'normal', lastUpdate: '11-07 15:20', status: '已通过' },
     { id: 'm12', tab: 'mine', title: '供应商引入评审', docNo: 'GY-2026-11-0078', type: '供应商准入', sys: '中台', node: '质量部审核', person: '周敏', dept: '质量部', initiator: '张建国', amount: '', sub: '11-26 10:20', waitText: '—', waitMin: 0, waitLevel: 'normal', lastUpdate: '11-27 09:05', status: '审批中' },
@@ -94,7 +94,7 @@ window.todoSorted = function (tab) {
   var extra = [
     { id: 'm13', tab: 'mine', title: '客户拜访差旅预支', docNo: 'FY-2026-0462', type: '费用预支', sys: '中台', node: '财务审核', person: '张建国', dept: '财务部', initiator: '张建国', amount: '12,600.00', sub: '11-25 14:10', waitText: '—', waitMin: 0, waitLevel: 'normal', lastUpdate: '11-26 09:30', status: '已驳回', docStatus: '已驳回', srcStatus: '被驳回' },
     { id: 'm14', tab: 'mine', title: '销售合同用印申请', docNo: 'YY-2026-0241', type: '用印申请', sys: '中台', node: '已完成', person: '', dept: '', initiator: '张建国', amount: '', sub: '11-24 09:20', waitText: '—', waitMin: 0, waitLevel: 'normal', lastUpdate: '11-25 16:40', status: '已通过', docStatus: '已通过', srcStatus: '已结束' },
-    { id: 'm15', tab: 'mine', title: '印章借用登记', docNo: 'JY-2026-0115', type: '印章借用', sys: '中台', node: '已撤回', person: '', dept: '', initiator: '张建国', amount: '', sub: '11-21 13:30', waitText: '—', waitMin: 0, waitLevel: 'normal', lastUpdate: '11-21 15:10', status: '已撤销', docStatus: '已撤销', srcStatus: '已撤回' },
+    { id: 'm15', tab: 'mine', title: '印章借用登记', docNo: 'JY-2026-0115', type: '印章借用', sys: '中台', node: '已撤回', person: '', dept: '', initiator: '张建国', amount: '', sub: '11-21 13:30', waitText: '—', waitMin: 0, waitLevel: 'normal', lastUpdate: '11-21 15:10', status: '已撤回', docStatus: '已撤回', srcStatus: '已撤回' },
     { id: 'd10', tab: 'done', title: '年度框架协议评审', docNo: 'HT-2026-11-0880', type: '合同评审', sys: '中台', node: '法务会签', person: '', dept: '', initiator: '李娜', amount: '', sub: '11-20 10:00', handleTime: '11-21 11:20', status: '已驳回', docStatus: '已驳回', srcStatus: '已驳回' },
     { id: 'd11', tab: 'done', title: '供应商准入资料补充', docNo: 'GY-2026-11-0081', type: '供应商准入', sys: '中台', node: '质量部审核', person: '', dept: '', initiator: '王强', amount: '', sub: '11-19 09:40', handleTime: '11-20 14:05', status: '已退回', docStatus: '审批中', srcStatus: '已退回上一节点' },
     { id: 'd12', tab: 'done', title: '合同用印申请', docNo: 'YY-2026-0229', type: '用印申请', sys: '中台', node: '部门审核', person: '', dept: '', initiator: '刘洋', amount: '', sub: '11-18 15:10', handleTime: '11-18 17:30', status: '已转办', docStatus: '审批中', srcStatus: '已转办给陈曦' },
@@ -111,7 +111,7 @@ function todoBuildFlow(it) {
   var who = it.initiator || '发起人';
   var nodes = [{ name: '发起审批', by: who, avatar: String(who).slice(0, 1), action: '提交单据', state: 'done', time: it.sub || '' }];
   var st = it.status;
-  if (st === '已撤销') {
+  if (st === '已撤回') {
     nodes.push({ name: '发起人撤销', by: who, avatar: String(who).slice(0, 1), action: '撤销单据', state: 'revoke', time: it.lastUpdate || '' });
     return nodes;
   }
@@ -225,6 +225,12 @@ window.TODO_DATA.forEach(function (it) {
     if (seedIds[id] || !map[id] || !map[id].tab) return;
     window.TODO_DATA.push(map[id]);
   });
+  /* 兼容历史本地数据：旧状态「已撤销」统一为「已撤回」 */
+  window.TODO_DATA.forEach(function (it) {
+    ['status', 'docStatus'].forEach(function (k) {
+      if (it[k] === '已撤销') it[k] = '已撤回';
+    });
+  });
   /* 驳回重提：生成新实例，原实例保留（1 单据 : N 实例） */
 window.todoResubmit = function (item) {
   if (!item) return null;
@@ -267,8 +273,35 @@ window.TODO_SAVE_ITEM = function (it) {
       localStorage.setItem(KEY, JSON.stringify(all));
     } catch (e) {}
   };
+  /* ===== 流程实例 / 归档跨页共享存储 ===== */
+  var IKEY = 'bxl_flow_instances_v1';
+  var AKEY = 'bxl_flow_archives_v1';
+  var readStore = function (k) {
+    try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) { return {}; }
+  };
+  var writeStore = function (k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+  };
+  window.TODO_GET_INSTANCES = function () { return readStore(IKEY); };
+  window.TODO_SAVE_INSTANCE = function (inst) {
+    if (!inst || !inst.id) return;
+    var all = readStore(IKEY);
+    all[inst.id] = inst;
+    writeStore(IKEY, all);
+  };
+  window.TODO_GET_ARCHIVES = function () { return readStore(AKEY); };
+  window.TODO_SAVE_ARCHIVE = function (a) {
+    if (!a || !a.id) return;
+    var all = readStore(AKEY);
+    all[a.id] = a;
+    writeStore(AKEY, all);
+  };
   window.TODO_RESET = function () {
-    try { localStorage.removeItem(KEY); } catch (e) {}
+    try {
+      localStorage.removeItem(KEY);
+      localStorage.removeItem(IKEY);
+      localStorage.removeItem(AKEY);
+    } catch (e) {}
     location.reload();
   };
 })();

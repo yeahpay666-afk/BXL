@@ -369,7 +369,7 @@
     var ST_CLS = {
       '待我审批': 'wait', '待阅': 'wait', '审批中': 'mid', '已转办': 'mid',
       '已通过': 'done', '已同意': 'done', '已阅': 'done',
-      '已驳回': 'reject', '已退回': 'reject', '已撤销': 'revoke'
+      '已驳回': 'reject', '已退回': 'reject', '已撤回': 'revoke'
     };
     var params = new URLSearchParams(location.search);
     var itemId = params.get('id');
@@ -557,6 +557,115 @@
       input.value = '';
     }
 
+    /* ===== 审批结果回写流程实例 ===== */
+    function findInstanceForItem(it) {
+      if (!window.TODO_GET_INSTANCES) return null;
+      var map = window.TODO_GET_INSTANCES();
+      if (it.instanceId && map[it.instanceId]) return map[it.instanceId];
+      var keys = Object.keys(map);
+      for (var i = 0; i < keys.length; i++) {
+        var x = map[keys[i]];
+        if (x.biz === it.docNo || x.biz === it.bizNo) return x;
+      }
+      return null;
+    }
+
+    function updateMineForInstance(inst, status) {
+      window.TODO_DATA.filter(function (x) {
+        return x.tab === 'mine' && (x.instanceId === inst.id || x.bizNo === inst.biz);
+      }).forEach(function (x) {
+        x.status = status;
+        x.docStatus = status;
+        x.srcStatus = status === '已通过' ? '已结束' : status;
+        x.node = status === '已通过' ? '已完成' : status;
+        x.lastUpdate = nowStr();
+        x.flow = null;
+        window.todoEnsureDetail(x);
+        window.TODO_SAVE_ITEM(x);
+      });
+    }
+
+    function createPendingForNode(inst, node, idx, src) {
+      var dup = window.TODO_DATA.some(function (x) {
+        return x.tab === 'pending' && x.instanceId === inst.id && x.nodeIdx === idx && x.person === node.approver;
+      });
+      if (dup) return;
+      var t = nowStr();
+      var task = {
+        id: 't' + Date.now(), tab: 'pending', title: src.title, docNo: inst.biz, bizNo: inst.biz,
+        instanceId: inst.id, flowNodes: inst.flowNodes, nodeIdx: idx,
+        formKey: src.formKey, formName: src.formName, type: src.type, sys: '中台',
+        node: node.name, person: node.approver, dept: src.dept, initiator: src.initiator,
+        amount: src.amount, sub: t, waitText: '—', waitMin: 0, waitLevel: 'normal',
+        lastUpdate: t, status: '待我审批', docStatus: '审批中', srcStatus: '审批中',
+        unread: true, form: src.form || null
+      };
+      window.TODO_DATA.push(task);
+      window.TODO_SAVE_ITEM(task);
+    }
+
+    function syncInstanceOnAction(kind, it) {
+      var inst = findInstanceForItem(it);
+      if (!inst) return;
+      var nodes = (inst.flowNodes && inst.flowNodes.length)
+        ? inst.flowNodes
+        : [{ name: inst.node || it.node || '审批', approver: it.person || window.todoMe() }];
+      inst.flowNodes = nodes;
+      var idx = typeof inst.nodeIdx === 'number' ? inst.nodeIdx : 0;
+      var now = nowStr();
+      if (kind === '同意') {
+        if (idx < nodes.length - 1) {
+          inst.nodeIdx = idx + 1;
+          inst.node = nodes[idx + 1].name;
+          inst.handler = nodes[idx + 1].approver;
+          inst.nodeAt = now;
+          inst.state = '运行中';
+          createPendingForNode(inst, nodes[idx + 1], idx + 1, it);
+        } else {
+          inst.state = '已完成';
+          inst.endResult = '通过';
+          inst.node = '—';
+          inst.handler = '—';
+          inst.nodeAt = now;
+          updateMineForInstance(inst, '已通过');
+        }
+      } else if (kind === '驳回') {
+        inst.state = '已终止';
+        inst.endResult = '驳回';
+        inst.node = '—';
+        inst.handler = '—';
+        inst.nodeAt = now;
+        updateMineForInstance(inst, '已驳回');
+      } else if (kind === '退回') {
+        var prev = idx > 0 ? idx - 1 : 0;
+        inst.nodeIdx = prev;
+        inst.node = nodes[prev].name;
+        inst.handler = nodes[prev].approver;
+        inst.nodeAt = now;
+        inst.state = '运行中';
+        createPendingForNode(inst, nodes[prev], prev, it);
+      } else if (kind === '撤回') {
+        inst.state = '已终止';
+        inst.endResult = '撤回';
+        inst.node = '—';
+        inst.handler = '—';
+        inst.nodeAt = now;
+        window.TODO_DATA.filter(function (x) {
+          return x.tab === 'pending' && x.instanceId === inst.id;
+        }).forEach(function (x) {
+          x.tab = 'done';
+          x.status = '已撤回';
+          x.docStatus = '已撤回';
+          x.srcStatus = '已撤回';
+          x.handler = window.todoMe();
+          x.handleTime = now;
+          x.lastUpdate = now;
+          window.TODO_SAVE_ITEM(x);
+        });
+      }
+      window.TODO_SAVE_INSTANCE(inst);
+    }
+
     function doAct(kind) {
       if (kind === '暂存') { toast('已暂存，稍后可继续办理'); return; }
       var c = (document.getElementById('apComment').value || '').trim();
@@ -584,6 +693,7 @@
             window.todoEnsureDetail(parent);
             parent.modify = parent.modify || [];
             parent.modify.unshift({ by: me, time: nowStr(), field: '会签完成', from: '会签中', to: '已通过并归档' });
+            syncInstanceOnAction('同意', parent);
           }
           window.TODO_SAVE_ITEM(parent);
         }
@@ -595,6 +705,7 @@
       window.todoEnsureDetail(item);
       if (hasCo) insertCoSignNode();
       if (parentCo) coSignArchiveWait();
+      if (!item.coSignParent && !hasCo && !parentCo) syncInstanceOnAction(kind, item);
       if (c) {
         var last = item.flow[item.flow.length - 1];
         if (last) last.comment = c;
@@ -686,16 +797,17 @@
     }
 
     function doWithdraw() {
-      item.status = '已撤销';
+      item.status = '已撤回';
       item.node = '已撤回';
-      item.docStatus = '已撤销';
+      item.docStatus = '已撤回';
       item.srcStatus = '已撤回';
       item.person = '';
       item.lastUpdate = nowStr();
       item.unread = false;
       item.flow = null;
       window.todoEnsureDetail(item);
-      item.modify.unshift({ by: window.todoMe(), time: nowStr(), field: '实例状态', from: '审批中', to: '已撤销' });
+      item.modify.unshift({ by: window.todoMe(), time: nowStr(), field: '实例状态', from: '审批中', to: '已撤回' });
+      syncInstanceOnAction('撤回', item);
       window.TODO_SAVE_ITEM(item);
       closeConfirm();
       render();

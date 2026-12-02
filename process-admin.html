@@ -1724,7 +1724,7 @@ function toggleSideGroup(el) {
 
 function pill(state) {
   if (state === '已发布' || state === '启用' || state === '运行中' || state === '已完成' || state === '已同意' || state === '已通过') return 'on';
-  if (state === '草稿' || state === '待启动' || state === '待评估' || state === '已撤销') return 'draft';
+  if (state === '草稿' || state === '待启动' || state === '待评估' || state === '已撤回') return 'draft';
   if (state === '已挂起' || state === '已退回' || state === '已转办') return 'warn';
   if (state === '超时' || state === '已终止' || state === '失败' || state === '已驳回') return 'danger';
   if (state === '进行中') return 'blue';
@@ -1866,17 +1866,15 @@ function deployModel(m) {
   renderStartPage();
 }
 
-function publishModel(id, skipFormCheck) {
+function publishModel(id) {
   if (!canManageFlow()) return toast('暂无权限');
   var m = MODELS.find(function (x) { return x.id === id; });
   if (!m) return;
   if (ensureFormBindings(m).length && !formBindingsReady(m)) {
     return toast('存在已停用的关联表单，请先启用或更换后再发布');
   }
-  if (!hasFormBinding(m) && !skipFormCheck) {
-    return openFlowConfirm('未配置关联表单',
-      '发布后流程为已发布状态，但在配置表单前不可发起、不可调试。是否仍然发布？',
-      '仍然发布', function () { publishModel(id, true); });
+  if (!hasFormBinding(m)) {
+    return toast('请先关联表单后再发布');
   }
   var vs = ensureVersions(m);
   var target;
@@ -2556,6 +2554,17 @@ function switchStartBind(i) {
   openStartFlow(_startModelId);
 }
 
+/* 取流程的审批节点序列与模拟处理人，供实例流转使用 */
+function approvalNodesOf(m) {
+  var list = (m.nodeList || []).filter(function (n) { return n.type === 'approval' || n.type === 'countersign'; });
+  if (!list.length) list = [{ name: '部门审核', approver: '李娜' }, { name: '审批通过', approver: '王强' }];
+  return list.map(function (n, i) {
+    var s = String(n.approver || '');
+    var hit = /指定人员[：:]\s*([^\s\/]+)/.exec(s);
+    return { name: n.name || ('审批节点' + (i + 1)), approver: hit ? hit[1] : ['李娜', '王强', '陈曦'][i % 3] };
+  });
+}
+
 function submitStartFlow() {
   var m = MODELS.find(function (x) { return x.id === _startModelId; });
   if (!m) return;
@@ -2619,8 +2628,8 @@ function submitStartFlow() {
     if (!isNaN(num)) amount = num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
   var seq = String(Date.now()).slice(-6);
-  var firstApp = (m.nodeList || []).filter(function (n) { return n.type === 'approval' || n.type === 'countersign'; })[0];
-  var nodeName = firstApp ? firstApp.name : '部门审核';
+  var nodes = approvalNodesOf(m);
+  var nodeName = nodes[0].name;
   var bizNo = 'SQ-' + seq;
   var insId = 'PI-20261130-' + seq;
   var bind = ensureFormBindings(m)[_startBindIndex] || ensureFormBindings(m)[0];
@@ -2630,15 +2639,18 @@ function submitStartFlow() {
   if (INSTANCES.some(function (x) { return x.biz === bizNo || x.id === insId; })) {
     return toast('该单据已存在流程实例，不能重复发起');
   }
-  INSTANCES.unshift({
+  var inst = {
     id: insId, def: m.name, ver: m.ver, biz: bizNo,
     docName: docName, docType: docType,
     formKey: bind.key, formName: bind.globalForm,
-    starter: '张建国', starterDept: CURRENT_USER.dept, node: nodeName, handler: '李娜',
+    starter: '张建国', starterDept: CURRENT_USER.dept, node: nodeName, handler: nodes[0].approver,
+    flowNodes: nodes, nodeIdx: 0, endResult: '',
     start: nowMd(), nodeAt: nowMd(), state: '运行中'
-  });
-  /* 同一单据写入「我的流程 - 我发起的」，与运行监控共用业务单号 */
-  pushTodoOfStart(insId, bizNo, docName, docType, nodeName, values, amount, bind);
+  };
+  INSTANCES.unshift(inst);
+  if (window.TODO_SAVE_INSTANCE) window.TODO_SAVE_INSTANCE(inst);
+  /* 同一单据写入「我的流程 - 我发起的」，并给当前节点审批人生成待办 */
+  pushTodoOfStart(insId, bizNo, docName, docType, nodeName, values, amount, bind, nodes);
   /* 定义计数由实例汇总回写 */
   syncDefCounts();
   renderDefinition();
@@ -2656,27 +2668,38 @@ function submitStartFlow() {
 }
 
 /* 发起成功后写入我的流程：我发起的（持久化，首页与列表页共用） */
-function pushTodoOfStart(instanceId, bizNo, docName, docType, nodeName, values, amount, bind) {
+function pushTodoOfStart(instanceId, bizNo, docName, docType, nodeName, values, amount, bind, nodes) {
   if (!window.TODO_DATA || !window.TODO_SAVE_ITEM) return;
   var t = nowMd();
+  nodes = (nodes && nodes.length) ? nodes : [{ name: nodeName, approver: '李娜' }];
   var form = [
     { label: '实例编号', value: instanceId },
     { label: '单据编号', value: bizNo },
     { label: '业务类型', value: bind ? bind.bizType : docType },
     { label: '表单', value: bind ? (bind.globalForm + ' · ' + bind.key) : '—' }
   ].concat(values || []);
-  var item = {
-    id: 's' + Date.now(), tab: 'mine', title: docName, docNo: bizNo, bizNo: bizNo,
-    instanceId: instanceId,
+  var common = {
+    title: docName, docNo: bizNo, bizNo: bizNo, instanceId: instanceId,
+    flowNodes: nodes, nodeIdx: 0,
     formKey: bind ? bind.key : '', formName: bind ? bind.globalForm : '',
-    type: docType, sys: '中台', node: nodeName, person: '李娜',
+    type: docType, sys: '中台', node: nodes[0].name, person: nodes[0].approver,
     dept: CURRENT_USER.dept, initiator: CURRENT_USER.name, amount: amount || '',
     sub: t, waitText: '—', waitMin: 0, waitLevel: 'normal',
-    lastUpdate: t, status: '审批中', docStatus: '审批中', srcStatus: '待办中',
-    form: form
+    lastUpdate: t, form: form
   };
+  var item = Object.assign({}, common, {
+    id: 's' + Date.now(), tab: 'mine',
+    status: '审批中', docStatus: '审批中', srcStatus: '待办中'
+  });
   window.TODO_DATA.push(item);
   window.TODO_SAVE_ITEM(item);
+  /* 当前节点审批人的待办，使审批可继续推进 */
+  var task = Object.assign({}, common, {
+    id: 't' + Date.now(), tab: 'pending',
+    status: '待我审批', docStatus: '审批中', srcStatus: '审批中', unread: true
+  });
+  window.TODO_DATA.push(task);
+  window.TODO_SAVE_ITEM(task);
 }
 
 /* 运行监控：实例干预（转办 / 挂起 / 恢复 / 终止） */
@@ -2691,6 +2714,7 @@ function openInstanceAction(id, act) {
   if (!canManageFlow()) return toast('暂无权限');
   var i = INSTANCES.find(function (x) { return x.id === id; });
   if (!i) return;
+  if (act === 'terminate' && i.state !== '运行中') return toast('仅运行中实例可终止');
   var cfg = INST_ACT[act];
   if (!cfg) return;
   window._instAct = { id: id, act: act };
@@ -2733,13 +2757,20 @@ function confirmInstanceAction() {
   var i = INSTANCES.find(function (x) { return x.id === st.id; });
   if (!i) return;
   if (st.act === 'terminate') {
+    if (i.state !== '运行中') return toast('仅运行中实例可终止');
     var reason = (document.getElementById('instReason').value || '').trim();
     if (!reason) return toast('请填写终止原因');
     i.state = '已终止';
+    i.endResult = '终止';
     i.node = '—';
     i.handler = '—';
+    persistInstance(i);
+    cancelPendingOfInstance(i);
+    ensureArchivesForEnded();
     syncDefCounts();
     renderDefinition();
+    renderArchiveFilters();
+    renderArchives();
     closeDrawer();
     renderInstance();
     toast('实例 ' + i.id + ' 已终止：' + reason);
@@ -2749,6 +2780,7 @@ function confirmInstanceAction() {
     var sel = window._transferSel || [];
     if (!sel.length) return toast('请选择转办处理人');
     i.handler = sel[0].split('-')[0];
+    persistInstance(i);
     window._transferSel = [];
     closeDrawer();
     renderInstance();
@@ -2757,6 +2789,7 @@ function confirmInstanceAction() {
   }
   if (st.act === 'suspend') {
     i.state = '已挂起';
+    persistInstance(i);
     syncDefCounts();
     renderDefinition();
     closeDrawer();
@@ -2771,6 +2804,7 @@ function confirmInstanceAction() {
       return;
     }
     i.state = '运行中';
+    persistInstance(i);
     syncDefCounts();
     renderDefinition();
     closeDrawer();
@@ -2804,7 +2838,8 @@ function renderInstance() {
     }
     if (i.state === '运行中') {
       ops += '<button class="btn-link" onclick="openInstanceAction(\'' + i.id + '\',\'suspend\')">挂起</button>' +
-        '<button class="btn-link" onclick="openInstanceAction(\'' + i.id + '\',\'transfer\')">转办</button>';
+        '<button class="btn-link" onclick="openInstanceAction(\'' + i.id + '\',\'transfer\')">转办</button>' +
+        '<button class="btn-link danger" onclick="openInstanceAction(\'' + i.id + '\',\'terminate\')">终止</button>';
     }
     if (i.state === '已挂起' && !i.suspendedByDef) {
       ops += '<button class="btn-link" onclick="openInstanceAction(\'' + i.id + '\',\'resume\')">恢复</button>';
@@ -6835,6 +6870,131 @@ function archiveRulesForDef(key) {
   });
 }
 
+/* ===== 实例 / 归档跨页持久化与自动归档 ===== */
+function persistInstance(inst) {
+  if (inst && window.TODO_SAVE_INSTANCE) window.TODO_SAVE_INSTANCE(inst);
+}
+
+/* 终止 / 撤回后取消该实例名下仍在处理的待办 */
+function cancelPendingOfInstance(inst) {
+  if (!window.TODO_DATA || !window.TODO_SAVE_ITEM) return;
+  window.TODO_DATA.filter(function (x) {
+    return x.tab === 'pending' && (x.instanceId === inst.id || x.docNo === inst.biz || x.bizNo === inst.biz);
+  }).forEach(function (x) {
+    x.tab = 'done';
+    x.status = '已终止';
+    x.docStatus = '已终止';
+    x.srcStatus = '已终止';
+    x.handler = CURRENT_USER.name;
+    x.handleTime = nowMd();
+    x.lastUpdate = nowMd();
+    window.TODO_SAVE_ITEM(x);
+  });
+}
+
+function triggerCodeOf(inst) {
+  if (inst.endResult === '通过') return 'pass';
+  if (inst.endResult === '驳回') return 'reject';
+  if (inst.endResult === '撤回') return 'withdraw';
+  if (inst.endResult === '终止') return 'terminate';
+  return inst.state === '已完成' ? 'pass' : 'terminate';
+}
+
+function ruleTriggerCode(t) {
+  t = String(t || '');
+  if (/最后.*节点通过/.test(t)) return 'pass';
+  if (/驳回/.test(t)) return 'reject';
+  if (/撤回/.test(t)) return 'withdraw';
+  if (/终止/.test(t)) return 'terminate';
+  if (/任意结束/.test(t)) return 'any';
+  return '';
+}
+
+function modelKeyOf(def) {
+  var m = MODELS.filter(function (x) { return x.name === def; })[0];
+  return m ? m.key : '';
+}
+
+/* 归档规则优先级：指定流程+具体条件 > 指定流程+任意结束 > 全部流程+具体条件 > 全部流程+任意结束 */
+function matchArchiveRule(inst) {
+  var key = modelKeyOf(inst.def);
+  var trig = triggerCodeOf(inst);
+  var best = null, bestScore = -1;
+  ARCHIVE_RULES.forEach(function (r) {
+    if (!r.enabled) return;
+    if (!(r.processKey === 'all' || (key && r.processKey === key))) return;
+    var rt = ruleTriggerCode(r.trigger);
+    if (rt !== 'any' && rt !== trig) return;
+    var score = (r.processKey === key ? 20 : 10) + (rt === trig ? 2 : 1);
+    if (score > bestScore) { bestScore = score; best = r; }
+  });
+  return best;
+}
+
+function buildArchiveNumber() {
+  var d = new Date();
+  var pad = function (n) { return n < 10 ? '0' + n : '' + n; };
+  var day = '' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
+  var seq = String(Date.now()).slice(-4);
+  var id = 'AR-' + day + '-' + seq;
+  while (ARCHIVES.some(function (a) { return a.id === id; })) {
+    seq = String(parseInt(seq, 10) + 1).padStart(4, '0');
+    id = 'AR-' + day + '-' + seq;
+  }
+  return id;
+}
+
+function createArchiveFor(inst) {
+  var rule = matchArchiveRule(inst);
+  if (!rule) return null;
+  var pages = 5 + (String(inst.id).length + String(inst.biz).length) % 15;
+  return {
+    id: buildArchiveNumber(), inst: inst.id, biz: inst.biz,
+    title: inst.docName || inst.biz, def: inst.def, ver: inst.ver,
+    starter: inst.starter, dept: inst.starterDept || '—',
+    endAt: inst.nodeAt || nowMd(), at: nowMd(),
+    pages: pages, kb: pages * 120, keep: rule.keep || '永久',
+    state: '已归档', rule: rule.name
+  };
+}
+
+function ensureArchivesForEnded() {
+  var added = false;
+  INSTANCES.forEach(function (inst) {
+    if (inst.state !== '已完成' && inst.state !== '已终止') return;
+    if (archiveOfBiz(inst.biz)) return;
+    var a = createArchiveFor(inst);
+    if (!a) return;
+    ARCHIVES.unshift(a);
+    if (window.TODO_SAVE_ARCHIVE) window.TODO_SAVE_ARCHIVE(a);
+    added = true;
+  });
+  return added;
+}
+
+/* 加载时合并跨页保存的实例与归档，并把种子实例写入共享存储 */
+function hydrateFlowStore() {
+  if (!window.TODO_GET_INSTANCES) return;
+  var saved = window.TODO_GET_INSTANCES();
+  Object.keys(saved).forEach(function (id) {
+    var inst = saved[id];
+    if (!inst || !inst.id) return;
+    var idx = -1;
+    for (var i = 0; i < INSTANCES.length; i++) if (INSTANCES[i].id === id) { idx = i; break; }
+    if (idx > -1) INSTANCES[idx] = inst; else INSTANCES.unshift(inst);
+  });
+  var arcs = window.TODO_GET_ARCHIVES ? window.TODO_GET_ARCHIVES() : {};
+  Object.keys(arcs).forEach(function (id) {
+    var a = arcs[id];
+    if (!a || !a.id) return;
+    var idx = -1;
+    for (var i = 0; i < ARCHIVES.length; i++) if (ARCHIVES[i].id === id) { idx = i; break; }
+    if (idx > -1) ARCHIVES[idx] = a; else ARCHIVES.unshift(a);
+  });
+  INSTANCES.forEach(persistInstance);
+  ensureArchivesForEnded();
+}
+
 function openArchivePreview(id) {
   var a = archiveById(id);
   if (!a) return;
@@ -6995,6 +7155,7 @@ function gotoPage(key, p) {
 }
 
 (function init() {
+  hydrateFlowStore();
   var cats = [];
   MODELS.forEach(function (m) { if (cats.indexOf(m.cat) === -1) cats.push(m.cat); });
   var catSel = document.getElementById('mdCat');
