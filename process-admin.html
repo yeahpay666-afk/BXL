@@ -1258,7 +1258,7 @@ tbody tr:hover td { background: #fafbfc; }
           <button class="btn" onclick="exportArchiveList()">导出清单</button>
         </div>
       </div>
-      <div class="stats" id="arcStats"></div>
+      <div class="muted" id="arcCount" style="font-size:12px;margin-bottom:8px"></div>
       <div class="toolbar">
         <div class="search-box"><span>⌕</span><input id="arcKw" placeholder="归档编号 / 单据号 / 单据名称 / 发起人" oninput="renderArchives()"></div>
         <select class="select" id="arcDef" onchange="renderArchives()"><option value="all">全部流程</option></select>
@@ -6778,26 +6778,6 @@ function renderArchiveFilters() {
   if (cur && (cur === 'all' || defs.indexOf(cur) > -1)) sel.value = cur;
 }
 
-function renderArchiveStats() {
-  var box = document.getElementById('arcStats');
-  if (!box) return;
-  var ended = INSTANCES.filter(function (i) { return i.state === '已完成' || i.state === '已终止'; });
-  var unarch = ended.filter(function (i) {
-    return !ARCHIVES.some(function (a) { return a.inst === i.id || a.biz === i.biz; });
-  }).length;
-  var kb = ARCHIVES.reduce(function (n, a) { return n + a.kb; }, 0);
-  var cards = [
-    ['归档文件', ARCHIVES.length, '按归档规则自动生成'],
-    ['未归档结束', unarch, unarch ? '未命中规则，需补配置' : '全部已归档'],
-    ['归档规则', ARCHIVE_RULES.filter(function (r) { return r.enabled; }).length + ' 条启用', '指定流程优先 · 兜底覆盖'],
-    ['存储占用', (kb / 1024).toFixed(1) + ' MB', '只读归档库 · 支持全文检索']
-  ];
-  box.innerHTML = cards.map(function (c) {
-    return '<div class="stat"><div class="stat-label">' + c[0] + '</div><div class="stat-value">' + c[1] + '</div>' +
-      '<div class="stat-sub">' + c[2] + '</div></div>';
-  }).join('');
-}
-
 function renderArchives() {
   var kw = (document.getElementById('arcKw').value || '').trim().toLowerCase();
   var def = document.getElementById('arcDef').value;
@@ -6809,6 +6789,8 @@ function renderArchives() {
   });
   var body = document.getElementById('archiveBody');
   if (!body) return;
+  var cnt = document.getElementById('arcCount');
+  if (cnt) cnt.textContent = '共 ' + rows.length + ' 条数据';
   if (!rows.length) {
     body.innerHTML = '<tr><td colspan="9" class="empty">未找到匹配的归档文件</td></tr>';
   } else {
@@ -6828,7 +6810,6 @@ function renderArchives() {
     }).join('');
   }
   paginate('archiveBody', 'archivePager', 'archive');
-  renderArchiveStats();
 }
 
 function archiveById(id) {
