@@ -1046,7 +1046,7 @@ tbody tr:hover td { background: #fafbfc; }
     <section class="page" id="page-newdoc">
       <div class="nd-head">
         <div class="nd-head-left">
-          <span class="nd-back" onclick="backToStart()">‹ 返回</span>
+          <span class="nd-back" id="ndBack" onclick="backToStart()">‹ 返回</span>
           <div>
             <div class="page-title" id="ndTitle">—</div>
             <div class="page-desc" id="ndSub">—</div>
@@ -2547,9 +2547,22 @@ function openStartFlow(id, draft) {
     '</div>';
   document.getElementById('ndForm').innerHTML = body;
   document.getElementById('ndHeadActions').innerHTML =
-    '<button class="btn" onclick="backToStart()">取消</button>' +
+    '<button class="btn" id="ndCancelBtn" onclick="backToStart()">取消</button>' +
     '<button class="btn" onclick="saveStartDraft()">存为草稿</button>' +
     '<button class="btn btn-primary" onclick="submitStartFlow()">提交</button>';
+  /* 草稿从「我的流程」进入时，返回 / 取消应回到我发起的，而不是发起流程首页 */
+  var nb = document.getElementById('ndBack');
+  if (nb) {
+    if (draft) {
+      nb.textContent = '‹ 我的流程';
+      nb.onclick = function () { location.href = 'todo-list.html?tab=mine'; };
+      var cancelBtn = document.getElementById('ndCancelBtn');
+      if (cancelBtn) cancelBtn.onclick = function () { location.href = 'todo-list.html?tab=mine'; };
+    } else {
+      nb.textContent = USER_MODE ? '‹ 发起流程' : '‹ 新建流程';
+      nb.onclick = backToStart;
+    }
+  }
   applyFieldDefaults(_startFields);
   if (draft) {
     _editingDraft = draft;
@@ -2804,6 +2817,7 @@ function submitStartFlow() {
   /* 同一单据写入「我的流程 - 我发起的」，并给当前节点审批人生成待办 */
   pushTodoOfStart(insId, bizNo, docName, docType, nodeName, values, amount, bind, nodes);
   /* 草稿提交后清理草稿单据，避免「我发起的」出现重复记录 */
+  var wasDraft = !!_editingDraft;
   if (_editingDraft) {
     if (window.TODO_DELETE_ITEM) window.TODO_DELETE_ITEM(_editingDraft.todoId || ('d' + _editingDraft.id));
     if (window.TODO_DELETE_DRAFT) window.TODO_DELETE_DRAFT(_editingDraft.id);
@@ -2813,6 +2827,10 @@ function submitStartFlow() {
   syncDefCounts();
   renderDefinition();
   if (USER_MODE) {
+    if (wasDraft) {
+      location.href = 'todo-list.html?tab=mine';
+      return;
+    }
     switchPage('start', '发起流程');
     toast('已提交「' + m.name + '」单据 ' + bizNo + '，当前进入' + nodeName);
     return;

@@ -261,6 +261,7 @@
     var status = getParam('status') || '待审批';
     var initiator = getParam('initiator') || '-';
     var time = getParam('time') || '-';
+    var fromTab = getParam('tab') || 'pending';
 
     var isMaycur = sys === '每刻';
     document.getElementById('bizLogo').textContent = isMaycur ? '每' : 'O';
@@ -287,7 +288,7 @@
 
     function backToList() {
       window.close();
-      setTimeout(function () { location.href = 'todo-list.html'; }, 120);
+      setTimeout(function () { location.href = 'todo-list.html?tab=' + encodeURIComponent(fromTab); }, 120);
     }
   </script>
 </body>

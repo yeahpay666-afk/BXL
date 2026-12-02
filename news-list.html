@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>集团新闻 - 柏星龙业务数字化中台</title>
+  <link rel="stylesheet" href="assets/css/common.css">
+</head>
+<body>
+  <!-- 顶部导航栏 -->
+  <header class="header">
+    <div class="header-logo">
+      <div class="header-logo-icon">B</div>
+      <span class="header-logo-text">柏星龙业务数字化中台</span>
+    </div>
+    <nav class="header-nav">
+      <a href="index.html" class="header-nav-item active">首页</a>
+      <div class="header-nav-item">T100</div>
+      <div class="header-nav-item">HR</div>
+      <div class="header-nav-item">OA</div>
+      <div class="header-nav-item">CRM</div>
+      <div class="header-nav-item">SRM</div>
+      <div class="header-nav-item">BI</div>
+    </nav>
+    <div class="header-right">
+      <div class="header-info">
+        <div class="header-weather">
+          <span>☀️</span>
+          <span>2025-01-15 周三 晴 18°</span>
+        </div>
+        <div class="header-bell">
+          🔔
+          <span class="badge">5</span>
+        </div>
+        <div class="header-user">
+          <div class="header-avatar">张</div>
+          <span>张建国</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 二级导航 -->
+  <div class="sub-header">
+    <div class="sub-header-nav">
+      <a href="index.html" class="sub-nav-item">首页概览</a>
+      <a href="content-study.html" class="sub-nav-item">内容管理</a>
+      <a href="process-admin.html" class="sub-nav-item">流程中心</a>
+      <a href="api-center.html" class="sub-nav-item">API中心</a>
+      <a href="role-list.html" class="sub-nav-item">系统设置</a>
+    </div>
+  </div>
+
+  <!-- 左侧边栏 -->
+  <aside class="sidebar">
+    <div class="sidebar-title">首页导航</div>
+    <div class="sidebar-subtitle">快速访问常用功能</div>
+    <div class="sidebar-menu">
+      <a href="index.html" class="sidebar-menu-item">
+        <span class="sidebar-menu-icon">🏠</span>
+        <span>首页概览</span>
+      </a>
+      <a href="todo-list.html" class="sidebar-menu-item">
+        <span class="sidebar-menu-icon">📋</span>
+        <span>我的待办</span>
+      </a>
+      <div class="sidebar-menu-item active">
+        <span class="sidebar-menu-icon">📰</span>
+        <span>集团新闻</span>
+      </div>
+      <a href="notice-list.html" class="sidebar-menu-item">
+        <span class="sidebar-menu-icon">📢</span>
+        <span>公告通知</span>
+      </a>
+      <a href="study.html" class="sidebar-menu-item">
+        <span class="sidebar-menu-icon">📚</span>
+        <span>柏家学堂</span>
+      </a>
+      <div class="sidebar-menu-item">
+        <span class="sidebar-menu-icon">📄</span>
+        <span>最新文档</span>
+      </div>
+      <a href="ai-list.html" class="sidebar-menu-item">
+        <span class="sidebar-menu-icon">🤖</span>
+        <span>AI智能体</span>
+      </a>
+    </div>
+    <div class="sidebar-footer">
+      <span>🏠</span>
+      <a href="index.html">返回门户首页</a>
+    </div>
+  </aside>
+
+  <!-- 主内容区 -->
+  <main class="main-content">
+    <!-- 刷新按钮 -->
+    <button class="refresh-btn" onclick="location.reload()">
+      <span>🔄</span>
+      <span>刷新</span>
+    </button>
+
+    <!-- 面包屑 -->
+    <div class="breadcrumb">
+      <a href="index.html">首页</a>
+      <span class="separator">/</span>
+      <span class="current">集团新闻</span>
+    </div>
+
+    <!-- 页面标题 -->
+    <h1 class="page-title">集团新闻</h1>
+    <p class="page-desc">了解集团最新动态、业务进展与企业文化</p>
+
+    <!-- 筛选栏 -->
+    <div class="filter-bar">
+      <div class="filter-search">
+        <span class="icon">🔍</span>
+        <input type="text" placeholder="搜索新闻标题...">
+      </div>
+      <select class="filter-select">
+        <option>全部分类</option>
+        <option>公司新闻</option>
+        <option>行业动态</option>
+        <option>企业文化</option>
+      </select>
+      <select class="filter-select">
+        <option>全部时间</option>
+        <option>今天</option>
+        <option>本周</option>
+        <option>本月</option>
+        <option>今年</option>
+      </select>
+      <div class="filter-status">
+        <div class="filter-status-item">
+          <span class="dot" style="background: #ef4444;"></span>
+          <span>公司新闻</span>
+          <span class="count">5</span>
+        </div>
+        <div class="filter-status-item">
+          <span class="dot" style="background: #f59e0b;"></span>
+          <span>行业动态</span>
+          <span class="count">2</span>
+        </div>
+        <div class="filter-status-item">
+          <span class="dot" style="background: #10b981;"></span>
+          <span>企业文化</span>
+          <span class="count">1</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 公告列表卡片 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          新闻列表
+          <span class="count-badge" style="background: #dcfce7; color: #16a34a;">20条</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="notice-item important">
+          <div class="notice-icon">📌</div>
+          <div class="notice-content">
+            <div class="notice-title">公司荣获2024年度绿色制造示范企业称号<span class="new-dot" title="置顶"></span><span class="tag tag-orange">重要</span></div>
+            <div class="notice-desc">经市级绿色制造体系评审，公司凭借绿色工厂建设与低碳生产实践获评2024年度绿色制造示范企业。</div>
+            <div class="notice-meta"><span>01-12</span><span>品牌部</span></div>
+          </div>
+        </div>
+
+        <div class="notice-item">
+          <div class="notice-icon" style="background: #dbeafe; color: #2563eb;">📈</div>
+          <div class="notice-content">
+            <div class="notice-title">集团召开2025年度经营工作会议</div>
+            <div class="notice-desc">会议总结2024年经营成果，明确2025年度经营目标、重点任务与各业务单元责任分工。</div>
+            <div class="notice-meta"><span>01-10</span><span>总裁办</span></div>
+          </div>
+        </div>
+
+        <div class="notice-item">
+          <div class="notice-icon" style="background: #dcfce7; color: #16a34a;">🏗️</div>
+          <div class="notice-content">
+            <div class="notice-title">柏星龙智能包装产业园二期项目开工</div>
+            <div class="notice-desc">二期项目聚焦智能包装产能扩充与数字化产线建设，计划于2026年建成投产。</div>
+            <div class="notice-meta"><span>01-08</span><span>工程部</span></div>
+          </div>
+        </div>
+
+        <div class="notice-item">
+          <div class="notice-icon" style="background: #e0e7ff; color: #4f46e5;">🤝</div>
+          <div class="notice-content">
+            <div class="notice-title">公司与高校签署产学研合作协议</div>
+            <div class="notice-desc">双方将在环保材料、结构设计与智能制造方向开展联合研发与人才培养合作。</div>
+            <div class="notice-meta"><span>01-06</span><span>研发中心</span></div>
+          </div>
+        </div>
+
+        <div class="notice-item">
+          <div class="notice-icon" style="background: #fef3c7; color: #d97706;">🏆</div>
+          <div class="notice-content">
+            <div class="notice-title">2024年度质量月活动总结表彰会举行</div>
+            <div class="notice-desc">会议回顾质量月各项活动成果，对表现突出的班组和个人进行表彰。</div>
+            <div class="notice-meta"><span>01-05</span><span>品质部</span></div>
+          </div>
+        </div>
+
+        <div class="notice-item">
+          <div class="notice-icon" style="background: #ffedd5; color: #ea580c;">🛡️</div>
+          <div class="notice-content">
+            <div class="notice-title">集团开展春节前安全生产专项检查</div>
+            <div class="notice-desc">检查组深入生产车间、仓储与在建项目，排查隐患并落实节前安全值守安排。</div>
+            <div class="notice-meta"><span>01-04</span><span>安环部</span></div>
+          </div>
+        </div>
+
+        <div class="notice-item">
+          <div class="notice-icon" style="background: #fce7f3; color: #db2777;">💻</div>
+          <div class="notice-content">
+            <div class="notice-title">数字化转型专题培训顺利举办</div>
+            <div class="notice-desc">培训围绕数据治理、流程数字化与AI应用展开，各中心业务骨干参加。</div>
+            <div class="notice-meta"><span>01-03</span><span>信息部</span></div>
+          </div>
+        </div>
+
+        <div class="notice-item">
+          <div class="notice-icon" style="background: #dcfce7; color: #16a34a;">❤️</div>
+          <div class="notice-content">
+            <div class="notice-title">公司工会开展困难员工慰问活动</div>
+            <div class="notice-desc">工会走访慰问困难员工家庭，送上节日物资与新春祝福。</div>
+            <div class="notice-meta"><span>01-02</span><span>工会</span></div>
+          </div>
+        </div>
+
+      <!-- 分页 -->
+      <div class="pagination" style="padding: 16px 20px; border-top: 1px solid var(--border-color);">
+        <div class="pagination-info">共20条记录</div>
+        <button class="page-btn disabled">‹</button>
+        <button class="page-btn active">1</button>
+        <button class="page-btn">2</button>
+        <button class="page-btn">3</button>
+        <span style="color: var(--text-muted); padding: 0 4px;">...</span>
+        <button class="page-btn">4</button>
+        <button class="page-btn">›</button>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
