@@ -3154,15 +3154,7 @@ function showPublishResult(m) {
       '<dt>节点 / 表单</dt><dd>' + m.nodes + ' 个节点 · ' + esc(m.form || '默认表单') + '</dd>' +
     '</dl>' +
     '<p class="hint" style="margin-top:10px">调试统一在流程建模列表的操作列发起；调试会生成一条真实实例，可在运行监控中跟踪、挂起或终止，不写回业务系统。</p>' +
-    '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">关闭</button>' +
-    '<button class="btn" onclick="viewDefFromPublish(\'' + esc(m.key) + '\')">查看定义</button>' +
-    (hasBind ? '' : '<button class="btn btn-primary" onclick="closeDrawer();openFormBinding(' + m.id + ')">配置表单</button>') + '</div>');
-}
-
-function viewDefFromPublish(key) {
-  closeDrawer();
-  switchPage('definition', '流程定义与部署');
-  openDefDetail(key);
+    (hasBind ? '' : '<div class="cat-actions"><button class="btn btn-primary" onclick="closeDrawer();openFormBinding(' + m.id + ')">配置表单</button></div>'));
 }
 
 function jumpToInstance(id) {
