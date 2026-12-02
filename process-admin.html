@@ -368,6 +368,7 @@ tbody tr:last-child td { border-bottom: none; }
 
 .mini-table th, .mini-table td { padding: 8px 10px; font-size: 12px; }
 .mini-table { border: 1px solid #eef2f7; border-radius: 6px; overflow: hidden; }
+.arc-sec { font-size: 12px; font-weight: 500; color: #475569; margin: 16px 0 8px; padding-left: 8px; border-left: 3px solid #2f6fe4; }
 
 .section-title { font-size: 13px; font-weight: 600; color: #334155; margin: 16px 0 10px; }
 .section-title:first-child { margin-top: 0; }
@@ -664,48 +665,10 @@ tbody tr:last-child td { border-bottom: none; }
 .ts-node.current { border-color: #93c5fd; background: #eff6ff; color: #2560cc; font-weight: 500; }
 .ts-arrow { color: #cbd5e1; font-size: 12px; }
 
-/* 分类 / 迁移明细 / 权限矩阵 */
+/* 分类 / 明细 / 权限矩阵 */
 .mini-table select { height: 26px; border: 1px solid #e2e8f0; border-radius: 4px; font-size: 12px; color: #334155; background: #fff; }
 .check-ok { color: #16a34a; font-size: 12px; }
 .check-no { color: #cbd5e1; font-size: 12px; }
-
-/* 迁移任务台 */
-.mig-layout { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 12px; align-items: start; }
-.mig-side { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; }
-.mig-side-title { font-size: 11px; color: #9aa1ab; padding: 8px 8px 6px; letter-spacing: .3px; }
-.mig-batch { padding: 10px; border: 1px solid transparent; border-radius: 6px; cursor: pointer; margin-bottom: 2px; }
-.mig-batch:hover { background: #f8fafc; }
-.mig-batch.active { background: #eff6ff; border-color: #bfdbfe; }
-.mig-batch-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-.mig-batch-name { font-size: 12.5px; font-weight: 500; color: #0f172a; }
-.mig-batch-sub { font-size: 11px; color: #9aa1ab; margin-top: 3px; }
-.mig-batch .progress { width: 100%; margin-top: 7px; }
-.mig-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.steps { display: flex; margin: 16px 0 2px; }
-.step { flex: 1; position: relative; font-size: 11px; color: #9aa1ab; text-align: center; padding-top: 17px; }
-.step::before { content: ''; position: absolute; top: 5px; left: 0; right: 0; height: 2px; background: #e2e8f0; }
-.step::after {
-  content: ''; position: absolute; top: 1px; left: 50%; transform: translateX(-50%);
-  width: 10px; height: 10px; border-radius: 50%; background: #e2e8f0; border: 2px solid #fff;
-}
-.step.done { color: #1f7a4d; }
-.step.done::before { background: #86efac; }
-.step.done::after { background: #22c55e; }
-.step.current { color: #2560cc; font-weight: 500; }
-.step.current::after { background: #2f6fe4; box-shadow: 0 0 0 3px rgba(37,99,235,.15); }
-.mig-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 14px; }
-.mig-summary .stat { padding: 12px 14px; }
-.mig-summary .stat-value { font-size: 20px; }
-@media (max-width: 1100px) {
-  .mig-layout { grid-template-columns: 1fr; }
-  .mig-side { display: flex; overflow-x: auto; gap: 4px; }
-  .mig-side-title { display: none; }
-  .mig-batch { min-width: 190px; }
-}
-
-/* 迁移进度条 */
-.progress { height: 6px; background: #eef2f7; border-radius: 4px; overflow: hidden; width: 120px; }
-.progress > i { display: block; height: 100%; background: #2f6fe4; border-radius: 4px; }
 
 @media (max-width: 1400px) {
   .fd-layout { grid-template-columns: 208px minmax(0, 1fr) 304px; }
@@ -855,9 +818,6 @@ tbody tr:hover td { background: #fafbfc; }
 .prop-tip, .fd-note { background: #fafbfc; border-radius: 3px; }
 .fd-table-like, .mini-table { border-radius: 3px; }
 
-.mig-batch { border-radius: 3px; }
-.mig-batch:hover { background: #fafbfc; }
-.mig-batch.active { background: #f3f6fb; border-color: #d7e2f1; }
 .ap-textarea { border-radius: 3px; border-color: #dcdfe5; }
 .ap-quick span { border-radius: 3px; background: #f3f4f6; }
 .ap-quick span:hover { background: #eef3fb; color: #2f6fe4; }
@@ -1047,8 +1007,7 @@ tbody tr:hover td { background: #fafbfc; }
 
     <div class="side-group" onclick="toggleSideGroup(this)">流程治理</div>
     <div class="side-item" data-page="rule" onclick="switchPage('rule','规则与事件')">规则与事件</div>
-    <div class="side-item" data-page="migrate" onclick="switchPage('migrate','迁移与归档')">迁移与归档</div>
-    <div class="side-item" data-page="migboard" onclick="switchPage('migboard','迁移任务台')">迁移任务台</div>
+    <div class="side-item" data-page="archive" onclick="switchPage('archive','归档管理')">归档管理</div>
     <div class="side-item" data-page="scope" onclick="switchPage('scope','权限范围')">权限范围</div>
   </aside>
 
@@ -1097,7 +1056,7 @@ tbody tr:hover td { background: #fafbfc; }
           <div class="page-title">运行监控</div>
         </div>
         <div class="page-actions">
-          <button class="btn" onclick="switchPage('migrate','迁移与归档')">查看迁移进度</button>
+          <button class="btn" onclick="switchPage('archive','归档管理')">归档管理</button>
         </div>
       </div>
       <div class="toolbar">
@@ -1286,75 +1245,33 @@ tbody tr:hover td { background: #fafbfc; }
       </div>
     </section>
 
-    <!-- 迁移与归档 -->
-    <section class="page" id="page-migrate">
+    <!-- 归档管理 -->
+    <section class="page" id="page-archive">
       <div class="page-head">
         <div>
-          <div class="page-title">迁移与归档</div>
+          <div class="page-title">归档管理</div>
+          <div class="page-desc">中台流程实例结束后按归档规则生成只读存档，支持检索、预览与下载；业务系统存量单据暂不迁入。</div>
         </div>
         <div class="page-actions">
-          <button class="btn" onclick="exportMigrateList()">导出清单</button>
-          <button class="btn btn-primary" onclick="openMigrateForm()">+ 新建迁移批次</button>
+          <button class="btn" onclick="gotoArchiveRules()">归档规则</button>
+          <button class="btn" onclick="exportArchiveList()">导出清单</button>
         </div>
       </div>
-      <div class="stats">
-        <div class="stat"><div class="stat-label">存量流程总数</div><div class="stat-value">167</div><div class="stat-sub">泛微 OA 148 · 每刻 19</div></div>
-        <div class="stat"><div class="stat-label">已迁入中台</div><div class="stat-value">26</div><div class="stat-sub ok">覆盖 4 个分类</div></div>
-        <div class="stat"><div class="stat-label">迁移中</div><div class="stat-value">3</div><div class="stat-sub warn">1 个批次待验证</div></div>
-        <div class="stat"><div class="stat-label">归档实例</div><div class="stat-value">12,840</div><div class="stat-sub">只读 · 支持全文检索</div></div>
+      <div class="stats" id="arcStats"></div>
+      <div class="toolbar">
+        <div class="search-box"><span>⌕</span><input id="arcKw" placeholder="归档编号 / 单据号 / 单据名称 / 发起人" oninput="renderArchives()"></div>
+        <select class="select" id="arcDef" onchange="renderArchives()"><option value="all">全部流程</option></select>
+        <select class="select" id="arcState" onchange="renderArchives()">
+          <option value="all">全部状态</option><option value="已归档">已归档</option><option value="待确认">待确认</option>
+        </select>
+        <div class="toolbar-right"><span class="muted" style="font-size:12px">归档文件只读，保留期内可检索与下载</span></div>
       </div>
-      <div class="table-wrap" style="margin-bottom:12px">
+      <div class="table-wrap">
         <table>
-          <thead>
-            <tr><th style="width:13%">批次</th><th style="width:24%">迁移范围</th><th>流程数</th><th>进度</th><th>状态</th><th>负责人</th><th>计划完成</th><th style="width:110px">操作</th></tr>
-          </thead>
-          <tbody id="migrateBody"></tbody>
+          <thead><tr><th>归档编号</th><th>单据</th><th>流程</th><th>发起人</th><th>归档时间</th><th>文件</th><th>保留期</th><th>状态</th><th style="width:152px">操作</th></tr></thead>
+          <tbody id="archiveBody"></tbody>
         </table>
-        <div class="pager" id="migratePager"></div>
-      </div>
-    </section>
-
-    <!-- 迁移任务台 -->
-    <section class="page" id="page-migboard">
-      <div class="page-head">
-        <div>
-          <div class="page-title">迁移任务台</div>
-        </div>
-        <div class="page-actions">
-          <button class="btn" onclick="openMigrateForm()">+ 新建批次</button>
-          <button class="btn btn-primary" onclick="runMigCheck()">发起校验</button>
-        </div>
-      </div>
-      <div class="mig-layout">
-        <aside class="mig-side">
-          <div class="mig-side-title">迁移批次</div>
-          <div id="migBatchList"></div>
-        </aside>
-        <div class="mig-main">
-          <div class="card card-pad">
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
-              <div>
-                <div class="page-title" style="font-size:15px" id="mbName">—</div>
-                <div class="page-desc" id="mbSub">—</div>
-              </div>
-              <div class="page-actions" id="mbActions"></div>
-            </div>
-            <div class="steps" id="mbSteps"></div>
-            <div class="mig-summary" id="mbStats"></div>
-          </div>
-          <div class="card" style="padding:0 16px 16px">
-            <div class="drawer-tabs" style="padding:0">
-              <div class="d-tab active" onclick="switchMigTab(this,'tasks')">迁移任务</div>
-              <div class="d-tab" onclick="switchMigTab(this,'checks')">校验结果</div>
-              <div class="d-tab" onclick="switchMigTab(this,'list')">流程清单</div>
-              <div class="d-tab" onclick="switchMigTab(this,'log')">执行日志</div>
-            </div>
-            <div id="mig-tasks" class="mig-panel" style="padding-top:14px"></div>
-            <div id="mig-checks" class="mig-panel" style="display:none;padding-top:14px"></div>
-            <div id="mig-list" class="mig-panel" style="display:none;padding-top:14px"></div>
-            <div id="mig-log" class="mig-panel" style="display:none;padding-top:14px"></div>
-          </div>
-        </div>
+        <div class="pager" id="archivePager"></div>
       </div>
     </section>
 
@@ -1771,14 +1688,6 @@ var DEFS = [
   { name: '中台-供应商黑名单', key: 'supplier_blacklist', ver: 'v2', insts: 0, running: 0, at: '11-28 10:05', state: '停用' }
 ];
 
-var MIGRATES = [
-  { batch: 'B-2026-01', scope: '财务类（12 个流程）', count: 12, pct: 100, state: '已完成', owner: '叶佩', plan: '2026-11-15' },
-  { batch: 'B-2026-02', scope: '法务类（9 个流程）', count: 9, pct: 100, state: '已完成', owner: '叶佩', plan: '2026-11-20' },
-  { batch: 'B-2026-03', scope: '行政类（8 个流程）', count: 8, pct: 62, state: '迁移中', owner: '叶佩', plan: '2026-12-10' },
-  { batch: 'B-2026-04', scope: '采购类（14 个流程）', count: 14, pct: 0, state: '待启动', owner: '叶佩', plan: '2026-12-31' },
-  { batch: 'B-2026-05', scope: '人事类（23 个流程）', count: 23, pct: 0, state: '待评估', owner: '叶佩', plan: '2027-03-31' }
-];
-
 var SCOPES = [
   { obj: '全公司', type: '组织', visible: '26', create: '20', admin: '否' },
   { obj: '财务部', type: '部门', visible: '8', create: '6', admin: '否' },
@@ -1811,6 +1720,7 @@ function switchPage(key, label) {
   else if (key === 'form') renderForm();
   else if (key === 'overview') renderInstance();
   else if (key === 'definition') renderDefinition();
+  else if (key === 'archive') { renderArchiveFilters(); renderArchives(); }
 }
 
 function toggleSideGroup(el) {
@@ -1823,9 +1733,9 @@ function toggleSideGroup(el) {
 }
 
 function pill(state) {
-  if (state === '已发布' || state === '启用' || state === '运行中' || state === '已完成' || state === '已迁移' || state === '已同意' || state === '已通过') return 'on';
+  if (state === '已发布' || state === '启用' || state === '运行中' || state === '已完成' || state === '已同意' || state === '已通过') return 'on';
   if (state === '草稿' || state === '待启动' || state === '待评估' || state === '已撤销') return 'draft';
-  if (state === '迁移中' || state === '已挂起' || state === '已退回' || state === '已转办') return 'warn';
+  if (state === '已挂起' || state === '已退回' || state === '已转办') return 'warn';
   if (state === '超时' || state === '已终止' || state === '失败' || state === '已驳回') return 'danger';
   if (state === '进行中') return 'blue';
   return 'off';
@@ -1957,6 +1867,8 @@ function deployModel(m) {
   }
   syncDefCounts();
   renderDefinition();
+  renderArchiveFilters();
+  renderArchives();
   renderStartPage();
 }
 
@@ -2889,6 +2801,9 @@ function renderInstance() {
   body.innerHTML = rows.map(function (i) {
     var m = MODELS.filter(function (x) { return x.name === i.def; })[0];
     var ops = '<button class="btn-link" onclick="showTrace(\'' + i.id + '\')">跟踪</button>';
+    if (i.state === '已完成' || i.state === '已终止') {
+      ops += '<button class="btn-link" onclick="openArchiveByBiz(\'' + i.biz + '\')">归档</button>';
+    }
     if (i.state === '运行中') {
       ops += '<button class="btn-link" onclick="openInstanceAction(\'' + i.id + '\',\'suspend\')">挂起</button>' +
         '<button class="btn-link" onclick="openInstanceAction(\'' + i.id + '\',\'transfer\')">转办</button>';
@@ -3282,21 +3197,6 @@ function toggleDef(key) {
     : '定义「' + d.name + '」已恢复，暂停的实例已继续流转');
 }
 
-function renderMigrate() {
-  document.getElementById('migrateBody').innerHTML = MIGRATES.map(function (m) {
-    return '<tr>' +
-      '<td class="mono">' + m.batch + '</td>' +
-      '<td class="t-name">' + m.scope + '</td>' +
-      '<td>' + m.count + '</td>' +
-      '<td><div style="display:flex;align-items:center;gap:8px"><div class="progress"><i style="width:' + m.pct + '%"></i></div><span class="muted">' + m.pct + '%</span></div></td>' +
-      '<td><span class="pill ' + pill(m.state) + '">' + m.state + '</span></td>' +
-      '<td>' + m.owner + '</td>' +
-      '<td class="muted">' + m.plan + '</td>' +
-      '<td><button class="btn-link" onclick="gotoMigBoard(\'' + m.batch + '\')">任务台</button></td></tr>';
-  }).join('');
-  paginate('migrateBody', 'migratePager', 'migrate');
-}
-
 function renderScopes() {
   document.getElementById('scopeBody').innerHTML = SCOPES.map(function (s, i) {
     return '<tr><td class="t-name">' + s.obj + '</td><td>' + s.type + '</td><td>' + s.visible + '</td>' +
@@ -3452,17 +3352,6 @@ function downloadText(filename, text) {
   setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
 }
 
-/* 导出迁移清单 */
-function exportMigrateList() {
-  var head = ['批次', '迁移范围', '流程数', '进度', '状态', '负责人', '计划完成'];
-  var lines = [head.join(',')];
-  MIGRATES.forEach(function (m) {
-    lines.push([m.batch, m.scope, m.count, m.pct + '%', m.state, m.owner, m.plan].join(','));
-  });
-  downloadText('迁移批次清单.csv', lines.join('\r\n'));
-  toast('已导出 ' + MIGRATES.length + ' 个迁移批次');
-}
-
 /* 规则清单导出与编辑 */
 function exportRules() {
   var KINDS = [['assign', '办理人规则', 'tbAssign'], ['condition', '条件规则', 'tbCond'], ['sla', '超时规则', 'tbSla'], ['event', '流程事件', 'tbEvent']];
@@ -3544,92 +3433,6 @@ function saveUrlFormEdit(name) {
   if (modeEl) f.openMode = modeEl.value;
   closeDrawer();
   toast('「' + name + '」表单地址与打开方式已保存');
-}
-
-/* 迁移：映射配置 / 任务日志 / 归档报告 */
-function openMigMap(batch) {
-  var rows = [
-    ['formId', 'docNo', '直接映射'],
-    ['subject', 'title', '去除首尾空格'],
-    ['amount', 'amount', '金额 × 100 存分'],
-    ['deptId', 'dept', '按组织映射表转换'],
-    ['flowStatus', 'docStatus', '状态枚举映射'],
-    ['applyDate', 'applyTime', '日期格式化为 yyyy-MM-dd HH:mm']
-  ];
-  simpleDrawer('映射配置 · ' + batch, '源系统字段与中台表单字段映射，用于试迁移与数据转换',
-    '<table class="mini-table"><thead><tr><th>源系统字段</th><th>中台字段</th><th>转换规则</th></tr></thead><tbody>' +
-    rows.map(function (r) {
-      return '<tr><td class="mono">' + r[0] + '</td><td class="mono">' + r[1] + '</td><td class="muted">' + r[2] + '</td></tr>';
-    }).join('') + '</tbody></table>' +
-    '<p class="hint" style="margin-top:10px">未映射字段将丢弃；必填字段缺失会在校验阶段标记「映射缺失」，不会阻断批次。</p>' +
-    '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">取消</button>' +
-    '<button class="btn btn-primary" onclick="toast(\'映射配置已保存\');closeDrawer()">保存映射</button></div>');
-}
-
-function openMigLog(name) {
-  simpleDrawer('任务日志 · ' + name, '单条迁移任务的执行记录与校验明细',
-    '<div class="timeline">' +
-    '<div class="tl-item ok"><div class="tl-title">迁移完成</div><div class="tl-desc">11-27 14:22 · 写入 1,284 条，跳过重复 12 条，耗时 1m 42s</div></div>' +
-    '<div class="tl-item ok"><div class="tl-title">校验通过</div><div class="tl-desc">11-27 14:20 · 必填 / 类型 / 枚举 / 引用四类校验全部通过</div></div>' +
-    '<div class="tl-item"><div class="tl-title">开始迁移</div><div class="tl-desc">11-27 14:19 · 批次执行，并发度 4</div></div>' +
-    '</div>' +
-    '<p class="hint" style="margin-top:12px">失败任务会保留失败原因与源数据快照，修复后可单独重试，不影响已成功数据。</p>');
-}
-
-function exportArchiveReport(batch) {
-  var b = MIGRATES.filter(function (x) { return x.batch === batch; })[0];
-  if (!b) return;
-  var tasks = tasksOfBatch(batch);
-  var lines = ['批次,' + b.batch, '迁移范围,' + b.scope, '状态,' + b.state, '进度,' + b.pct + '%', '负责人,' + b.owner, ''];
-  lines.push('任务编号,流程,类型,状态,进度,耗时');
-  tasks.forEach(function (t) {
-    lines.push([t.id, t.name, t.type, t.state, t.pct + '%', t.dur].join(','));
-  });
-  downloadText(batch + '-归档报告.csv', lines.join('\r\n'));
-  toast('已导出「' + batch + '」归档报告');
-}
-
-/* 新建迁移批次 */
-function openMigrateForm() {
-  var cats = [];
-  MODELS.forEach(function (m) { if (cats.indexOf(m.cat) === -1) cats.push(m.cat); });
-  var next = 'B-2026-' + String(MIGRATES.length + 1).padStart(2, '0');
-  simpleDrawer('新建迁移批次', '按分类整批迁入，迁完后该分类流程在中台发起',
-    '<div class="cat-grid">' +
-      '<div class="prop-row"><div class="prop-label">批次号</div><input class="prop-input" id="mgBatch" value="' + next + '" readonly></div>' +
-      '<div class="prop-row"><div class="prop-label">负责人 <i class="req">*</i></div><div style="display:flex;gap:8px;align-items:center"><input class="prop-input" id="mgOwner" readonly placeholder="从组织架构选择"><button type="button" class="btn" onclick="pickPersonInto(\'mgOwner\',\'选择迁移负责人\')" style="white-space:nowrap;flex-shrink:0">选择</button></div></div>' +
-    '</div>' +
-    '<div class="prop-row"><div class="prop-label">迁移范围 <i class="req">*</i></div>' +
-      '<select class="prop-select" id="mgScope">' +
-      cats.map(function (c) { return '<option>' + c + '</option>'; }).join('') +
-      '</select></div>' +
-    '<div class="cat-grid">' +
-      '<div class="prop-row"><div class="prop-label">流程数</div><input class="prop-input" id="mgCount" type="number" value="8"></div>' +
-      '<div class="prop-row"><div class="prop-label">计划完成</div><input class="prop-input" id="mgPlan" type="date" value="2027-01-31"></div>' +
-    '</div>' +
-    '<p class="hint" style="margin-top:6px">新建批次为「待评估」状态，需完成映射配置与试迁移后才可切换；在途实例继续在原系统跑完。</p>' +
-    '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">取消</button><button class="btn btn-primary" onclick="saveMigrateForm()">创建批次</button></div>');
-}
-
-function saveMigrateForm() {
-  var owner = document.getElementById('mgOwner').value.trim();
-  if (!owner) return toast('请选择负责人');
-  var scope = document.getElementById('mgScope').value;
-  var count = document.getElementById('mgCount').value || '0';
-  var plan = document.getElementById('mgPlan').value || '—';
-  MIGRATES.unshift({
-    batch: document.getElementById('mgBatch').value,
-    scope: scope + '（' + count + ' 个流程）',
-    count: Number(count),
-    pct: 0,
-    state: '待评估',
-    owner: owner,
-    plan: plan
-  });
-  renderMigrate();
-  renderMigBoard();
-  closeDrawer();
-  toast('已创建迁移批次，状态「待评估」');
 }
 
 /* 新建表单：选择类型 */
@@ -6480,7 +6283,7 @@ function openCategoryManage() {
     '<table class="mini-table"><thead><tr><th>分类名称</th><th>编码</th><th>流程数</th><th>排序</th><th>负责人</th><th>状态</th><th style="width:100px">操作</th></tr></thead>' +
     '<tbody>' + rows + '</tbody></table>' +
     '<div style="margin-top:12px"><button class="btn btn-sm" onclick="openCategoryForm()">+ 新建分类</button></div>' +
-    '<p class="hint" style="margin-top:10px">分类用于流程建模与迁移批次划分；停用后不可新建流程，在途实例不受影响。</p>');
+    '<p class="hint" style="margin-top:10px">分类用于流程建模与流程归类；停用后不可新建流程，在途实例不受影响。</p>');
 }
 
 /* 分类编码由系统自动生成：CAT + 3 位序号，跳过已占用编码 */
@@ -6504,7 +6307,7 @@ function openCategoryForm(code) {
   var nextSort = CATS.reduce(function (m, x) { return Math.max(m, x.sort); }, 0) + 1;
   var catCode = c ? c.code : nextCategoryCode();
   simpleDrawer(c ? '编辑分类' : '新建分类',
-    c ? '编码由系统生成，不可修改 · 被流程引用的分类建议停用而非删除' : '分类用于流程建模与迁移批次划分，编码由系统自动生成',
+    c ? '编码由系统生成，不可修改 · 被流程引用的分类建议停用而非删除' : '分类用于流程建模与流程归类，编码由系统自动生成',
     '<div class="cat-grid">' +
       '<div class="prop-row"><div class="prop-label">分类名称 <i class="req">*</i></div><input class="prop-input" id="catName" maxlength="20" placeholder="如：质量类" value="' + (c ? c.name : '') + '"></div>' +
       '<div class="prop-row"><div class="prop-label">分类编码</div><input class="prop-input" id="catCode" readonly value="' + catCode + '" style="background:#f5f7fa;color:#64748b"><div class="hint" style="margin-top:4px">系统自动生成，无需填写</div></div>' +
@@ -6566,26 +6369,6 @@ function toggleCategory(code) {
   c.state = c.state === '启用' ? '停用' : '启用';
   openCategoryManage();
   toast(c.state === '启用' ? '分类「' + c.name + '」已启用' : '分类「' + c.name + '」已停用，不可再新建流程');
-}
-
-/* ===== 迁移批次明细 ===== */
-function openMigrateDetail(batch) {
-  var b = MIGRATES.find(function (x) { return x.batch === batch; });
-  if (!b) return;
-  var names = ['费用报销单', '付款申请单', '合同评审单', '用印申请单', '供应商准入单', '资产领用单'];
-  var states = ['已迁移', '已迁移', '迁移中', '待迁移', '待迁移', '待评估'];
-  var rows = names.map(function (n, i) {
-    var st = states[i];
-    var cls = st === '已迁移' ? 'on' : st === '迁移中' ? 'warn' : 'off';
-    var check = st === '已迁移' ? '<span class="check-ok">✓ 字段一致</span>' : st === '迁移中' ? '校验中' : '<span class="check-no">—</span>';
-    return '<tr><td class="t-name">' + n + '</td><td>泛微 OA</td>' +
-      '<td><span class="pill ' + cls + '">' + st + '</span></td><td>' + check + '</td>' +
-      '<td class="muted">' + (st === '已迁移' ? '2026-11-' + (18 + i) : '—') + '</td></tr>';
-  }).join('');
-  simpleDrawer('迁移批次 ' + b.batch, b.scope + ' · ' + b.state + ' · ' + b.pct + '%',
-    '<table class="mini-table"><thead><tr><th>流程名称</th><th>源系统</th><th>迁移状态</th><th>一致性校验</th><th>迁移时间</th></tr></thead><tbody>' +
-    rows + '</tbody></table>' +
-    '<p class="hint" style="margin-top:10px">校验项：流程数、节点数、表单字段、办理人规则四项一致才允许切换；切换前需试运行 20 单。</p>');
 }
 
 /* ===== 表单权限：使用范围 / 字段权限矩阵 / 数据权限 ===== */
@@ -6886,12 +6669,6 @@ function approveAction(kind) {
   toast('审批已提交：' + kind + (c ? ' · ' + c : ''));
 }
 
-/* ===== 迁移任务台 ===== */
-var MIG_STEPS = ['待评估', '映射配置', '试迁移', '校验中', '待切换', '已切换', '已归档'];
-var MIG_PROC = ['费用报销单', '付款申请单', '合同评审单', '用印申请单', '供应商准入单', '资产领用单', '客户信用调整单', '项目立项单'];
-var migBatch = 'B-2026-03';
-var MIG_TASK_STORE = {};
-
 /* 通用二次确认抽屉 */
 function confirmDrawer(title, sub, tip, btn, fn, arg) {
   window._confirmFn = { fn: fn, arg: arg };
@@ -6908,283 +6685,211 @@ function runConfirm() {
   window[c.fn](c.arg);
 }
 
-/* 迁移：暂停 / 恢复批次与任务 */
-function pauseMigrate(batch) {
-  var b = MIGRATES.filter(function (x) { return x.batch === batch; })[0];
-  if (!b) return;
-  confirmDrawer('暂停批次 · ' + batch, b.scope,
-    '暂停后不再领取新任务，运行中的任务会执行完当前单据后停止；已迁移数据保留，可随时恢复。',
-    '确认暂停', 'doPauseMigrate', batch);
+/* ===== 归档管理：仅中台自身单据，实例结束后按规则生成只读存档 ===== */
+var ARCHIVES = [
+  { id: 'AR-20261127-0012', inst: 'PI-20261127-0012', biz: '合同评审-HT2026-0891', title: '年度框架协议评审', def: '中台-合同评审', ver: 'v3', starter: '李娜', dept: '法务部', endAt: '11-27 18:20', at: '11-27 18:22', pages: 18, kb: 2140, keep: '3 年', state: '已归档', rule: '流程结束自动归档' },
+  { id: 'AR-20261126-0011', inst: 'PI-20261126-0007', biz: 'FY-2026-0433', title: '差旅费用报销单', def: '中台-费用预支', ver: 'v2', starter: '孙悦', dept: '财务部', endAt: '11-26 10:00', at: '11-26 10:01', pages: 9, kb: 860, keep: '3 年', state: '已归档', rule: '流程结束自动归档' },
+  { id: 'AR-20261125-0010', inst: 'PI-20261125-0005', biz: 'YY-2026-0218', title: '合同用印申请', def: '中台-用印申请', ver: 'v1', starter: '刘洋', dept: '商务部', endAt: '11-25 11:20', at: '11-25 11:21', pages: 7, kb: 620, keep: '3 年', state: '已归档', rule: '实例终止归档' },
+  { id: 'AR-20261124-0009', inst: 'PI-20261124-0004', biz: 'GYS-2026-0061', title: '供应商引入评审', def: '中台-供应商引入', ver: 'v1', starter: '王强', dept: '采购中心', endAt: '11-24 16:40', at: '11-24 16:41', pages: 22, kb: 3120, keep: '5 年', state: '已归档', rule: '流程结束自动归档' },
+  { id: 'AR-20261123-0008', inst: 'PI-20261123-0003', biz: '合同评审-HT2026-0842', title: '采购合同评审', def: '中台-合同评审', ver: 'v2', starter: '周敏', dept: '法务部', endAt: '11-23 15:10', at: '11-23 15:12', pages: 16, kb: 1980, keep: '3 年', state: '已归档', rule: '流程结束自动归档' },
+  { id: 'AR-20261122-0007', inst: 'PI-20261122-0002', biz: 'FY-2026-0418', title: '项目差旅预支', def: '中台-费用预支', ver: 'v2', starter: '赵磊', dept: '财务部', endAt: '11-22 09:30', at: '11-22 09:31', pages: 8, kb: 740, keep: '3 年', state: '已归档', rule: '流程结束自动归档' },
+  { id: 'AR-20261121-0006', inst: 'PI-20261121-0001', biz: 'JY-2026-0105', title: '公章借用申请', def: '中台-印章借用', ver: 'v2', starter: '陈曦', dept: '行政部', endAt: '11-21 17:05', at: '11-21 17:06', pages: 5, kb: 410, keep: '1 年', state: '已归档', rule: '流程结束自动归档' },
+  { id: 'AR-20261120-0005', inst: 'PI-20261120-0016', biz: 'XY-2026-0016', title: '客户信用额度调整', def: '中台-客户信用额度调整', ver: 'v1', starter: '周敏', dept: '财务部', endAt: '11-20 14:20', at: '11-20 14:21', pages: 11, kb: 1320, keep: '3 年', state: '已归档', rule: '流程结束自动归档' },
+  { id: 'AR-20261119-0004', inst: 'PI-20261119-0015', biz: '合同评审-HT2026-0820', title: '战略合作协议评审', def: '中台-合同评审', ver: 'v3', starter: '李娜', dept: '法务部', endAt: '11-19 18:00', at: '11-19 18:02', pages: 20, kb: 2560, keep: '5 年', state: '已归档', rule: '流程结束自动归档' },
+  { id: 'AR-20261118-0003', inst: 'PI-20261118-0014', biz: 'YY-2026-0207', title: '投标文件用印', def: '中台-用印申请', ver: 'v1', starter: '孙悦', dept: '财务部', endAt: '11-18 11:10', at: '11-18 11:11', pages: 6, kb: 520, keep: '3 年', state: '已归档', rule: '流程结束自动归档' },
+  { id: 'AR-20261117-0002', inst: 'PI-20261117-0013', biz: 'GYS-2026-0055', title: '包装材料供应商准入', def: '中台-供应商引入', ver: 'v1', starter: '王强', dept: '采购中心', endAt: '11-17 15:45', at: '11-17 15:46', pages: 19, kb: 2410, keep: '5 年', state: '已归档', rule: '流程结束自动归档' },
+  { id: 'AR-20261116-0001', inst: 'PI-20261116-0012', biz: '合同评审-HT2026-0803', title: '年度采购框架协议', def: '中台-合同评审', ver: 'v2', starter: '陈曦', dept: '商务部', endAt: '11-16 10:25', at: '11-16 10:26', pages: 14, kb: 1760, keep: '3 年', state: '已归档', rule: '流程结束自动归档' },
+  { id: 'AR-20261128-0015', inst: 'PI-20261128-0018', biz: '合同评审-HT2026-0788', title: '设备采购合同评审', def: '中台-合同评审', ver: 'v3', starter: '王强', dept: '采购中心', endAt: '11-28 09:40', at: '—', pages: 12, kb: 1540, keep: '3 年', state: '待确认', rule: '撤回单据归档（管理员确认）' },
+  { id: 'AR-20261128-0014', inst: 'PI-20261128-0017', biz: 'FY-2026-0450', title: '客户拜访预支', def: '中台-费用预支', ver: 'v2', starter: '李娜', dept: '法务部', endAt: '11-28 09:10', at: '—', pages: 6, kb: 560, keep: '1 年', state: '待确认', rule: '撤回单据归档（管理员确认）' },
+  { id: 'AR-20261127-0013', inst: 'PI-20261127-0016', biz: 'YY-2026-0230', title: '合同用印申请', def: '中台-用印申请', ver: 'v1', starter: '刘洋', dept: '商务部', endAt: '11-27 16:35', at: '—', pages: 5, kb: 430, keep: '1 年', state: '待确认', rule: '实例终止归档（管理员确认）' }
+];
+
+function archiveSize(kb) {
+  return kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB';
 }
 
-function doPauseMigrate(batch) {
-  var b = MIGRATES.filter(function (x) { return x.batch === batch; })[0];
-  if (!b) return;
-  b.state = '已暂停';
-  closeDrawer();
-  renderMigrate();
-  renderMigBoard();
-  toast('批次 ' + batch + ' 已暂停，可随时恢复');
+function archiveFormOf(def) {
+  var m = MODELS.filter(function (x) { return x.name === def; })[0];
+  return m && m.form ? m.form : def.replace('中台-', '') + '申请表';
 }
 
-function startMigrate(batch) {
-  var b = MIGRATES.filter(function (x) { return x.batch === batch; })[0];
-  if (!b) return;
-  b.state = '迁移中';
-  renderMigrate();
-  renderMigBoard();
-  toast('批次 ' + batch + ' 已启动，进入试迁移阶段');
-}
-
-function startMigTask(id) {
-  var t = tasksOfBatch(migBatch).filter(function (x) { return x.id === id; })[0];
-  if (!t) return;
-  t.state = '运行中';
-  t.dur = '运行 0m';
-  renderMigTasks(tasksOfBatch(migBatch));
-  toast('任务 ' + id + ' 已加入队列');
-}
-
-function resumeMigrate(batch) {
-  var b = MIGRATES.filter(function (x) { return x.batch === batch; })[0];
-  if (!b) return;
-  b.state = '迁移中';
-  renderMigrate();
-  renderMigBoard();
-  toast('批次 ' + batch + ' 已恢复，继续按队列迁移');
-}
-
-function pauseMigTask(id) {
-  var t = tasksOfBatch(migBatch).filter(function (x) { return x.id === id; })[0];
-  if (!t) return;
-  confirmDrawer('暂停任务 · ' + id, t.name + ' · ' + t.type,
-    '暂停后该任务停止写入新数据，已写入部分保留；可在任务列表中重新开始。',
-    '确认暂停', 'doPauseMigTask', id);
-}
-
-function doPauseMigTask(id) {
-  var t = tasksOfBatch(migBatch).filter(function (x) { return x.id === id; })[0];
-  if (!t) return;
-  t.state = '已暂停';
-  closeDrawer();
-  renderMigTasks(tasksOfBatch(migBatch));
-  toast('任务 ' + id + ' 已暂停');
-}
-
-function migStepIndex(b) {
-  if (b.pct === 100) return 6;
-  if (b.state === '迁移中' || b.state === '已暂停') return 3;
-  if (b.state === '待启动') return 1;
-  return 0;
-}
-
-function buildMigTasks(batch) {
-  var b = MIGRATES.find(function (x) { return x.batch === batch; });
-  var idx = migStepIndex(b);
-  return MIG_PROC.map(function (name, i) {
-    var state = '等待', pct = 0, dur = '—', retry = 0;
-    if (idx >= 6) { state = '已完成'; pct = 100; dur = '1m 42s'; }
-    else if (idx === 3) {
-      if (i < 5) { state = '已完成'; pct = 100; dur = '1m 20s'; }
-      else if (i === 5) { state = '运行中'; pct = 62; dur = '运行 3m'; }
-      else { state = '失败'; retry = 2; }
-    }
-    return {
-      id: batch + '-T' + (i + 1),
-      name: name,
-      type: i % 3 === 0 ? '流程定义' : i % 3 === 1 ? '历史归档' : '附件归档',
-      state: state, pct: pct, dur: dur, retry: retry
-    };
-  });
-}
-
-function tasksOfBatch(batch) {
-  if (!MIG_TASK_STORE[batch]) MIG_TASK_STORE[batch] = buildMigTasks(batch);
-  return MIG_TASK_STORE[batch];
-}
-
-function renderMigBoard() {
-  var list = MIGRATES.map(function (b) {
-    return '<div class="mig-batch' + (b.batch === migBatch ? ' active' : '') + '" onclick="selectMigBatch(\'' + b.batch + '\')">' +
-      '<div class="mig-batch-top"><span class="mig-batch-name">' + b.batch + '</span>' +
-      '<span class="pill ' + pill(b.state) + '">' + b.state + '</span></div>' +
-      '<div class="mig-batch-sub">' + b.scope + '</div>' +
-      '<div class="progress"><i style="width:' + b.pct + '%"></i></div></div>';
+function renderArchiveFilters() {
+  var sel = document.getElementById('arcDef');
+  if (!sel) return;
+  var cur = sel.value;
+  var defs = [];
+  ARCHIVES.forEach(function (a) { if (defs.indexOf(a.def) === -1) defs.push(a.def); });
+  sel.innerHTML = '<option value="all">全部流程</option>' + defs.map(function (d) {
+    return '<option value="' + esc(d) + '">' + esc(d) + '</option>';
   }).join('');
-  document.getElementById('migBatchList').innerHTML = list;
-  renderMigDetail();
+  if (cur && (cur === 'all' || defs.indexOf(cur) > -1)) sel.value = cur;
 }
 
-function selectMigBatch(batch) {
-  migBatch = batch;
-  renderMigBoard();
-}
-
-function renderMigDetail() {
-  var b = MIGRATES.find(function (x) { return x.batch === migBatch; });
-  if (!b) return;
-  document.getElementById('mbName').textContent = b.batch + ' · ' + b.scope;
-  document.getElementById('mbSub').textContent = '负责人 ' + b.owner + ' · 计划完成 ' + b.plan + ' · 当前状态 ' + b.state;
-  var idx = migStepIndex(b);
-  document.getElementById('mbSteps').innerHTML = MIG_STEPS.map(function (s, i) {
-    return '<div class="step' + (i < idx ? ' done' : '') + (i === idx ? ' current' : '') + '">' + s + '</div>';
-  }).join('');
-
-  var tasks = tasksOfBatch(migBatch);
-  var ok = tasks.filter(function (t) { return t.state === '已完成'; }).length;
-  var fail = tasks.filter(function (t) { return t.state === '失败'; }).length;
-  var run = tasks.filter(function (t) { return t.state === '运行中'; }).length;
-  var wait = tasks.filter(function (t) { return t.state === '等待'; }).length;
-  var stat = [
-    ['任务总数', tasks.length, '按流程 × 数据类型拆分'],
-    ['已完成', ok, '含定义、历史与附件'],
-    ['失败', fail, fail ? '可单独重试' : '无失败任务'],
-    ['运行 / 等待', run + ' / ' + wait, '并发度 4']
+function renderArchiveStats() {
+  var box = document.getElementById('arcStats');
+  if (!box) return;
+  var pending = ARCHIVES.filter(function (a) { return a.state === '待确认'; }).length;
+  var defs = [];
+  ARCHIVES.forEach(function (a) { if (defs.indexOf(a.def) === -1) defs.push(a.def); });
+  var kb = ARCHIVES.reduce(function (n, a) { return n + a.kb; }, 0);
+  var cards = [
+    ['归档文件', ARCHIVES.length, '中台流程实例结束自动归档'],
+    ['待确认归档', pending, pending ? '需管理员确认后生效' : '无待确认文件'],
+    ['覆盖流程', defs.length, '按流程版本留痕'],
+    ['存储占用', (kb / 1024).toFixed(1) + ' MB', '只读归档库 · 支持全文检索']
   ];
-  document.getElementById('mbStats').innerHTML = stat.map(function (s, i) {
-    return '<div class="stat"><div class="stat-label">' + s[0] + '</div><div class="stat-value"' +
-      (i === 2 && fail ? ' style="color:#b42318"' : '') + '>' + s[1] + '</div><div class="stat-sub">' + s[2] + '</div></div>';
+  box.innerHTML = cards.map(function (c) {
+    return '<div class="stat"><div class="stat-label">' + c[0] + '</div><div class="stat-value">' + c[1] + '</div>' +
+      '<div class="stat-sub">' + c[2] + '</div></div>';
   }).join('');
+}
 
-  var acts = '';
-  if (idx >= 6) {
-    acts = '<button class="btn" onclick="openMigrateDetail(\'' + b.batch + '\')">流程清单</button>' +
-      '<button class="btn btn-primary" onclick="exportArchiveReport(\'' + b.batch + '\')">导出报告</button>';
-  } else if (b.state === '已暂停') {
-    acts = '<button class="btn btn-primary" onclick="resumeMigrate(\'' + b.batch + '\')">恢复批次</button>' +
-      '<button class="btn" onclick="retryMigFailed()">重试失败' + (fail ? '（' + fail + '）' : '') + '</button>';
-  } else if (b.state === '迁移中') {
-    acts = '<button class="btn" onclick="pauseMigrate(\'' + b.batch + '\')">暂停批次</button>' +
-      '<button class="btn" onclick="retryMigFailed()">重试失败' + (fail ? '（' + fail + '）' : '') + '</button>' +
-      '<button class="btn btn-primary" onclick="runMigCheck()">发起校验</button>';
-  } else if (b.state === '待启动') {
-    acts = '<button class="btn" onclick="openMigMap(\'' + b.batch + '\')">配置映射</button>' +
-      '<button class="btn btn-primary" onclick="startMigrate(\'' + b.batch + '\')">开始迁移</button>';
+function renderArchives() {
+  var kw = (document.getElementById('arcKw').value || '').trim().toLowerCase();
+  var def = document.getElementById('arcDef').value;
+  var st = document.getElementById('arcState').value;
+  var rows = ARCHIVES.filter(function (a) {
+    if (kw && a.id.toLowerCase().indexOf(kw) === -1 && a.biz.toLowerCase().indexOf(kw) === -1 &&
+      a.title.toLowerCase().indexOf(kw) === -1 && a.starter.indexOf(kw) === -1) return false;
+    if (def !== 'all' && a.def !== def) return false;
+    if (st !== 'all' && a.state !== st) return false;
+    return true;
+  });
+  var body = document.getElementById('archiveBody');
+  if (!body) return;
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="9" class="empty">未找到匹配的归档文件</td></tr>';
   } else {
-    acts = '<button class="btn" onclick="toast(\'评估任务已提交，将扫描源系统流程清单\')">发起评估</button>' +
-      '<button class="btn" onclick="openMigMap(\'' + b.batch + '\')">配置映射</button>';
+    body.innerHTML = rows.map(function (a) {
+      var ops = '<button class="btn-link" onclick="openArchivePreview(\'' + a.id + '\')">预览</button>' +
+        '<button class="btn-link" onclick="downloadArchiveFile(\'' + a.id + '\')">下载</button>';
+      if (a.state === '待确认') ops += '<button class="btn-link" onclick="confirmArchive(\'' + a.id + '\')">确认归档</button>';
+      return '<tr>' +
+        '<td class="mono">' + a.id + '</td>' +
+        '<td><div class="t-name">' + esc(a.title) + '</div><div class="t-sub">' + esc(a.biz) + '</div></td>' +
+        '<td><div>' + esc(a.def) + '</div><div class="t-sub">' + esc(a.ver) + '</div></td>' +
+        '<td><div>' + esc(a.starter) + '</div><div class="t-sub">' + esc(a.dept) + '</div></td>' +
+        '<td class="muted">' + (a.state === '待确认' ? '待确认' : a.at) + '</td>' +
+        '<td>' + a.pages + ' 页 · ' + archiveSize(a.kb) + '</td>' +
+        '<td>' + esc(a.keep) + '</td>' +
+        '<td><span class="pill ' + (a.state === '已归档' ? 'on' : 'warn') + '">' + a.state + '</span></td>' +
+        '<td style="white-space:nowrap">' + ops + '</td></tr>';
+    }).join('');
   }
-  document.getElementById('mbActions').innerHTML = acts;
-
-  renderMigTasks(tasks);
-  renderMigChecks(b, tasks);
-  renderMigList(b, tasks);
-  renderMigLog(b);
+  paginate('archiveBody', 'archivePager', 'archive');
+  renderArchiveStats();
 }
 
-function renderMigTasks(tasks) {
-  var body = tasks.map(function (t) {
-    var ops = '';
-    if (t.state === '失败') ops = '<button class="btn-link danger" onclick="retryMigTask(\'' + t.id + '\')">重试</button>';
-    else if (t.state === '运行中') ops = '<button class="btn-link" onclick="pauseMigTask(\'' + t.id + '\')">暂停</button>';
-    else if (t.state === '已完成') ops = '<button class="btn-link" onclick="openMigLog(\'' + t.name + '\')">日志</button>';
-    else ops = '<button class="btn-link" onclick="startMigTask(\'' + t.id + '\')">开始</button>';
-    return '<tr><td class="mono">' + t.id + '</td><td class="t-name">' + t.name + '</td><td>' + t.type + '</td>' +
-      '<td><span class="pill ' + pill(t.state) + '">' + t.state + '</span></td>' +
-      '<td><div style="display:flex;align-items:center;gap:8px"><div class="progress"><i style="width:' + t.pct + '%"></i></div><span class="muted">' + t.pct + '%</span></div></td>' +
-      '<td class="muted">' + t.dur + '</td><td>' + (t.retry ? '<span class="pill warn">' + t.retry + '</span>' : '—') + '</td>' +
-      '<td>' + ops + '</td></tr>';
-  }).join('');
-  document.getElementById('mig-tasks').innerHTML =
-    '<table class="mini-table"><thead><tr><th style="width:15%">任务编号</th><th>流程</th><th>类型</th><th>状态</th>' +
-    '<th style="width:16%">进度</th><th>耗时</th><th>重试</th><th style="width:70px">操作</th></tr></thead><tbody>' + body + '</tbody></table>';
+function archiveById(id) {
+  return ARCHIVES.filter(function (a) { return a.id === id; })[0] || null;
 }
 
-function renderMigChecks(b, tasks) {
-  var fail = tasks.filter(function (t) { return t.state === '失败'; }).length;
-  var totalFail = fail * 22;
+function openArchivePreview(id) {
+  var a = archiveById(id);
+  if (!a) return;
+  var formName = archiveFormOf(a.def);
+  var ok = a.state === '已归档';
+  var traj = [
+    ['发起申请', a.starter + ' · ' + a.dept],
+    ['部门负责人审核', '直属上级 · 同意'],
+    [a.def.replace('中台-', '') + '审批', '流程审批通过'],
+    ['归档生成', ok ? a.at + ' · ' + a.rule : '等待管理员确认']
+  ];
+  simpleDrawer('归档文件 · ' + a.id, a.title + ' · ' + a.biz,
+    '<table class="mini-table"><tbody>' +
+      '<tr><th style="width:96px">归档编号</th><td class="mono">' + a.id + '</td><th style="width:96px">单据编号</th><td class="mono">' + esc(a.biz) + '</td></tr>' +
+      '<tr><th>流程 / 版本</th><td>' + esc(a.def) + ' · ' + esc(a.ver) + '</td><th>归档方式</th><td>' + esc(a.rule) + '</td></tr>' +
+      '<tr><th>发起人</th><td>' + esc(a.starter) + ' · ' + esc(a.dept) + '</td><th>结束时间</th><td>' + a.endAt + '</td></tr>' +
+      '<tr><th>归档时间</th><td>' + (ok ? a.at : '—') + '</td><th>保留期限</th><td>' + esc(a.keep) + '</td></tr>' +
+      '<tr><th>文件规格</th><td>' + a.pages + ' 页 · ' + archiveSize(a.kb) + '</td><th>存储位置</th><td>只读归档库</td></tr>' +
+    '</tbody></table>' +
+    '<div class="arc-sec">归档内容</div>' +
+    '<table class="mini-table"><thead><tr><th>内容</th><th>说明</th></tr></thead><tbody>' +
+      '<tr><td class="t-name">业务表单快照</td><td class="muted">' + esc(formName) + ' · 提交时字段值与附件引用</td></tr>' +
+      '<tr><td class="t-name">审批轨迹</td><td class="muted">' + traj.length + ' 个节点 · 办理人 / 意见 / 时间</td></tr>' +
+      '<tr><td class="t-name">电子签名</td><td class="muted">审批人签名与时间戳</td></tr>' +
+      '<tr><td class="t-name">归档校验</td><td class="muted">SHA-256 摘要 · 防篡改校验</td></tr>' +
+    '</tbody></table>' +
+    '<div class="arc-sec">审批轨迹</div>' +
+    '<div class="timeline">' + traj.map(function (t) {
+      return '<div class="tl-item' + (ok ? ' ok' : '') + '"><div class="tl-title">' + t[0] + '</div><div class="tl-desc">' + t[1] + '</div></div>';
+    }).join('') + '</div>' +
+    '<p class="hint" style="margin-top:10px">归档文件只读，不可编辑或删除；保留期满后按归档规则处置。业务系统存量单据暂不迁入中台。</p>' +
+    '<div class="cat-actions"><button class="btn" onclick="closeDrawer()">关闭</button>' +
+    '<button class="btn btn-primary" onclick="downloadArchiveFile(\'' + a.id + '\')">下载归档文件</button></div>');
+}
+
+function downloadArchiveFile(id) {
+  var a = archiveById(id);
+  if (!a) return;
   var rows = [
-    { name: '条数一致', total: Math.round(b.count * 118), fail: totalFail },
-    { name: '字段抽样', total: 200, fail: fail * 6 },
-    { name: '附件可用', total: Math.round(b.count * 136), fail: fail * 11 },
-    { name: '状态一致', total: Math.round(b.count * 118), fail: fail * 3 }
+    ['归档编号', a.id], ['单据编号', a.biz], ['单据名称', a.title], ['流程 / 版本', a.def + ' · ' + a.ver],
+    ['发起人', a.starter + ' · ' + a.dept], ['结束时间', a.endAt], ['归档时间', a.state === '已归档' ? a.at : '待确认'],
+    ['归档方式', a.rule], ['保留期限', a.keep], ['文件规格', a.pages + ' 页 · ' + archiveSize(a.kb)],
+    ['存储位置', '只读归档库'], ['状态', a.state]
   ];
-  var html = '<table class="mini-table"><thead><tr><th>校验项</th><th>总数</th><th>通过</th><th>失败</th><th>通过率</th><th>结果</th></tr></thead><tbody>' +
-    rows.map(function (r) {
-      var pass = Math.max(r.total - r.fail, 0);
-      var rate = r.total ? (pass / r.total * 100) : 100;
-      var ok = r.fail === 0;
-      return '<tr><td class="t-name">' + r.name + '</td><td>' + r.total + '</td><td>' + pass + '</td>' +
-        '<td' + (r.fail ? ' style="color:#b42318"' : '') + '>' + r.fail + '</td>' +
-        '<td>' + rate.toFixed(rate === 100 ? 0 : 2) + '%</td>' +
-        '<td><span class="pill ' + (ok ? 'on' : 'warn') + '">' + (ok ? '通过' : '需处理') + '</span></td></tr>';
+  var html = '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>' + a.id + ' 归档存档</title>' +
+    '<style>body{font-family:-apple-system,"PingFang SC",sans-serif;color:#1f2329;padding:32px;line-height:1.7}' +
+    'h1{font-size:18px;margin:0 0 6px}p.sub{color:#64748b;font-size:12px;margin:0 0 20px}' +
+    'table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #e2e8f0;padding:8px 10px;text-align:left}' +
+    'th{background:#f8fafc;color:#64748b;font-weight:500;width:110px}hr{border:none;border-top:1px solid #e2e8f0;margin:20px 0}' +
+    '.hint{color:#64748b;font-size:12px}</style></head><body>' +
+    '<h1>' + a.title + ' · 归档存档</h1><p class="sub">' + a.id + ' · 柏星龙业务数字化中台（只读归档文件）</p>' +
+    '<table><tbody>' + rows.map(function (r) {
+      return '<tr><th>' + r[0] + '</th><td>' + r[1] + '</td></tr>';
     }).join('') + '</tbody></table>' +
-    '<p class="hint" style="margin-top:10px">校验口径：条数 100%、字段抽样 ≥200 单、附件 sha256 校验、状态与源系统一致；同一批次全部通过才允许切换。</p>';
-  document.getElementById('mig-checks').innerHTML = html;
+    '<hr><p class="hint">本文件为归档快照，包含业务表单字段值、审批轨迹与附件引用；文件内容不可修改。</p>' +
+    '</body></html>';
+  var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var link = document.createElement('a');
+  link.href = url;
+  link.download = a.id + '-归档存档.html';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  toast('归档文件已下载');
 }
 
-function renderMigList(b, tasks) {
-  var names = MIG_PROC;
-  var rows = names.map(function (n, i) {
-    var t = tasks[i];
-    var st = t.state === '已完成' ? '已迁移' : t.state === '运行中' ? '迁移中' : t.state === '失败' ? '失败' : '待迁移';
-    var check = st === '已迁移' ? '<span class="check-ok">✓ 字段一致</span>' : st === '失败' ? '<span class="pill danger">校验失败</span>' : '—';
-    return '<tr><td class="t-name">' + n + '</td><td>泛微 OA</td><td><span class="pill ' + pill(st) + '">' + st + '</span></td>' +
-      '<td>' + check + '</td><td class="muted">' + (st === '已迁移' ? '2026-11-' + (18 + i) : '—') + '</td></tr>';
-  }).join('');
-  document.getElementById('mig-list').innerHTML =
-    '<table class="mini-table"><thead><tr><th>流程名称</th><th>源系统</th><th>迁移状态</th><th>一致性校验</th><th>迁移时间</th></tr></thead><tbody>' + rows + '</tbody></table>' +
-    '<p class="hint" style="margin-top:10px">清单仅列出该批次前 8 个流程原型数据，实际按源系统 167 个流程分页展示。</p>';
+function confirmArchive(id) {
+  var a = archiveById(id);
+  if (!a) return;
+  confirmDrawer('确认归档 · ' + a.id, a.title + ' · ' + a.def,
+    '确认后生成只读归档文件，单据与审批记录不可再修改；可在归档管理中检索与下载。',
+    '确认归档', 'doConfirmArchive', id);
 }
 
-function renderMigLog(b) {
-  var idx = migStepIndex(b);
-  var items = [
-    ['批次创建', b.batch + ' · ' + b.scope + ' · ' + b.owner, true],
-    ['映射配置完成', '字段 22 项、状态 18 条、接口 8 个', idx >= 1],
-    ['试迁移通过', '抽样 20 单，表单与流转一致', idx >= 2],
-    ['校验执行', idx >= 4 ? '四项校验全部通过' : '校验进行中，存在失败项待处理', idx >= 3],
-    ['整批切换', 'OA 关闭发起入口，中台定义启用', idx >= 5],
-    ['归档完成', '历史实例写入只读库并建索引', idx >= 6]
-  ];
-  document.getElementById('mig-log').innerHTML = '<div class="timeline">' + items.map(function (it) {
-    return '<div class="tl-item' + (it[2] ? ' ok' : '') + '"><div class="tl-title">' + it[0] +
-      (it[2] ? '' : ' <span class="pill gray">未开始</span>') + '</div><div class="tl-desc">' + it[1] + '</div></div>';
-  }).join('') + '</div>';
+function doConfirmArchive(id) {
+  var a = archiveById(id);
+  if (!a) return;
+  a.state = '已归档';
+  a.at = nowMd();
+  closeDrawer();
+  renderArchives();
+  toast('「' + a.id + '」已归档');
 }
 
-function switchMigTab(el, key) {
-  document.querySelectorAll('#page-migboard .d-tab').forEach(function (t) { t.classList.remove('active'); });
-  el.classList.add('active');
-  ['tasks', 'checks', 'list', 'log'].forEach(function (k) {
-    document.getElementById('mig-' + k).style.display = k === key ? 'block' : 'none';
+function openArchiveByBiz(biz) {
+  var a = ARCHIVES.filter(function (x) { return x.biz === biz; })[0];
+  if (a) { openArchivePreview(a.id); return; }
+  toast('该单据尚未生成归档文件');
+}
+
+function gotoArchiveRules() {
+  switchPage('rule', '规则与事件');
+  var el = document.querySelector('#page-rule .d-tab[data-rule="archive"]');
+  if (el) switchRuleTab(el, 'archive');
+}
+
+function exportArchiveList() {
+  var lines = ['归档编号,单据编号,单据名称,流程,版本,发起人,部门,归档时间,页数,大小,保留期,状态'];
+  ARCHIVES.forEach(function (a) {
+    lines.push([a.id, a.biz, a.title, a.def, a.ver, a.starter, a.dept, a.state === '已归档' ? a.at : '待确认',
+      a.pages, archiveSize(a.kb), a.keep, a.state].join(','));
   });
-}
-
-function retryMigTask(id) {
-  var all = Object.keys(MIG_TASK_STORE).reduce(function (arr, k) { return arr.concat(MIG_TASK_STORE[k]); }, []);
-  var t = all.find(function (x) { return x.id === id; });
-  if (!t) return;
-  t.state = '已完成';
-  t.pct = 100;
-  t.dur = '1m 08s';
-  t.retry += 1;
-  renderMigDetail();
-  toast('任务 ' + id + ' 重试成功');
-}
-
-function retryMigFailed() {
-  var tasks = tasksOfBatch(migBatch);
-  var n = 0;
-  tasks.forEach(function (t) {
-    if (t.state === '失败') {
-      t.state = '已完成'; t.pct = 100; t.dur = '1m 05s'; t.retry += 1; n++;
-    }
-  });
-  renderMigDetail();
-  toast(n ? '已重试 ' + n + ' 个失败任务' : '当前批次无失败任务');
-}
-
-function runMigCheck() {
-  var el = document.querySelectorAll('#page-migboard .d-tab')[1];
-  switchMigTab(el, 'checks');
-  toast('校验任务已提交，结果实时刷新');
-}
-
-function gotoMigBoard(batch) {
-  migBatch = batch;
-  switchPage('migboard', '迁移任务台');
-  renderMigBoard();
+  downloadText('归档文件清单.csv', lines.join('\r\n'));
+  toast('已导出 ' + ARCHIVES.length + ' 条归档记录');
 }
 
 /* ===== 列表翻页（流程中心全局统一每页 20 条） ===== */
@@ -7273,8 +6978,6 @@ function gotoPage(key, p) {
   renderInstance();
   renderForm();
   renderDefinition();
-  renderMigrate();
-  renderMigBoard();
   renderScopes();
   renderCanvas();
   if (USER_MODE) {
