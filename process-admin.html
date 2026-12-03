@@ -644,6 +644,17 @@ tbody tr:last-child td { border-bottom: none; }
 .fd-option-del { width: 26px; height: 30px; background: none; color: #cbd5e1; font-size: 14px; }
 .fd-option-del:hover { color: #b42318; }
 .fd-key { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 11px; color: #9aa1ab; background: #f8fafc; border-radius: 4px; padding: 6px 8px; word-break: break-all; }
+.fd-sec { margin: 16px 0 10px; padding-top: 12px; border-top: 1px dashed #e2e8f0; font-size: 12px; font-weight: 600; color: #0f172a; display: flex; align-items: center; gap: 6px; }
+.fd-sec:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+.fd-sec::before { content: ''; width: 3px; height: 12px; background: #2f6fe4; border-radius: 2px; }
+.fd-inline { display: flex; gap: 8px; align-items: center; }
+.fd-inline .fd-prop-input { flex: 1; min-width: 0; }
+.fd-inline .sep { color: #cbd5e1; font-size: 12px; flex-shrink: 0; }
+.fd-tag { display: inline-flex; align-items: center; height: 16px; padding: 0 5px; margin-left: 4px; border-radius: 3px; font-size: 10px; font-weight: 400; background: #f1f5f9; color: #64748b; vertical-align: middle; white-space: nowrap; }
+.fd-tag.blue { background: #eff6ff; color: #2560cc; }
+.fd-tag.green { background: #dcfce7; color: #1f7a4d; }
+.fd-tag.warn { background: #fffbeb; color: #b45309; }
+.fd-row.fd-hidden-field { opacity: .6; border-style: dashed; }
 .fd-add-opt { font-size: 12px; color: #2f6fe4; background: none; padding: 2px 0; }
 .fd-add-opt:hover { text-decoration: underline; }
 .fd-del-field { width: 100%; height: 30px; border-radius: 6px; background: #fff; border: 1px solid #fecaca; color: #b42318; font-size: 12px; margin-top: 6px; }
@@ -5862,9 +5873,23 @@ function ctrlHTML(f) {
   return '<input class="fd-input" readonly placeholder="' + (ph || '请输入') + '">';
 }
 
+function fieldBadgesHTML(f) {
+  var b = '';
+  var pm = f.perm || {};
+  if (pm.state === 'readonly') b += '<span class="fd-tag">' + (pm.auto ? '自动带出' : '只读') + '</span>';
+  if (pm.state === 'hidden') b += '<span class="fd-tag warn">隐藏</span>';
+  if (pm.cond && pm.cond.enabled) b += '<span class="fd-tag blue">条件权限</span>';
+  if (f.visible && f.visible.enabled) b += '<span class="fd-tag blue">条件显隐</span>';
+  if (f.formula && f.formula.enabled) b += '<span class="fd-tag green">公式</span>';
+  if (f.cascade && f.cascade.enabled) b += '<span class="fd-tag blue">级联</span>';
+  if (f.rules && f.rules.unique) b += '<span class="fd-tag">唯一</span>';
+  return b;
+}
+
 function fieldRowHTML(f, i) {
   var drop = ' ondragover="fdDragOver(event,' + i + ')" ondrop="fdDrop(event,' + i + ')"';
   var sel = i === fdSel ? ' selected' : '';
+  var hidden = f.perm && f.perm.state === 'hidden' ? ' fd-hidden-field' : '';
   var actions = '<div class="fd-actions" onclick="event.stopPropagation()">' +
     '<span class="fd-act drag-handle" title="按住拖动调整位置" onmousedown="fdPointerDown(event,' + i + ')">⠿</span>' +
     '<button class="fd-act" title="复制字段" onclick="copyField(' + i + ')">复</button>' +
@@ -5875,9 +5900,10 @@ function fieldRowHTML(f, i) {
       ' onclick="selectField(' + i + ')">' +
       '<div class="fd-group-name">' + esc(f.label) + '</div>' + actions + '</div>';
   }
-  return '<div class="fd-row' + (f.width === 'half' ? ' fd-half' : '') + sel + '" data-i="' + i + '"' + drop +
+  return '<div class="fd-row' + (f.width === 'half' ? ' fd-half' : '') + hidden + sel + '" data-i="' + i + '"' + drop +
     ' onclick="selectField(' + i + ')">' +
     '<div class="fd-row-label"><span class="fd-row-label-text">' + (f.required ? '<span class="req">*</span>' : '') + esc(f.label) +
+    fieldBadgesHTML(f) +
     (f.ds && f.ds.id ? '<span class="ds-badge">⇄ ' + esc((dsCatalogOf(f.ds.id) || {}).name || '数据源') + '</span>' : '') + '</span></div>' +
     '<div class="fd-row-ctrl">' + ctrlHTML(f) +
     (f.desc && f.type !== 'note' ? '<div class="hint" style="margin-top:4px;font-size:11px">' + esc(f.desc) + '</div>' : '') +
@@ -5936,35 +5962,242 @@ function renderProps() {
   var f = FIELDS[fdSel];
   title.textContent = '字段设置';
   sub.textContent = FD_TYPE[f.type].label;
-  var html =
-    '<div class="fd-prop"><div class="fd-prop-label">字段标题</div>' +
+  if (!f.key) f.key = 'field_' + f.id;
+  var isGroup = f.type === 'group';
+  var isNote = f.type === 'note';
+  var html = '';
+
+  /* 基础配置 */
+  html += fdSecHTML('基础配置');
+  html += '<div class="fd-prop"><div class="fd-prop-label">字段名称</div>' +
     '<input class="fd-prop-input" value="' + esc(f.label) + '" oninput="setFieldProp(\'label\',this.value)"></div>';
-  if (f.type !== 'group') {
-    html += '<div class="fd-prop"><div class="fd-prop-label">字段类型</div>' +
+  if (!isGroup) {
+    html += '<div class="fd-prop"><div class="fd-prop-label">变量名 Key<span class="muted">公式与联动引用</span></div>' +
+      '<input class="fd-prop-input" value="' + esc(f.key) + '" placeholder="如：contract_amount" onchange="setFieldKey(this.value)"></div>';
+    if (!isNote) {
+      html += '<div class="fd-prop"><div class="fd-prop-label">占位提示语</div>' +
+        '<input class="fd-prop-input" value="' + esc(f.placeholder) + '" placeholder="如：请输入合同名称" oninput="setFieldProp(\'placeholder\',this.value)"></div>';
+    }
+    if (defEnabled(f)) {
+      var dv = f.def || { type: 'none', value: '' };
+      html += '<div class="fd-prop"><div class="fd-prop-label">默认值<span class="muted">静态 / 动态</span></div>' +
+        '<select class="fd-prop-select" onchange="setDefProp(\'type\',this.value)">' +
+        '<option value="none"' + (dv.type === 'none' || !dv.type ? ' selected' : '') + '>无</option>' +
+        '<option value="const"' + (dv.type === 'const' ? ' selected' : '') + '>静态固定值</option>' +
+        '<option value="user"' + (dv.type === 'user' ? ' selected' : '') + '>系统变量：当前用户</option>' +
+        '<option value="dept"' + (dv.type === 'dept' ? ' selected' : '') + '>系统变量：当前部门</option>' +
+        '<option value="date"' + (dv.type === 'date' ? ' selected' : '') + '>系统变量：当前日期</option>' +
+        '<option value="var"' + (dv.type === 'var' ? ' selected' : '') + '>流程变量</option>' +
+        '<option value="api"' + (dv.type === 'api' ? ' selected' : '') + '>API 请求</option>' +
+        '</select></div>';
+      if (dv.type === 'const') {
+        if (f.type === 'select' || f.type === 'radio') {
+          html += '<div class="fd-prop"><div class="fd-prop-label">默认选项</div><select class="fd-prop-select" onchange="setDefProp(\'value\',this.value)">' +
+            '<option value="">请选择</option>' +
+            (f.options || []).map(function (o) { return '<option' + (dv.value === o ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select></div>';
+        } else {
+          var defInputType = (f.type === 'number' || f.type === 'amount') ? 'number' : (f.type === 'date' ? 'date' : 'text');
+          html += '<div class="fd-prop"><div class="fd-prop-label">固定值</div><input class="fd-prop-input" type="' + defInputType + '" value="' + esc(dv.value || '') + '" onchange="setDefProp(\'value\',this.value)"></div>';
+        }
+      }
+      if (dv.type === 'var') {
+        var vars = formFlowVars(FORM_META.name);
+        html += '<div class="fd-prop"><div class="fd-prop-label">引用变量</div>' +
+          (vars.length
+            ? '<select class="fd-prop-select" onchange="setDefProp(\'value\',this.value)">' +
+            vars.map(function (v) { return '<option value="' + esc(v.key) + '"' + (dv.value === v.key ? ' selected' : '') + '>' + esc(v.label) + ' · ' + esc(v.key) + '</option>'; }).join('') + '</select>'
+            : '<div class="fd-key">当前流程未定义变量</div>') + '</div>';
+      }
+      if (dv.type === 'api') {
+        var api = dv.api || { url: '', method: 'GET', path: '', trigger: 'load' };
+        html += '<div class="fd-prop"><div class="fd-prop-label">接口地址</div>' +
+          '<input class="fd-prop-input" value="' + esc(api.url) + '" placeholder="https://api.example.com/dept/info" onchange="setDefApi(\'url\',this.value)"></div>' +
+          '<div class="fd-prop"><div class="fd-prop-label">请求方式</div><select class="fd-prop-select" onchange="setDefApi(\'method\',this.value)">' +
+          [['GET', 'GET'], ['POST', 'POST']].map(function (m) { return '<option value="' + m[0] + '"' + ((api.method || 'GET') === m[0] ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select></div>' +
+          '<div class="fd-prop"><div class="fd-prop-label">取值路径</div><input class="fd-prop-input" value="' + esc(api.path) + '" placeholder="如：data.deptName" onchange="setDefApi(\'path\',this.value)"></div>' +
+          '<div class="fd-prop"><div class="fd-prop-label">触发时机</div><select class="fd-prop-select" onchange="setDefApi(\'trigger\',this.value)">' +
+          [['load', '表单加载时'], ['change', '依赖字段变化时']].map(function (t) { return '<option value="' + t[0] + '"' + ((api.trigger || 'load') === t[0] ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select></div>' +
+          '<div class="prop-tip">请求结果自动回填并默认只读；提交后由后端按字段来源重新校验，前端篡改将被拒绝。</div>';
+      }
+      if (dv.type === 'dept' || dv.type === 'user' || dv.type === 'date') {
+        html += '<div class="prop-tip">该值由系统自动带出；如用于 OA 部门等业务口径，建议保持只读并交由后端复核。</div>';
+      }
+    }
+    if (f.type === 'select' || f.type === 'radio' || f.type === 'checkbox') {
+      html += '<div class="fd-prop"><div class="fd-prop-label">选项<span class="muted">' + f.options.length + ' 项</span></div>' +
+        f.options.map(function (o, i) {
+          return '<div class="fd-option-edit"><input value="' + esc(o) + '" onchange="setOption(' + i + ',this.value)">' +
+            '<button class="fd-option-del" onclick="delOption(' + i + ')">×</button></div>';
+        }).join('') +
+        '<button class="fd-add-opt" onclick="addOption()">+ 添加选项</button></div>';
+    }
+    if (f.type === 'table') {
+      if (!f.columns) f.columns = ['名称', '金额', '数量'];
+      html += '<div class="fd-prop"><div class="fd-prop-label">明细列<span class="muted">' + f.columns.length + ' 列</span></div>' +
+        f.columns.map(function (c, i) {
+          return '<div class="fd-option-edit"><input value="' + esc(c) + '" onchange="setColumn(' + i + ',this.value)">' +
+            '<button class="fd-option-del" onclick="delColumn(' + i + ')">×</button></div>';
+        }).join('') +
+        '<button class="fd-add-opt" onclick="addColumn()">+ 添加列</button></div>';
+    }
+  }
+
+  /* 校验规则 */
+  if (!isGroup && !isNote) {
+    var rules = f.rules || {};
+    html += fdSecHTML('校验规则');
+    html += '<label class="fd-switch-row">必填<input type="checkbox"' + (f.required ? ' checked' : '') + ' onchange="setFieldProp(\'required\',this.checked)"></label>';
+    if (f.type === 'text' || f.type === 'textarea' || f.type === 'search') {
+      html += '<div class="fd-prop"><div class="fd-prop-label">正则校验<span class="muted">预设 / 自定义</span></div>' +
+        '<select class="fd-prop-select" onchange="setRuleProp(\'preset\',this.value)">' +
+        Object.keys(FD_REGEX).map(function (k) {
+          return '<option value="' + k + '"' + ((rules.preset || 'none') === k ? ' selected' : '') + '>' + FD_REGEX[k].label + '</option>';
+        }).join('') + '</select>';
+      if (rules.preset === 'custom') {
+        html += '<input class="fd-prop-input" style="margin-top:6px" value="' + esc(rules.regex || '') + '" placeholder="如：^[A-Z]{2}\\d{6}$" onchange="setRuleProp(\'regex\',this.value)">';
+      } else if (rules.regex) {
+        html += '<div class="fd-key" style="margin-top:6px">' + esc(rules.regex) + '</div>';
+      }
+      html += '</div>' +
+        '<div class="fd-prop"><div class="fd-prop-label">长度限制</div><div class="fd-inline">' +
+        '<input class="fd-prop-input" type="number" min="0" value="' + esc(rules.minLen) + '" placeholder="最小长度" onchange="setRuleProp(\'minLen\',this.value)">' +
+        '<span class="sep">至</span>' +
+        '<input class="fd-prop-input" type="number" min="0" value="' + esc(rules.maxLen) + '" placeholder="最大长度" onchange="setRuleProp(\'maxLen\',this.value)"></div></div>';
+    } else if (f.type === 'number' || f.type === 'amount') {
+      html += '<div class="fd-prop"><div class="fd-prop-label">数值范围</div><div class="fd-inline">' +
+        '<input class="fd-prop-input" type="number" value="' + esc(rules.min) + '" placeholder="最小值" onchange="setRuleProp(\'min\',this.value)">' +
+        '<span class="sep">至</span>' +
+        '<input class="fd-prop-input" type="number" value="' + esc(rules.max) + '" placeholder="最大值" onchange="setRuleProp(\'max\',this.value)"></div></div>';
+    } else if (f.type === 'attachment' || f.type === 'image') {
+      html += '<div class="fd-prop"><div class="fd-prop-label">单文件大小上限（MB）</div>' +
+        '<input class="fd-prop-input" type="number" min="0" value="' + esc(rules.maxSize) + '" placeholder="如：20" onchange="setRuleProp(\'maxSize\',this.value)"></div>';
+    }
+    if (['text', 'textarea', 'search', 'number', 'amount'].indexOf(f.type) > -1) {
+      html += '<label class="fd-switch-row">唯一性校验<input type="checkbox"' + (rules.unique ? ' checked' : '') + ' onchange="setRuleProp(\'unique\',this.checked)"></label>';
+    }
+  }
+
+  /* 业务联动 */
+  if (!isGroup && !isNote) {
+    html += fdSecHTML('业务联动');
+    if (f.type === 'text') {
+      var ds = f.ds || null;
+      html += '<div class="fd-prop"><div class="fd-prop-label">数据来源</div>' +
+        '<select class="fd-prop-select" onchange="setDsProp(\'mode\',this.value)">' +
+        '<option value="manual"' + (!ds ? ' selected' : '') + '>手工录入</option>' +
+        '<option value="ds"' + (ds ? ' selected' : '') + '>关联数据源</option></select></div>';
+      if (ds) {
+        var dsCat = dsCatalogOf(ds.id) || DS_CATALOG[0];
+        var dsTargets = dsTargetFields(f.label);
+        html += '<div class="fd-prop"><div class="fd-prop-label">数据源<span class="muted">API中心维护</span></div>' +
+          '<select class="fd-prop-select" onchange="setDsProp(\'id\',this.value)">' +
+          DS_CATALOG.map(function (c) {
+            return '<option value="' + c.id + '"' + (ds.id === c.id ? ' selected' : '') + '>' + esc(c.name) + ' · ' + c.system + '</option>';
+          }).join('') + '</select>' +
+          '<div style="margin-top:6px"><a class="fd-ds-link" href="api-center.html" target="_blank">前往 API中心 维护数据源 ↗</a></div></div>' +
+          '<div class="fd-prop"><div class="fd-prop-label">显示字段</div><select class="fd-prop-select" onchange="setDsProp(\'display\',this.value)">' +
+          dsCat.fields.map(function (k) { return '<option' + (ds.display === k ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') + '</select></div>' +
+          '<div class="fd-prop"><div class="fd-prop-label">存储字段</div><select class="fd-prop-select" onchange="setDsProp(\'value\',this.value)">' +
+          dsCat.fields.map(function (k) { return '<option' + (ds.value === k ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') + '</select></div>' +
+          '<div class="fd-prop"><div class="fd-prop-label">搜索字段</div><input class="fd-prop-input" value="' + esc(ds.search || dsCat.fields[0]) + '" placeholder="多个用 / 分隔" onchange="setDsProp(\'search\',this.value)"></div>' +
+          '<label class="fd-switch-row">选中后展示数据详情<input type="checkbox"' + (ds.showDetail !== false ? ' checked' : '') + ' onchange="setDsProp(\'showDetail\',this.checked)"></label>' +
+          '<div class="fd-prop"><div class="fd-prop-label">联动回填<span class="muted">数据源字段 → 表单字段</span></div>' +
+          (ds.maps || []).map(function (m, mi) {
+            return '<div class="fd-ds-map"><select onchange="setDsMap(' + mi + ',\'from\',this.value)">' +
+              dsCat.fields.map(function (k) { return '<option' + (m.from === k ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') +
+              '</select><span style="color:#9aa1ab">→</span><select onchange="setDsMap(' + mi + ',\'to\',this.value)">' +
+              dsTargets.map(function (t) { return '<option' + (m.to === t.label ? ' selected' : '') + '>' + esc(t.label) + '</option>'; }).join('') +
+              '</select><button class="x" onclick="delDsMap(' + mi + ')">×</button></div>';
+          }).join('') +
+          '<button class="fd-add-opt" onclick="addDsMap()">+ 添加回填</button></div>' +
+          '<div class="prop-tip">数据源带出的值默认只读，提交时由后端按字段来源复核，防止前端篡改。</div>';
+      }
+    }
+    var vr = f.visible || { enabled: false, field: '', op: 'eq', val: '' };
+    html += '<label class="fd-switch-row">条件显隐<input type="checkbox"' + (vr.enabled ? ' checked' : '') + ' onchange="setLinkageProp(\'visible\',\'enabled\',this.checked)"></label>';
+    if (vr.enabled) {
+      html += fdDepFieldProp('visible', vr) +
+        '<div class="fd-prop"><div class="fd-prop-label">运算符</div><select class="fd-prop-select" onchange="setLinkageProp(\'visible\',\'op\',this.value)">' + fdOpOptions(vr.op) + '</select></div>';
+      if (vr.op !== 'empty' && vr.op !== 'nempty') html += fdCondValProp('visible', vr);
+      html += '<div class="prop-tip">条件不满足时该字段隐藏，且不参与必填与提交校验。</div>';
+    }
+    if (['number', 'amount', 'text', 'textarea'].indexOf(f.type) > -1) {
+      var fm = f.formula || { enabled: false, expr: '' };
+      html += '<label class="fd-switch-row">公式计算<input type="checkbox"' + (fm.enabled ? ' checked' : '') + ' onchange="setLinkageProp(\'formula\',\'enabled\',this.checked)"></label>';
+      if (fm.enabled) {
+        html += '<div class="fd-prop"><div class="fd-prop-label">计算公式<span class="muted">引用字段 Key</span></div>' +
+          '<input class="fd-prop-input" value="' + esc(fm.expr) + '" placeholder="如：SUM(amount, tax_amount)" onchange="setLinkageProp(\'formula\',\'expr\',this.value)"></div>' +
+          '<div class="prop-tip">支持 SUM / ROUND 等函数，按字段 Key 引用数值或明细列；计算结果默认只读。</div>';
+      }
+    }
+    if (f.type === 'select') {
+      var cas = f.cascade || { enabled: false, parent: '', ds: '' };
+      html += '<label class="fd-switch-row">级联下拉<input type="checkbox"' + (cas.enabled ? ' checked' : '') + ' onchange="setLinkageProp(\'cascade\',\'enabled\',this.checked)"></label>';
+      if (cas.enabled) {
+        var parents = FIELDS.filter(function (x, xi) { return xi !== fdSel && (x.type === 'select' || x.type === 'radio'); });
+        html += '<div class="fd-prop"><div class="fd-prop-label">父级字段</div><select class="fd-prop-select" onchange="setLinkageProp(\'cascade\',\'parent\',this.value)">' +
+          '<option value="">请选择父级字段</option>' +
+          parents.map(function (x) {
+            var k = x.key || ('field_' + x.id);
+            return '<option value="' + esc(k) + '"' + (cas.parent === k ? ' selected' : '') + '>' + esc(x.label) + '</option>';
+          }).join('') + '</select></div>' +
+          '<div class="fd-prop"><div class="fd-prop-label">级联数据源</div><select class="fd-prop-select" onchange="setLinkageProp(\'cascade\',\'ds\',this.value)">' +
+          '<option value="">请选择数据源</option>' +
+          DS_CATALOG.map(function (c) {
+            return '<option value="' + c.id + '"' + (cas.ds === c.id ? ' selected' : '') + '>' + esc(c.name) + ' · ' + c.system + '</option>';
+          }).join('') + '</select></div>' +
+          '<div class="prop-tip">子级选项随父级取值过滤；父级变化时清空子级已选值。</div>';
+      }
+    }
+    html += '<label class="fd-switch-row">参与流程条件<input type="checkbox"' + (f.condition ? ' checked' : '') + ' onchange="setFieldProp(\'condition\',this.checked)"></label>';
+  }
+
+  /* 权限控制 */
+  if (!isGroup && !isNote) {
+    var pm = f.perm || { state: 'edit', auto: false };
+    html += fdSecHTML('权限控制');
+    html += '<div class="fd-prop"><div class="fd-prop-label">字段状态' + (pm.auto ? '<span class="muted">自动带出</span>' : '') + '</div>' +
+      '<select class="fd-prop-select" onchange="setFieldPerm(\'state\',this.value)">' +
+      '<option value="edit"' + (pm.state === 'edit' ? ' selected' : '') + '>可编辑</option>' +
+      '<option value="readonly"' + (pm.state === 'readonly' ? ' selected' : '') + '>只读</option>' +
+      '<option value="hidden"' + (pm.state === 'hidden' ? ' selected' : '') + '>隐藏</option></select></div>';
+    if (pm.auto) {
+      html += '<div class="prop-tip">该字段由系统或数据源自动带出，默认只读；提交时后端按数据来源重新校验，前端篡改将被拒绝。</div>';
+    }
+    var pc = pm.cond || { enabled: false, field: '', op: 'eq', val: '', state: 'required' };
+    html += '<label class="fd-switch-row">条件权限<input type="checkbox"' + (pc.enabled ? ' checked' : '') + ' onchange="setLinkageProp(\'permcond\',\'enabled\',this.checked)"></label>';
+    if (pc.enabled) {
+      html += fdDepFieldProp('permcond', pc) +
+        '<div class="fd-prop"><div class="fd-prop-label">运算符</div><select class="fd-prop-select" onchange="setLinkageProp(\'permcond\',\'op\',this.value)">' + fdOpOptions(pc.op) + '</select></div>';
+      if (pc.op !== 'empty' && pc.op !== 'nempty') html += fdCondValProp('permcond', pc);
+      html += '<div class="fd-prop"><div class="fd-prop-label">满足时</div><select class="fd-prop-select" onchange="setLinkageProp(\'permcond\',\'state\',this.value)">' +
+        [['required', '必填'], ['readonly', '只读'], ['hidden', '隐藏'], ['edit', '可编辑']].map(function (a) {
+          return '<option value="' + a[0] + '"' + (pc.state === a[0] ? ' selected' : '') + '>' + a[1] + '</option>';
+        }).join('') + '</select></div>' +
+        '<div class="prop-tip">示例：仅当申请人部门为「市场部」时该字段必填；条件权限优先于字段状态。</div>';
+    }
+    html += '<label class="fd-switch-row">列表可见<input type="checkbox"' + (f.list !== false ? ' checked' : '') + ' onchange="setFieldProp(\'list\',this.checked)"></label>';
+  }
+
+  /* 交互与布局 */
+  if (!isGroup) {
+    html += fdSecHTML('交互与布局');
+    html += '<div class="fd-prop"><div class="fd-prop-label">组件类型</div>' +
       '<select class="fd-prop-select" onchange="setFieldProp(\'type\',this.value)">' +
       Object.keys(FD_TYPE).filter(function (k) { return k !== 'group'; }).map(function (k) {
         return '<option value="' + k + '"' + (f.type === k ? ' selected' : '') + '>' + FD_TYPE[k].label + '</option>';
       }).join('') + '</select></div>' +
-      '<div class="fd-prop"><div class="fd-prop-label">字段宽度</div>' +
+      '<div class="fd-prop"><div class="fd-prop-label">占宽</div>' +
       '<select class="fd-prop-select" onchange="setFieldProp(\'width\',this.value)">' +
       '<option value="full"' + (!f.width || f.width === 'full' ? ' selected' : '') + '>整行</option>' +
       '<option value="half"' + (f.width === 'half' ? ' selected' : '') + '>1/2 行（两列）</option>' +
       '<option value="twothird"' + (f.width === 'twothird' ? ' selected' : '') + '>2/3 行</option>' +
       '<option value="third"' + (f.width === 'third' ? ' selected' : '') + '>1/3 行（三列）</option>' +
-      '<option value="quarter"' + (f.width === 'quarter' ? ' selected' : '') + '>1/4 行（四列）</option></select></div>';
-    if (f.type !== 'note') {
-      html += '<div class="fd-prop"><div class="fd-prop-label">提示文字</div>' +
-        '<input class="fd-prop-input" value="' + esc(f.placeholder) + '" placeholder="如：请输入合同名称" oninput="setFieldProp(\'placeholder\',this.value)"></div>';
-    }
-    html += '<div class="fd-prop"><div class="fd-prop-label">' + (f.type === 'note' ? '文字内容' : '字段说明') + '</div>' +
-      '<textarea class="fd-prop-area" placeholder="' + (f.type === 'note' ? '输入说明文字内容' : '填写说明，显示在控件下方') + '" onchange="setFieldProp(\'desc\',this.value)">' + esc(f.desc) + '</textarea></div>';
-    if (f.type !== 'note') {
-      html += '<label class="fd-switch-row">必填<input type="checkbox"' + (f.required ? ' checked' : '') + ' onchange="setFieldProp(\'required\',this.checked)"></label>' +
-        '<label class="fd-switch-row">参与流程条件<input type="checkbox"' + (f.condition ? ' checked' : '') + ' onchange="setFieldProp(\'condition\',this.checked)"></label>' +
-        '<label class="fd-switch-row">列表可见<input type="checkbox"' + (f.list !== false ? ' checked' : '') + ' onchange="setFieldProp(\'list\',this.checked)"></label>';
-    }
+      '<option value="quarter"' + (f.width === 'quarter' ? ' selected' : '') + '>1/4 行（四列）</option></select></div>' +
+      '<div class="fd-prop"><div class="fd-prop-label">' + (isNote ? '文字内容' : '字段说明') + '</div>' +
+      '<textarea class="fd-prop-area" placeholder="' + (isNote ? '输入说明文字内容' : '填写说明，显示在控件下方') + '" onchange="setFieldProp(\'desc\',this.value)">' + esc(f.desc) + '</textarea></div>';
   }
-  if (f.type === 'note') {
+  if (isNote) {
     var tx = f.tx || {};
     html += '<div class="fd-prop"><div class="fd-prop-label">文字颜色</div>' +
       '<div class="fd-color-row"><input type="color" value="' + (tx.color || '#64748b') + '" onchange="setNoteStyle(\'color\',this.value)">' +
@@ -5982,89 +6215,136 @@ function renderProps() {
       }).join('') + '</select></div>' +
       '<label class="fd-switch-row">加粗<input type="checkbox"' + (tx.bold ? ' checked' : '') + ' onchange="setNoteStyle(\'bold\',this.checked)"></label>';
   }
-
-  if (f.type === 'select' || f.type === 'radio' || f.type === 'checkbox') {
-    html += '<div class="fd-prop"><div class="fd-prop-label">选项<span class="muted">' + f.options.length + ' 项</span></div>' +
-      f.options.map(function (o, i) {
-        return '<div class="fd-option-edit"><input value="' + esc(o) + '" onchange="setOption(' + i + ',this.value)">' +
-          '<button class="fd-option-del" onclick="delOption(' + i + ')">×</button></div>';
-      }).join('') +
-      '<button class="fd-add-opt" onclick="addOption()">+ 添加选项</button></div>';
-  }
-  if (f.type === 'table') {
-    if (!f.columns) f.columns = ['名称', '金额', '数量'];
-    html += '<div class="fd-prop"><div class="fd-prop-label">明细列<span class="muted">' + f.columns.length + ' 列</span></div>' +
-      f.columns.map(function (c, i) {
-        return '<div class="fd-option-edit"><input value="' + esc(c) + '" onchange="setColumn(' + i + ',this.value)">' +
-          '<button class="fd-option-del" onclick="delColumn(' + i + ')">×</button></div>';
-      }).join('') +
-      '<button class="fd-add-opt" onclick="addColumn()">+ 添加列</button></div>';
-  }
-  if (f.type === 'text') {
-    var ds = f.ds || null;
-    html += '<div class="fd-prop"><div class="fd-prop-label">数据来源</div>' +
-      '<select class="fd-prop-select" onchange="setDsProp(\'mode\',this.value)">' +
-      '<option value="manual"' + (!ds ? ' selected' : '') + '>手工录入</option>' +
-      '<option value="ds"' + (ds ? ' selected' : '') + '>关联数据源</option></select></div>';
-    if (ds) {
-      var dsCat = dsCatalogOf(ds.id) || DS_CATALOG[0];
-      var dsTargets = dsTargetFields(f.label);
-      html += '<div class="fd-prop"><div class="fd-prop-label">数据源<span class="muted">API中心维护</span></div>' +
-        '<select class="fd-prop-select" onchange="setDsProp(\'id\',this.value)">' +
-        DS_CATALOG.map(function (c) {
-          return '<option value="' + c.id + '"' + (ds.id === c.id ? ' selected' : '') + '>' + esc(c.name) + ' · ' + c.system + '</option>';
-        }).join('') + '</select>' +
-        '<div style="margin-top:6px"><a class="fd-ds-link" href="api-center.html" target="_blank">前往 API中心 维护数据源 ↗</a></div></div>' +
-        '<div class="fd-prop"><div class="fd-prop-label">显示字段</div><select class="fd-prop-select" onchange="setDsProp(\'display\',this.value)">' +
-        dsCat.fields.map(function (k) { return '<option' + (ds.display === k ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') + '</select></div>' +
-        '<div class="fd-prop"><div class="fd-prop-label">存储字段</div><select class="fd-prop-select" onchange="setDsProp(\'value\',this.value)">' +
-        dsCat.fields.map(function (k) { return '<option' + (ds.value === k ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') + '</select></div>' +
-        '<div class="fd-prop"><div class="fd-prop-label">搜索字段</div><input class="fd-prop-input" value="' + esc(ds.search || dsCat.fields[0]) + '" placeholder="多个用 / 分隔" onchange="setDsProp(\'search\',this.value)"></div>' +
-        '<label class="fd-switch-row">选中后展示数据详情<input type="checkbox"' + (ds.showDetail !== false ? ' checked' : '') + ' onchange="setDsProp(\'showDetail\',this.checked)"></label>' +
-        '<div class="fd-prop"><div class="fd-prop-label">联动回填<span class="muted">数据源字段 → 表单字段</span></div>' +
-        (ds.maps || []).map(function (m, mi) {
-          return '<div class="fd-ds-map"><select onchange="setDsMap(' + mi + ',\'from\',this.value)">' +
-            dsCat.fields.map(function (k) { return '<option' + (m.from === k ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') +
-            '</select><span style="color:#9aa1ab">→</span><select onchange="setDsMap(' + mi + ',\'to\',this.value)">' +
-            dsTargets.map(function (t) { return '<option' + (m.to === t.label ? ' selected' : '') + '>' + esc(t.label) + '</option>'; }).join('') +
-            '</select><button class="x" onclick="delDsMap(' + mi + ')">×</button></div>';
-        }).join('') +
-        '<button class="fd-add-opt" onclick="addDsMap()">+ 添加回填</button></div>';
-    }
-  }
-  if (defEnabled(f)) {
-    var dv = f.def || { type: 'none', value: '' };
-    html += '<div class="fd-prop"><div class="fd-prop-label">默认值</div>' +
-      '<select class="fd-prop-select" onchange="setDefProp(\'type\',this.value)">' +
-      '<option value="none"' + (dv.type === 'none' || !dv.type ? ' selected' : '') + '>无</option>' +
-      '<option value="const"' + (dv.type === 'const' ? ' selected' : '') + '>固定值</option>' +
-      '<option value="user"' + (dv.type === 'user' ? ' selected' : '') + '>当前用户</option>' +
-      '<option value="dept"' + (dv.type === 'dept' ? ' selected' : '') + '>当前部门</option>' +
-      '<option value="date"' + (dv.type === 'date' ? ' selected' : '') + '>当前日期</option>' +
-      '<option value="var"' + (dv.type === 'var' ? ' selected' : '') + '>流程变量</option>' +
-      '</select></div>';
-    if (dv.type === 'const') {
-      if (f.type === 'select' || f.type === 'radio') {
-        html += '<div class="fd-prop"><div class="fd-prop-label">默认选项</div><select class="fd-prop-select" onchange="setDefProp(\'value\',this.value)">' +
-          '<option value="">请选择</option>' +
-          (f.options || []).map(function (o) { return '<option' + (dv.value === o ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select></div>';
-      } else {
-        var defInputType = (f.type === 'number' || f.type === 'amount') ? 'number' : (f.type === 'date' ? 'date' : 'text');
-        html += '<div class="fd-prop"><div class="fd-prop-label">固定值</div><input class="fd-prop-input" type="' + defInputType + '" value="' + esc(dv.value || '') + '" onchange="setDefProp(\'value\',this.value)"></div>';
-      }
-    }
-    if (dv.type === 'var') {
-      var vars = formFlowVars(FORM_META.name);
-      html += '<div class="fd-prop"><div class="fd-prop-label">引用变量</div>' +
-        (vars.length
-          ? '<select class="fd-prop-select" onchange="setDefProp(\'value\',this.value)">' +
-          vars.map(function (v) { return '<option value="' + esc(v.key) + '"' + (dv.value === v.key ? ' selected' : '') + '>' + esc(v.label) + ' · ' + esc(v.key) + '</option>'; }).join('') + '</select>'
-          : '<div class="fd-key">当前流程未定义变量</div>') + '</div>';
-    }
-  }
-  html += '<div class="fd-prop"><div class="fd-prop-label">字段 Key</div><div class="fd-key">field_' + f.id + '</div></div>' +
-    '<button class="fd-del-field" onclick="delField(' + fdSel + ')">删除字段</button>';
+  html += '<button class="fd-del-field" onclick="delField(' + fdSel + ')">删除字段</button>';
   box.innerHTML = html;
+}
+
+/* 字段属性面板：分组标题与联动辅助 */
+function fdSecHTML(title) {
+  return '<div class="fd-sec">' + title + '</div>';
+}
+var FD_REGEX = {
+  none: { label: '不校验', re: '' },
+  mobile: { label: '手机号', re: '^1[3-9]\\d{9}$' },
+  email: { label: '邮箱', re: '^[\\w.+-]+@[\\w-]+\\.[\\w.]+$' },
+  idcard: { label: '身份证号', re: '^\\d{17}[\\dXx]$' },
+  amount: { label: '金额（两位小数）', re: '^\\d+(\\.\\d{1,2})?$' },
+  int: { label: '整数', re: '^-?\\d+$' },
+  custom: { label: '自定义', re: '' }
+};
+function fdOpOptions(cur) {
+  return [['eq', '等于'], ['neq', '不等于'], ['in', '包含'], ['empty', '为空'], ['nempty', '不为空'], ['gt', '大于'], ['lt', '小于'], ['gte', '大于等于'], ['lte', '小于等于']].map(function (a) {
+    return '<option value="' + a[0] + '"' + ((cur || 'eq') === a[0] ? ' selected' : '') + '>' + a[1] + '</option>';
+  }).join('');
+}
+function fdDependFields() {
+  return FIELDS.map(function (x, i) { return { f: x, i: i, key: x.key || ('field_' + x.id) }; })
+    .filter(function (o) { return o.i !== fdSel && ['group', 'note', 'table'].indexOf(o.f.type) < 0; });
+}
+function fdFieldByKey(k) {
+  return FIELDS.filter(function (x) { return (x.key || ('field_' + x.id)) === k; })[0];
+}
+function fdDepFieldProp(scope, rule) {
+  var deps = fdDependFields();
+  return '<div class="fd-prop"><div class="fd-prop-label">当字段</div>' +
+    '<select class="fd-prop-select" onchange="setLinkageProp(\'' + scope + '\',\'field\',this.value)">' +
+    '<option value="">请选择字段</option>' +
+    deps.map(function (o) {
+      return '<option value="' + esc(o.key) + '"' + (rule.field === o.key ? ' selected' : '') + '>' + esc(o.f.label) + ' · ' + esc(o.key) + '</option>';
+    }).join('') + '</select></div>';
+}
+function fdCondValProp(scope, rule) {
+  var dep = fdFieldByKey(rule.field);
+  if (!dep) return '<div class="fd-prop"><div class="fd-prop-label">值</div><input class="fd-prop-input" disabled placeholder="请先选择字段"></div>';
+  if (dep.type === 'select' || dep.type === 'radio' || dep.type === 'checkbox') {
+    return '<div class="fd-prop"><div class="fd-prop-label">值</div><select class="fd-prop-select" onchange="setLinkageProp(\'' + scope + '\',\'val\',this.value)">' +
+      '<option value="">请选择</option>' +
+      (dep.options || []).map(function (o) {
+        return '<option' + (rule.val === o ? ' selected' : '') + '>' + esc(o) + '</option>';
+      }).join('') + '</select></div>';
+  }
+  return '<div class="fd-prop"><div class="fd-prop-label">值</div><input class="fd-prop-input" value="' + esc(rule.val || '') + '" placeholder="请输入比对值" onchange="setLinkageProp(\'' + scope + '\',\'val\',this.value)"></div>';
+}
+function setFieldKey(v) {
+  var f = FIELDS[fdSel];
+  if (!f) return;
+  var key = String(v || '').trim();
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) {
+    toast('字段 Key 仅支持字母、数字、下划线，且不能以数字开头');
+    renderProps();
+    return;
+  }
+  var dup = FIELDS.some(function (x, i) { return i !== fdSel && (x.key || ('field_' + x.id)) === key; });
+  if (dup) {
+    toast('字段 Key 已存在，请更换');
+    renderProps();
+    return;
+  }
+  f.key = key;
+  renderFields();
+  renderProps();
+}
+function setRuleProp(k, v) {
+  var f = FIELDS[fdSel];
+  if (!f) return;
+  f.rules = f.rules || {};
+  if (k === 'preset') {
+    f.rules.preset = v;
+    f.rules.regex = v === 'custom' ? (f.rules.regex || '') : ((FD_REGEX[v] || {}).re || '');
+  } else {
+    f.rules[k] = v;
+  }
+  renderFields();
+  renderProps();
+}
+function setLinkageProp(scope, k, v) {
+  var f = FIELDS[fdSel];
+  if (!f) return;
+  if (scope === 'visible') {
+    f.visible = f.visible || { enabled: false, field: '', op: 'eq', val: '' };
+    f.visible[k] = v;
+    if (k === 'field') f.visible.val = '';
+  } else if (scope === 'formula') {
+    f.formula = f.formula || { enabled: false, expr: '' };
+    f.formula[k] = v;
+  } else if (scope === 'cascade') {
+    f.cascade = f.cascade || { enabled: false, parent: '', ds: '' };
+    f.cascade[k] = v;
+  } else if (scope === 'permcond') {
+    f.perm = f.perm || { state: 'edit', auto: false };
+    f.perm.cond = f.perm.cond || { enabled: false, field: '', op: 'eq', val: '', state: 'required' };
+    f.perm.cond[k] = v;
+    if (k === 'field') f.perm.cond.val = '';
+  }
+  renderFields();
+  renderProps();
+}
+function setFieldPerm(k, v) {
+  var f = FIELDS[fdSel];
+  if (!f) return;
+  f.perm = f.perm || { state: 'edit', auto: false };
+  f.perm[k] = v;
+  if (k === 'state') f.perm.auto = false;
+  renderFields();
+  renderProps();
+}
+function setDefApi(k, v) {
+  var f = FIELDS[fdSel];
+  if (!f) return;
+  f.def = f.def || { type: 'api', value: '' };
+  f.def.api = f.def.api || { url: '', method: 'GET', path: '', trigger: 'load' };
+  f.def.api[k] = v;
+  renderProps();
+}
+function fdSetAutoReadonly(f, on) {
+  f.perm = f.perm || { state: 'edit', auto: false };
+  if (on) {
+    f.perm.state = 'readonly';
+    f.perm.auto = true;
+  } else if (f.perm.auto) {
+    f.perm.state = 'edit';
+    f.perm.auto = false;
+  }
 }
 
 function selectField(i) {
@@ -6080,7 +6360,9 @@ function setFieldProp(k, v) {
   if (k === 'label') {
     var el = document.querySelector('.fd-row[data-i="' + fdSel + '"] .fd-row-label-text, .fd-row[data-i="' + fdSel + '"] .fd-group-name');
     if (el) {
-      el.innerHTML = f.type === 'group' ? esc(f.label) : (f.required ? '<span class="req">*</span>' : '') + esc(f.label);
+      el.innerHTML = f.type === 'group' ? esc(f.label) : (f.required ? '<span class="req">*</span>' : '') + esc(f.label) +
+        fieldBadgesHTML(f) +
+        (f.ds && f.ds.id ? '<span class="ds-badge">⇄ ' + esc((dsCatalogOf(f.ds.id) || {}).name || '数据源') + '</span>' : '');
     }
     return;
   }
@@ -6110,8 +6392,12 @@ function setDsProp(k, v) {
   if (k === 'mode') {
     if (v === 'manual') {
       delete f.ds;
+      fdSetAutoReadonly(f, false);
     } else if (!f.ds) {
       f.ds = { id: 'DS-0001', display: '客户名称', value: '客户编号', search: '客户名称', showDetail: true, maps: [] };
+      fdSetAutoReadonly(f, true);
+    } else {
+      fdSetAutoReadonly(f, true);
     }
   } else {
     if (!f.ds) f.ds = { id: 'DS-0001', display: '客户名称', value: '客户编号', search: '客户名称', showDetail: true, maps: [] };
@@ -6178,6 +6464,9 @@ function setDefProp(k, v) {
       var vs = formFlowVars(FORM_META.name);
       if (vs.length) f.def.value = vs[0].key;
     }
+    if (v === 'api') f.def.api = f.def.api || { url: '', method: 'GET', path: '', trigger: 'load' };
+    fdSetAutoReadonly(f, v === 'api' || v === 'dept');
+    renderFields();
   }
   renderProps();
 }
