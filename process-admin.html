@@ -963,14 +963,45 @@ tbody tr:hover td { background: #fafbfc; }
 .pick-foot { display: flex; align-items: center; gap: 8px; padding: 12px 18px; border-top: 1px solid #e5e7eb; }
 .pick-count { margin-right: auto; font-size: 12px; color: #6b7280; }
 
-/* 授权：可见 / 可发起流程选择 */
-.scope-flow-line { display: flex; align-items: center; gap: 8px; }
-.scope-flow-line .prop-select { flex: 1; min-width: 0; }
-.scope-flow-line .btn { flex-shrink: 0; }
+/* 授权：可见 / 可发起流程树形下拉 */
 .scope-flow-note { font-size: 12px; color: #9aa1ab; margin-top: 5px; line-height: 1.6; }
-.pick-group-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px 4px; font-size: 12px; color: #6b7280; }
-.pick-group-row input { accent-color: #2f6fe4; margin: 0; }
-.pick-row .flow-key { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 11px; color: #9aa1ab; margin-left: 6px; }
+.flow-select { position: relative; }
+.flow-select-trigger {
+  width: 100%; height: 32px; padding: 0 10px; border: 1px solid #e2e8f0; border-radius: 6px;
+  background: #fff; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 13px; color: #334155; text-align: left;
+}
+.flow-select-trigger:hover { border-color: #cbd5e1; }
+.flow-select.open .flow-select-trigger { border-color: #2f6fe4; box-shadow: 0 0 0 3px rgba(47,111,228,.12); }
+.flow-select-trigger span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flow-select-caret { color: #94a3b8; font-size: 11px; flex-shrink: 0; }
+.flow-select-panel {
+  display: none; margin-top: 6px; border: 1px solid #e2e8f0; border-radius: 6px;
+  background: #fff; box-shadow: 0 8px 24px rgba(15,23,42,.10); overflow: hidden;
+}
+.flow-select.open .flow-select-panel { display: block; }
+.flow-select-search { padding: 8px; border-bottom: 1px solid #f1f5f9; }
+.flow-select-search input {
+  width: 100%; height: 28px; padding: 0 8px; border: 1px solid #e2e8f0; border-radius: 4px;
+  font-size: 12px; color: #334155; box-sizing: border-box;
+}
+.flow-select-search input:focus { border-color: #2f6fe4; }
+.flow-select-options { max-height: 250px; overflow-y: auto; padding: 4px 6px 6px; }
+.flow-opt-row {
+  display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 4px;
+  font-size: 12.5px; color: #1f2329; cursor: pointer;
+}
+.flow-opt-row:hover { background: #f8fafc; }
+.flow-opt-row input { accent-color: #2f6fe4; margin: 0; flex-shrink: 0; }
+.flow-opt-row.all { border-bottom: 1px solid #f1f5f9; border-radius: 0; margin-bottom: 4px; padding-bottom: 8px; font-weight: 500; }
+.flow-opt-cat { padding: 6px 8px 2px; font-size: 11px; color: #9aa1ab; }
+.flow-opt-key { margin-left: auto; font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 11px; color: #9aa1ab; flex-shrink: 0; }
+.flow-opt-state { font-size: 11px; padding: 1px 6px; border-radius: 8px; flex-shrink: 0; }
+.flow-opt-state.on { background: #dcfce7; color: #1f7a4d; }
+.flow-opt-state.draft { background: #fef9c3; color: #a16207; }
+.flow-opt-state.off { background: #f1f5f9; color: #64748b; }
+.flow-select-foot { display: flex; align-items: center; gap: 8px; padding: 8px; border-top: 1px solid #f1f5f9; background: #fafbfc; }
+.flow-select-count { margin-right: auto; font-size: 12px; color: #64748b; }
 
 /* ===== 表单三层权限 ===== */
 .perm-tabs { display: flex; gap: 22px; border-bottom: 1px solid #e5e7eb; margin: -2px 0 14px; padding: 0 2px; }
@@ -3944,21 +3975,42 @@ function renderScopes(resetPage) {
 /* 新建 / 编辑授权 */
 var _scopeEditIdx = null;
 var _scopeObjs = [];
-var _scopeVisibleMode = '全部流程';
 var _scopeVisibleFlows = [];
 var _scopeSameAsVisible = true;
 var _scopeCreateFlows = [];
+
+function allFlowKeys() {
+  return MODELS.map(function (m) { return m.key; });
+}
+
+function allPublishedFlowKeys() {
+  return MODELS.filter(function (m) { return m.state === '已发布'; }).map(function (m) { return m.key; });
+}
+
+function visibleModeOfSelection() {
+  return MODELS.length > 0 && _scopeVisibleFlows.length >= MODELS.length ? '全部流程' : '指定流程';
+}
 
 function openScopeForm(idx) {
   _scopeEditIdx = (typeof idx === 'number') ? idx : null;
   var s = _scopeEditIdx === null ? null : SCOPES[_scopeEditIdx];
   _scopeObjs = s ? [s.obj] : [];
   var hasCfg = !!(s && s.visibleMode !== undefined);
-  _scopeVisibleMode = hasCfg ? s.visibleMode : (s && s.type === '部门' ? '指定流程' : '全部流程');
-  _scopeVisibleFlows = hasCfg ? (s.visibleFlows || []).slice()
-    : (s && s.type === '部门' ? scopeFlowList(s, 'visible').map(function (m) { return m.key; }) : []);
-  _scopeSameAsVisible = hasCfg ? s.sameAsVisible !== false : true;
-  _scopeCreateFlows = hasCfg ? (s.createFlows || []).slice() : [];
+  var existing = allFlowKeys();
+  if (!s) {
+    _scopeVisibleFlows = existing.slice();
+    _scopeSameAsVisible = true;
+    _scopeCreateFlows = [];
+  } else if (hasCfg) {
+    _scopeVisibleFlows = s.visibleMode === '全部流程' ? existing.slice()
+      : (s.visibleFlows || []).filter(function (k) { return existing.indexOf(k) > -1; });
+    _scopeSameAsVisible = s.sameAsVisible !== false;
+    _scopeCreateFlows = (s.createFlows || []).filter(function (k) { return allPublishedFlowKeys().indexOf(k) > -1; });
+  } else {
+    _scopeVisibleFlows = scopeFlowList(s, 'visible').map(function (m) { return m.key; });
+    _scopeSameAsVisible = true;
+    _scopeCreateFlows = [];
+  }
   var types = ['部门', '角色', '人员', '组织'];
   simpleDrawer(s ? '编辑授权 · ' + s.obj : '新建授权', '控制授权对象可见、可发起与流程管理员权限',
     '<div class="cat-grid">' +
@@ -3967,13 +4019,7 @@ function openScopeForm(idx) {
         types.map(function (t) { return '<option' + (s && s.type === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') +
         '</select></div>' +
       '<div class="prop-row"><div class="prop-label">可见流程 <i class="req">*</i></div>' +
-        '<div class="scope-flow-line">' +
-          '<select class="prop-select" id="scVisible" onchange="onScopeVisibleChange()">' +
-          ['全部流程', '指定流程'].map(function (t) { return '<option>' + t + '</option>'; }).join('') +
-          '</select>' +
-          '<button type="button" class="btn btn-sm" id="scVisibleBtn" onclick="openFlowPick(\'visible\')">请选择</button>' +
-        '</div>' +
-        '<div class="scope-flow-note" id="scVisibleNote"></div>' +
+        flowSelectHTML('visible') +
       '</div>' +
     '</div>' +
     '<div class="prop-row"><div class="prop-label">授权对象 <i class="req">*</i></div>' +
@@ -3981,9 +4027,7 @@ function openScopeForm(idx) {
       '<button type="button" class="pick-add" id="scAddBtn" onclick="openScopeObjPicker()">+ 选择</button></div></div>' +
     '<div class="prop-row"><div class="prop-label">可发起流程</div>' +
       '<label class="prop-switch"><input type="checkbox" id="scSameVisible" onchange="onScopeSameChange()"> 同可见流程</label>' +
-      '<div class="scope-flow-line" id="scCreateLine" style="margin-top:8px">' +
-        '<button type="button" class="btn btn-sm" id="scCreateBtn" onclick="openFlowPick(\'create\')">请选择</button>' +
-      '</div>' +
+      '<div id="scCreateWrap" style="margin-top:8px">' + flowSelectHTML('create') + '</div>' +
       '<div class="scope-flow-note" id="scCreateNote"></div>' +
     '</div>' +
     '<label class="prop-switch"><input type="checkbox" id="scAdmin"' + (s && s.admin === '是' ? ' checked' : '') + '> 设为流程管理员（可干预实例：挂起 / 终止 / 转办）</label>' +
@@ -4034,53 +4078,189 @@ function onScopeTypeChange() {
   renderScopeChipsForm();
 }
 
-function onScopeVisibleChange() {
-  _scopeVisibleMode = document.getElementById('scVisible').value;
+function flowSelectHTML(kind) {
+  var p = kind === 'create' ? 'scCreate' : 'scVisible';
+  return '<div class="flow-select" id="' + p + 'Select">' +
+    '<button type="button" class="flow-select-trigger" onclick="toggleFlowDropdown(\'' + kind + '\')">' +
+      '<span id="' + p + 'Text">请选择流程</span><span class="flow-select-caret">▾</span>' +
+    '</button>' +
+    '<div class="flow-select-panel">' +
+      '<div class="flow-select-search"><input id="' + p + 'Search" placeholder="搜索流程名称 / Key" oninput="renderFlowDropdown(\'' + kind + '\')"></div>' +
+      '<div class="flow-select-options" id="' + p + 'Options"></div>' +
+      '<div class="flow-select-foot">' +
+        '<span class="flow-select-count" id="' + p + 'Count"></span>' +
+        '<button type="button" class="btn btn-sm" onclick="clearFlowSelection(\'' + kind + '\')">清空</button>' +
+        '<button type="button" class="btn btn-sm btn-primary" onclick="closeFlowDropdown(\'' + kind + '\')">确定</button>' +
+      '</div>' +
+    '</div></div>';
+}
+
+function flowPoolFor(kind) {
+  if (kind !== 'create') return MODELS;
+  return MODELS.filter(function (m) {
+    return m.state === '已发布' && _scopeVisibleFlows.indexOf(m.key) > -1;
+  });
+}
+
+function selectedFlowsFor(kind) {
+  return kind === 'create' ? _scopeCreateFlows : _scopeVisibleFlows;
+}
+
+function setSelectedFlows(kind, arr) {
+  if (kind === 'create') _scopeCreateFlows = arr;
+  else _scopeVisibleFlows = arr;
+}
+
+function flowStateClass(state) {
+  return state === '已发布' ? 'on' : state === '草稿' ? 'draft' : 'off';
+}
+
+function toggleFlowDropdown(kind) {
+  var box = document.getElementById(kind === 'create' ? 'scCreateSelect' : 'scVisibleSelect');
+  if (!box) return;
+  var willOpen = !box.classList.contains('open');
+  document.querySelectorAll('.flow-select.open').forEach(function (el) { el.classList.remove('open'); });
+  if (willOpen) {
+    box.classList.add('open');
+    renderFlowDropdown(kind);
+  }
+}
+
+function closeFlowDropdown(kind) {
+  var box = document.getElementById(kind === 'create' ? 'scCreateSelect' : 'scVisibleSelect');
+  if (box) box.classList.remove('open');
+}
+
+function toggleFlowAll(kind, checked) {
+  var keys = flowPoolFor(kind).map(function (m) { return m.key; });
+  setSelectedFlows(kind, checked ? keys.slice() : []);
+  afterFlowSelectionChange(kind);
+}
+
+function toggleFlowCat(kind, cat, checked) {
+  var keys = flowPoolFor(kind).filter(function (m) { return m.cat === cat; }).map(function (m) { return m.key; });
+  var arr = selectedFlowsFor(kind).slice();
+  if (checked) {
+    keys.forEach(function (k) { if (arr.indexOf(k) === -1) arr.push(k); });
+  } else {
+    arr = arr.filter(function (k) { return keys.indexOf(k) === -1; });
+  }
+  setSelectedFlows(kind, arr);
+  afterFlowSelectionChange(kind);
+}
+
+function toggleFlowKey(kind, key, checked) {
+  var arr = selectedFlowsFor(kind).slice();
+  var i = arr.indexOf(key);
+  if (checked && i === -1) arr.push(key);
+  if (!checked && i > -1) arr.splice(i, 1);
+  setSelectedFlows(kind, arr);
+  afterFlowSelectionChange(kind);
+}
+
+function clearFlowSelection(kind) {
+  setSelectedFlows(kind, []);
+  afterFlowSelectionChange(kind);
+}
+
+function eligibleCreateKeys() {
+  return allPublishedFlowKeys().filter(function (k) { return _scopeVisibleFlows.indexOf(k) > -1; });
+}
+
+function afterFlowSelectionChange(kind) {
+  if (kind === 'visible' && !_scopeSameAsVisible) {
+    var valid = eligibleCreateKeys();
+    _scopeCreateFlows = _scopeCreateFlows.filter(function (k) { return valid.indexOf(k) > -1; });
+  }
   renderScopeFormState();
 }
 
 function onScopeSameChange() {
+  var was = _scopeSameAsVisible;
   _scopeSameAsVisible = document.getElementById('scSameVisible').checked;
+  if (was && !_scopeSameAsVisible) _scopeCreateFlows = eligibleCreateKeys();
   renderScopeFormState();
 }
 
-function openFlowPick(kind) {
-  pickFlowKind = kind === 'create' ? 'create' : 'visible';
-  var sel = kind === 'create' ? _scopeCreateFlows : _scopeVisibleFlows;
-  openPick('flow', kind === 'create' ? '选择可发起流程' : '选择可见流程',
-    kind === 'create' ? '按流程分类勾选；仅已发布流程可发起' : '按流程分类勾选授权对象可见的流程',
-    sel, function (keys) {
-      if (kind === 'create') _scopeCreateFlows = keys;
-      else _scopeVisibleFlows = keys;
-      renderScopeFormState();
+function renderFlowDropdown(kind) {
+  var p = kind === 'create' ? 'scCreate' : 'scVisible';
+  var options = document.getElementById(p + 'Options');
+  if (!options) return;
+  var pool = flowPoolFor(kind);
+  var selected = selectedFlowsFor(kind);
+  var searchEl = document.getElementById(p + 'Search');
+  var kw = searchEl ? searchEl.value.trim().toLowerCase() : '';
+  var allSel = pool.length > 0 && pool.every(function (m) { return selected.indexOf(m.key) > -1; });
+  var someSel = !allSel && pool.some(function (m) { return selected.indexOf(m.key) > -1; });
+  var html = '<label class="flow-opt-row all"><input type="checkbox" ' + (allSel ? 'checked' : '') +
+    (someSel ? ' data-some="1"' : '') +
+    ' onchange="toggleFlowAll(\'' + kind + '\',this.checked)"><span>' +
+    (kind === 'create' ? '全部可发起流程' : '全部流程') + '</span>' +
+    '<span class="flow-opt-key">' + pool.length + ' 个</span></label>';
+  var cats = [];
+  pool.forEach(function (m) { if (cats.indexOf(m.cat) === -1) cats.push(m.cat); });
+  cats.forEach(function (cat) {
+    var items = pool.filter(function (m) {
+      if (m.cat !== cat) return false;
+      return !kw || (m.name + ' ' + m.key).toLowerCase().indexOf(kw) > -1;
     });
+    if (!items.length) return;
+    var keys = items.map(function (m) { return m.key; });
+    var all = keys.every(function (k) { return selected.indexOf(k) > -1; });
+    var some = !all && keys.some(function (k) { return selected.indexOf(k) > -1; });
+    html += '<label class="flow-opt-row" style="font-weight:500;color:#475569"><input type="checkbox" ' +
+      (all ? 'checked' : '') + (some ? ' data-some="1"' : '') +
+      ' onchange="toggleFlowCat(\'' + kind + '\',\'' + esc(cat) + '\',this.checked)"><span>' + esc(cat) + '</span>' +
+      '<span class="flow-opt-key">' + items.length + ' 个</span></label>';
+    items.forEach(function (m) {
+      html += '<label class="flow-opt-row" style="padding-left:26px"><input type="checkbox" ' +
+        (selected.indexOf(m.key) > -1 ? 'checked' : '') +
+        ' onchange="toggleFlowKey(\'' + kind + '\',\'' + esc(m.key) + '\',this.checked)"><span>' + esc(m.name) + '</span>' +
+        (kind === 'visible' ? '<span class="flow-opt-state ' + flowStateClass(m.state) + '">' + esc(m.state) + '</span>' : '') +
+        '<span class="flow-opt-key">' + esc(m.key) + '</span></label>';
+    });
+  });
+  options.innerHTML = html;
+  options.querySelectorAll('input[data-some]').forEach(function (cb) { cb.indeterminate = true; });
+  var count = document.getElementById(p + 'Count');
+  if (count) {
+    count.textContent = kind === 'create'
+      ? '已选 ' + selected.length + ' 个可发起流程'
+      : '已选 ' + selected.length + ' / ' + MODELS.length + ' 个流程';
+  }
+  var text = document.getElementById(p + 'Text');
+  if (text) {
+    if (kind === 'create') {
+      if (_scopeSameAsVisible) text.textContent = '同可见流程（' + eligibleCreateKeys().length + ' 个）';
+      else if (selected.length && selected.length >= pool.length) text.textContent = '全部可发起流程';
+      else text.textContent = selected.length ? '已选 ' + selected.length + ' 个流程' : '请选择流程';
+    } else {
+      text.textContent = selected.length >= MODELS.length
+        ? '全部流程'
+        : (selected.length ? '已选 ' + selected.length + ' 个流程' : '请选择流程');
+    }
+  }
 }
 
 function renderScopeFormState() {
-  var sel = document.getElementById('scVisible');
-  if (sel) sel.value = _scopeVisibleMode;
-  var btn = document.getElementById('scVisibleBtn');
-  if (btn) btn.style.display = _scopeVisibleMode === '指定流程' ? '' : 'none';
-  var vCount = scopeFlowList({ visibleMode: _scopeVisibleMode, visibleFlows: _scopeVisibleFlows }, 'visible').length;
-  var vNote = document.getElementById('scVisibleNote');
-  if (vNote) vNote.textContent = _scopeVisibleMode === '全部流程'
-    ? '已包含全部流程（' + vCount + ' 个）'
-    : '已选 ' + vCount + ' 个流程';
   var same = document.getElementById('scSameVisible');
   if (same) same.checked = _scopeSameAsVisible;
-  var line = document.getElementById('scCreateLine');
-  if (line) line.style.display = _scopeSameAsVisible ? 'none' : '';
-  var cCount = scopeFlowList({
-    visibleMode: _scopeVisibleMode,
-    visibleFlows: _scopeVisibleFlows,
-    sameAsVisible: _scopeSameAsVisible,
-    createFlows: _scopeCreateFlows
-  }, 'create').length;
-  var cNote = document.getElementById('scCreateNote');
-  if (cNote) cNote.textContent = _scopeSameAsVisible
-    ? '与可见流程一致，仅已发布流程可发起（' + cCount + ' 个）'
-    : '已选 ' + cCount + ' 个可发起流程';
+  var wrap = document.getElementById('scCreateWrap');
+  if (wrap) wrap.style.display = _scopeSameAsVisible ? 'none' : '';
+  var note = document.getElementById('scCreateNote');
+  if (note) {
+    note.textContent = _scopeSameAsVisible
+      ? '与可见流程一致，仅已发布流程可发起（' + eligibleCreateKeys().length + ' 个）'
+      : '仅可选可见范围内已发布流程';
+  }
+  renderFlowDropdown('visible');
+  if (!_scopeSameAsVisible) renderFlowDropdown('create');
 }
+
+document.addEventListener('click', function (e) {
+  if (e.target.closest && e.target.closest('.flow-select')) return;
+  document.querySelectorAll('.flow-select.open').forEach(function (el) { el.classList.remove('open'); });
+});
 
 function openScopeObjPicker() {
   var type = document.getElementById('scType').value;
@@ -4095,14 +4275,15 @@ function openScopeObjPicker() {
 function saveScopeForm() {
   var type = document.getElementById('scType').value;
   if (!_scopeObjs.length) return toast('请选择授权对象');
-  var visibleMode = document.getElementById('scVisible').value;
+  var visibleMode = visibleModeOfSelection();
   if (visibleMode === '指定流程' && !_scopeVisibleFlows.length) return toast('请选择可见流程');
   var sameAsVisible = document.getElementById('scSameVisible').checked;
-  var createFlows = sameAsVisible ? [] : _scopeCreateFlows.slice();
-  if (!sameAsVisible && visibleMode === '指定流程') {
-    createFlows = createFlows.filter(function (k) { return _scopeVisibleFlows.indexOf(k) > -1; });
+  var createFlows = [];
+  if (!sameAsVisible) {
+    var eligible = eligibleCreateKeys();
+    createFlows = _scopeCreateFlows.filter(function (k) { return eligible.indexOf(k) > -1; });
+    if (!createFlows.length) return toast('请选择可发起流程');
   }
-  if (!sameAsVisible && !createFlows.length) return toast('请选择可发起流程');
   var obj = _scopeObjs.join('、');
   var item = {
     obj: obj,
@@ -5077,7 +5258,6 @@ var ORG_PEOPLE = [
 ];
 
 var pickMode = null;
-var pickFlowKind = 'visible';
 var pickSel = [];
 var pickCallback = null;
 var _nfDepts = [];
@@ -5090,7 +5270,7 @@ function openPick(mode, title, sub, sel, cb) {
   document.getElementById('pickTitle').textContent = title;
   document.getElementById('pickSub').textContent = sub;
   document.getElementById('pickKw').value = '';
-  document.getElementById('pickKw').placeholder = mode === 'flow' ? '搜索流程名称 / Key' : '搜索部门 / 人员姓名';
+  document.getElementById('pickKw').placeholder = '搜索部门 / 人员姓名';
   renderPickerList();
   document.getElementById('pickMask').classList.add('show');
   document.getElementById('pickBox').classList.add('show');
@@ -5136,41 +5316,10 @@ function pickRow(val, label, checked) {
     ' onchange="togglePick(this.checked,\'' + val + '\')"><span>' + label + '</span></label>';
 }
 
-function flowPickerPool() {
-  var pool = pickFlowKind === 'create' ? MODELS.filter(function (m) { return m.state === '已发布'; }) : MODELS;
-  if (pickFlowKind === 'create' && _scopeVisibleMode === '指定流程') {
-    pool = pool.filter(function (m) { return _scopeVisibleFlows.indexOf(m.key) > -1; });
-  }
-  return pool;
-}
-
 function renderPickerList() {
   var kw = document.getElementById('pickKw').value.trim().toLowerCase();
   var html = '';
-  if (pickMode === 'flow') {
-    var pool = flowPickerPool();
-    var cats = [];
-    pool.forEach(function (m) { if (cats.indexOf(m.cat) === -1) cats.push(m.cat); });
-    cats.forEach(function (cat) {
-      var items = pool.filter(function (m) {
-        if (m.cat !== cat) return false;
-        return !kw || (m.name + ' ' + m.key).toLowerCase().indexOf(kw) > -1;
-      });
-      if (!items.length) return;
-      var keys = items.map(function (m) { return m.key; });
-      var all = keys.every(function (k) { return pickSel.indexOf(k) > -1; });
-      var some = !all && keys.some(function (k) { return pickSel.indexOf(k) > -1; });
-      html += '<label class="pick-group-row"><input type="checkbox" ' + (all ? 'checked' : '') +
-        (some ? ' data-some="1"' : '') +
-        ' onchange="toggleFlowGroup(\'' + esc(cat) + '\',this.checked)"><span>' + esc(cat) + ' · ' + items.length + ' 个流程</span></label>';
-      items.forEach(function (m) {
-        html += '<label class="pick-row"><input type="checkbox" ' + (pickSel.indexOf(m.key) > -1 ? 'checked' : '') +
-          ' onchange="togglePick(this.checked,\'' + esc(m.key) + '\')"><span>' + esc(m.name) +
-          '<span class="flow-key">' + esc(m.key) + '</span></span></label>';
-      });
-    });
-    if (!html) html = '<div class="pick-empty" style="padding:28px;text-align:center">未找到匹配的流程</div>';
-  } else if (pickMode === 'dept') {
+  if (pickMode === 'dept') {
     ORG_TREE.forEach(function (g) {
       var kids = g.children.filter(function (c) { return !kw || c.name.toLowerCase().indexOf(kw) > -1; });
       if (!kids.length) return;
@@ -5188,29 +5337,13 @@ function renderPickerList() {
     if (!html) html = '<div class="pick-empty" style="padding:28px;text-align:center">未找到匹配的人员</div>';
   }
   document.getElementById('pickList').innerHTML = html;
-  if (pickMode === 'flow') {
-    document.querySelectorAll('#pickList .pick-group-row input[data-some]').forEach(function (cb) {
-      cb.indeterminate = true;
-    });
-  }
   updatePickCount();
-}
-
-function toggleFlowGroup(cat, checked) {
-  var keys = flowPickerPool().filter(function (m) { return m.cat === cat; }).map(function (m) { return m.key; });
-  if (checked) {
-    keys.forEach(function (k) { if (pickSel.indexOf(k) === -1) pickSel.push(k); });
-  } else {
-    pickSel = pickSel.filter(function (k) { return keys.indexOf(k) === -1; });
-  }
-  renderPickerList();
 }
 
 function togglePick(checked, val) {
   var i = pickSel.indexOf(val);
   if (checked && i === -1) pickSel.push(val);
   if (!checked && i > -1) pickSel.splice(i, 1);
-  if (pickMode === 'flow') { renderPickerList(); return; }
   updatePickCount();
 }
 
