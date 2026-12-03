@@ -2506,20 +2506,20 @@ function layoutStartFields(fs) {
 
 function startCtrl(f, i, span) {
   span = span || 12;
-  var wrapStyle = ' class="sf-row" style="grid-column: span ' + span + '"';
+  var wrapStyle = ' id="sfrow_' + i + '" class="sf-row" style="grid-column: span ' + span + '"';
   if (f.type === 'note') {
     return '<div' + wrapStyle + '><div class="fd-note" style="' + noteStyle(f) + '">' + esc(f.desc || f.label) + '</div></div>';
   }
   if (f.type === 'group') {
-    return '<div class="sf-row" style="grid-column: span 12;margin:18px 0 10px"><div class="fd-group-name">' + esc(f.label) + '</div></div>';
+    return '<div id="sfrow_' + i + '" class="sf-row" style="grid-column: span 12;margin:18px 0 10px"><div class="fd-group-name">' + esc(f.label) + '</div></div>';
   }
   if (f._readonly) {
     return '<div' + wrapStyle + '>' +
-      '<div class="sf-label">' + esc(f.label) + '</div>' +
+      '<div class="sf-label" id="sflab_' + i + '">' + esc(f.label) + '</div>' +
       '<div class="sf-readonly">—</div></div>';
   }
   var id = 'sf_' + i;
-  var lab = '<div class="sf-label">' + (f.required ? '<span class="req">*</span>' : '') + esc(f.label) + '</div>';
+  var lab = '<div class="sf-label" id="sflab_' + i + '">' + (f.required ? '<span class="req">*</span>' : '') + esc(f.label) + '</div>';
   if (f.type === 'text' && f.ds && f.ds.id) {
     var dsInput = '<div class="sf-ds" id="sfds_' + i + '">' +
       '<input class="prop-input" id="' + id + '" autocomplete="off" placeholder="' + esc(f.placeholder || '搜索并选择') + '" onfocus="dsStartOpen(' + i + ')" oninput="dsStartFilter(' + i + ',this.value)" onblur="dsStartBlur(' + i + ')">' +
@@ -2585,6 +2585,200 @@ function startCtrl(f, i, span) {
   return '<div' + wrapStyle + '>' + lab + input + '</div>';
 }
 
+/* ===== 发起页运行时联动：条件显隐 / 公式 / 级联 / 条件权限 ===== */
+function startFieldKey(f) { return f.key || ('field_' + f.id); }
+
+function startFieldIndexByKey(k) {
+  for (var i = 0; i < (_startFields || []).length; i++) {
+    if (startFieldKey(_startFields[i]) === k) return i;
+  }
+  for (var j = 0; j < (_startFields || []).length; j++) {
+    if (_startFields[j].label === k) return j;
+  }
+  return -1;
+}
+function startFieldValueByIndex(i) {
+  var f = _startFields && _startFields[i];
+  if (!f) return '';
+  if (f.type === 'radio' || f.type === 'checkbox') {
+    return Array.prototype.map.call(document.querySelectorAll('input[name="sf_' + i + '"]:checked'), function (x) { return x.value; }).join('、');
+  }
+  if (f.type === 'daterange') {
+    var a = document.getElementById('sf_' + i + '_a');
+    var b = document.getElementById('sf_' + i + '_b');
+    return (a ? a.value : '') + (b && b.value ? ' 至 ' + b.value : '');
+  }
+  if (['person', 'dept', 'members', 'depts', 'attachment', 'image', 'signature'].indexOf(f.type) > -1) {
+    var ph = document.getElementById('sfph_' + i);
+    return ph && ph.getAttribute('data-filled') ? ph.textContent.trim() : '';
+  }
+  var el = document.getElementById('sf_' + i);
+  return el ? el.value : '';
+}
+function startFieldValueByKey(k) {
+  var i = startFieldIndexByKey(k);
+  return i < 0 ? '' : startFieldValueByIndex(i);
+}
+function startNumericByKey(k) {
+  var n = parseFloat(String(startFieldValueByKey(k)).replace(/[^\d.-]/g, ''));
+  return isNaN(n) ? 0 : n;
+}
+function fdMatchCondition(rule, actual) {
+  var a = String(actual == null ? '' : actual).trim();
+  var v = String(rule.val == null ? '' : rule.val).trim();
+  switch (rule.op) {
+    case 'eq': return a === v;
+    case 'neq': return a !== v;
+    case 'in': return a.split(/[、,，]/).map(function (x) { return x.trim(); }).indexOf(v) > -1;
+    case 'empty': return a === '';
+    case 'nempty': return a !== '';
+    case 'gt': return parseFloat(a) > parseFloat(v);
+    case 'lt': return parseFloat(a) < parseFloat(v);
+    case 'gte': return parseFloat(a) >= parseFloat(v);
+    case 'lte': return parseFloat(a) <= parseFloat(v);
+  }
+  return false;
+}
+function evalFormulaExpr(expr, getNum, tokens) {
+  if (!expr) return null;
+  var src = String(expr);
+  src = src.replace(/SUM\s*\(([^()]*)\)/gi, function (_, args) {
+    var parts = args.split(',').map(function (k) { return '(' + getNum(k.trim()) + ')'; });
+    return '(' + (parts.length ? parts.join('+') : '0') + ')';
+  });
+  src = src.replace(/ROUND\s*\(([^()]*)\)/gi, function (_, args) {
+    var p = args.split(',');
+    var first = String(p[0] || '').trim();
+    var num = /^-?\d+(\.\d+)?$/.test(first) ? first : getNum(first);
+    return 'roundFn(' + (num || 0) + ',' + (p[1] || '0') + ')';
+  });
+  (tokens || []).forEach(function (t) {
+    if (t) src = src.split(t).join('(' + getNum(t) + ')');
+  });
+  src = src.replace(/[A-Za-z_][A-Za-z0-9_]*/g, function (k) {
+    return ['roundFn', 'SUM', 'ROUND'].indexOf(k) > -1 ? k : '(' + getNum(k) + ')';
+  });
+  if (/[^0-9+\-*/().,\sA-Za-z]/.test(src)) return null;
+  try {
+    var v = Function('roundFn', '"use strict";return (' + src + ')')(function (x, n) {
+      var p = Math.pow(10, Number(n) || 0);
+      return Math.round((Number(x) || 0) * p) / p;
+    });
+    return (typeof v === 'number' && isFinite(v)) ? v : null;
+  } catch (e) {
+    return null;
+  }
+}
+function applyStartFormulas() {
+  var tokens = [];
+  (_startFields || []).forEach(function (f) {
+    [startFieldKey(f), f.label].forEach(function (t) {
+      if (t && tokens.indexOf(t) < 0) tokens.push(t);
+    });
+  });
+  tokens.sort(function (a, b) { return b.length - a.length; });
+  (_startFields || []).forEach(function (f, i) {
+    if (!f.formula || !f.formula.enabled) return;
+    var v = evalFormulaExpr(f.formula.expr, startNumericByKey, tokens);
+    if (v == null) return;
+    var el = document.getElementById('sf_' + i);
+    if (!el) return;
+    el.value = f.type === 'amount' ? v.toFixed(2) : String(Math.round(v * 100) / 100);
+  });
+}
+function cascadeOptionsFor(f, parentVal) {
+  if (!f.cascade || !f.cascade.ds) return f.options || [];
+  var cat = dsCatalogOf(f.cascade.ds);
+  var rows = cat ? dsRowsOf(cat.id) : [];
+  if (!rows.length) return f.options || [];
+  if (!parentVal) return [];
+  var pf = (_startFields || []).filter(function (x) { return startFieldKey(x) === f.cascade.parent; })[0];
+  var col = pf ? pf.label : '';
+  var matched = rows.filter(function (r) {
+    if (col && r[col] != null) return String(r[col]) === String(parentVal);
+    return Object.keys(r).some(function (k) { return String(r[k]) === String(parentVal); });
+  });
+  if (!matched.length) return [];
+  var disp = cat.fields[0];
+  var opts = [];
+  matched.forEach(function (r) {
+    var v = r[disp];
+    if (v != null && opts.indexOf(String(v)) < 0) opts.push(String(v));
+  });
+  return opts;
+}
+function refreshCascadeSelect(f, i) {
+  var sel = document.getElementById('sf_' + i);
+  if (!sel || sel.tagName !== 'SELECT') return;
+  var opts = cascadeOptionsFor(f, startFieldValueByKey(f.cascade.parent));
+  var sig = opts.join('\u0001');
+  if (sel.getAttribute('data-opts') === sig) return;
+  var cur = sel.value;
+  sel.innerHTML = '<option value="">请选择</option>' + opts.map(function (o) {
+    return '<option>' + esc(o) + '</option>';
+  }).join('');
+  sel.setAttribute('data-opts', sig);
+  sel.value = opts.indexOf(cur) > -1 ? cur : '';
+}
+function setStartCtrlReadonly(i, f, ro) {
+  if (f.type === 'radio' || f.type === 'checkbox') {
+    var opts = document.querySelectorAll('input[name="sf_' + i + '"]');
+    for (var k = 0; k < opts.length; k++) opts[k].disabled = ro;
+    return;
+  }
+  if (['person', 'dept', 'members', 'depts', 'attachment', 'image', 'signature'].indexOf(f.type) > -1) {
+    var ph = document.getElementById('sfph_' + i);
+    if (ph) {
+      ph.style.pointerEvents = ro ? 'none' : '';
+      ph.style.opacity = ro ? '.65' : '';
+    }
+    return;
+  }
+  var el = document.getElementById('sf_' + i);
+  if (!el) return;
+  if (el.tagName === 'SELECT') el.disabled = ro;
+  else el.readOnly = ro;
+  el.style.background = ro ? '#f8fafc' : '';
+  el.style.color = ro ? '#64748b' : '';
+}
+function applyStartLinkage() {
+  if (!_startFields || !_startFields.length) return;
+  applyStartFormulas();
+  var states = [];
+  _startFields.forEach(function (f, i) {
+    var hidden = false;
+    var readonly = !!(f._readonly || f._permLevel === '只读');
+    var required = !!f.required;
+    var ds = (f.perm && f.perm.state) || 'edit';
+    if (ds === 'readonly') readonly = true;
+    if (ds === 'hidden') hidden = true;
+    if (f.formula && f.formula.enabled) readonly = true;
+    if (f.visible && f.visible.enabled && !fdMatchCondition(f.visible, startFieldValueByKey(f.visible.field))) hidden = true;
+    var pc = f.perm && f.perm.cond;
+    if (pc && pc.enabled && fdMatchCondition(pc, startFieldValueByKey(pc.field))) {
+      if (pc.state === 'required') required = true;
+      if (pc.state === 'readonly') readonly = true;
+      if (pc.state === 'hidden') hidden = true;
+      if (pc.state === 'edit') { readonly = false; hidden = false; }
+    }
+    states[i] = { hidden: hidden, readonly: readonly, required: required };
+  });
+  states.forEach(function (st, i) {
+    var f = _startFields[i];
+    var row = document.getElementById('sfrow_' + i);
+    if (row) row.style.display = st.hidden ? 'none' : '';
+    var lab = document.getElementById('sflab_' + i);
+    if (lab) lab.innerHTML = (st.required ? '<span class="req">*</span>' : '') + esc(f.label);
+    if (f._readonly) return;
+    if (f.cascade && f.cascade.enabled) refreshCascadeSelect(f, i);
+    setStartCtrlReadonly(i, f, st.readonly);
+  });
+  window._startStates = states;
+}
+function onStartFormInput() {
+  applyStartLinkage();
+}
+
 function jumpExternalForm(name) {
   var f = FORMS.filter(function (x) { return x.name === name; })[0];
   if (!f || !f.url) { toast('该表单尚未配置地址，请到「表单管理」配置'); return; }
@@ -2602,6 +2796,7 @@ function pickStartObj(i, type) {
       el.style.color = '#1e293b';
       el.style.borderStyle = 'solid';
       el.setAttribute('data-filled', '1');
+      applyStartLinkage();
     });
 }
 
@@ -2613,6 +2808,7 @@ function pickStartFile(i, kind) {
   el.style.borderStyle = 'solid';
   el.setAttribute('data-filled', '1');
   toast(kind + '已添加（原型演示）');
+  applyStartLinkage();
 }
 
 /* 数据源字段：远程搜索与联动展示（演示数据来自 API中心 客户主数据） */
@@ -2674,6 +2870,7 @@ function dsStartPick(i, code) {
     if (el && row[m.from] != null) el.value = row[m.from];
   });
   toast('已带出「' + row[f.ds.display] + '」的相关数据');
+  applyStartLinkage();
 }
 function dsStartBlur(i) {
   setTimeout(function () {
@@ -2726,6 +2923,7 @@ function openStartFlow(id, draft) {
       return { f: f, lv: fieldPermFor(fname, '发起', f) };
     }).filter(function (x) { return x.lv !== '隐藏'; }).map(function (x) {
       var f = JSON.parse(JSON.stringify(x.f));
+      f._permLevel = x.lv;
       f._readonly = x.lv === '只读';
       f.required = x.lv === '必填';
       return f;
@@ -2735,7 +2933,7 @@ function openStartFlow(id, draft) {
       body = '<div class="start-form-tip">该表单在发起环节的字段均为隐藏，提交后将直接进入第一个审批环节。</div>';
     } else {
       body = '<div class="start-form-tip">人员、部门、附件、签名等控件点击即可选择或上传。</div>' +
-        '<div class="nd-form">' + layoutStartFields(fs2).map(function (it) {
+        '<div class="nd-form" oninput="onStartFormInput()" onchange="onStartFormInput()">' + layoutStartFields(fs2).map(function (it) {
           return startCtrl(fs2[it.i], it.i, it.span);
         }).join('') + '</div>';
     }
@@ -2778,6 +2976,7 @@ function openStartFlow(id, draft) {
     _editingDraft = draft;
     restoreStartDraft(draft);
   }
+  applyStartLinkage();
   switchPage('newdoc', '新建单据');
   window.scrollTo(0, 0);
 }
@@ -2791,8 +2990,10 @@ function draftDocNo() {
 
 function collectStartDraftValues() {
   var out = [];
+  var states = window._startStates || [];
   (_startFields || []).forEach(function (f, i) {
     if (f.type === 'note' || f.type === 'group' || f._readonly || f.type === 'table') return;
+    if (states[i] && states[i].hidden) return;
     var rec = { i: i };
     if (f.type === 'radio' || f.type === 'checkbox') {
       rec.vals = Array.prototype.map.call(
@@ -2950,10 +3151,14 @@ function submitStartFlow() {
   var isUrl = /URL/.test(m.form || '');
   var fs = isUrl ? [] : (Array.isArray(_startFields) ? _startFields : startFieldsOf(m));
   var NO_VALUE = { person: 1, dept: 1, members: 1, depts: 1, attachment: 1, image: 1, signature: 1, table: 1 };
+  var states = window._startStates || [];
   for (var i = 0; i < fs.length; i++) {
     var f = fs[i];
-    if (f._readonly) continue;
-    if (!f.required || f.type === 'note' || f.type === 'group') continue;
+    var st = states[i] || {};
+    if (st.hidden) continue;
+    if (f._readonly || st.readonly) continue;
+    var need = st.required != null ? st.required : f.required;
+    if (!need || f.type === 'note' || f.type === 'group') continue;
     if (NO_VALUE[f.type]) continue;
     if (f.type === 'radio' || f.type === 'checkbox') {
       if (!document.querySelectorAll('input[name="sf_' + i + '"]:checked').length) return toast('请填写「' + f.label + '」');
@@ -2978,6 +3183,7 @@ function submitStartFlow() {
   var values = [];
   fs.forEach(function (f, i) {
     if (f.type === 'note' || f.type === 'group') return;
+    if (states[i] && states[i].hidden) return;
     var v = '';
     if (f.type === 'radio' || f.type === 'checkbox') {
       var checked = document.querySelectorAll('input[name="sf_' + i + '"]:checked');
@@ -6336,15 +6542,46 @@ function setDefApi(k, v) {
   f.def.api[k] = v;
   renderProps();
 }
-function fdSetAutoReadonly(f, on) {
+function fdSetAutoReadonly(f, on, type) {
   f.perm = f.perm || { state: 'edit', auto: false };
   if (on) {
     f.perm.state = 'readonly';
     f.perm.auto = true;
+    f.perm.autoType = type || 'auto';
   } else if (f.perm.auto) {
     f.perm.state = 'edit';
     f.perm.auto = false;
+    f.perm.autoType = '';
   }
+}
+function fdMarkMapTarget(label) {
+  var t = FIELDS.filter(function (x) { return x.label === label; })[0];
+  if (!t) return;
+  t.perm = t.perm || { state: 'edit', auto: false };
+  t.perm.state = 'readonly';
+  t.perm.auto = true;
+  t.perm.autoType = 'map';
+}
+function fdMappedTargets() {
+  var out = [];
+  FIELDS.forEach(function (x) {
+    if (x.ds && x.ds.maps) x.ds.maps.forEach(function (m) {
+      if (out.indexOf(m.to) < 0) out.push(m.to);
+    });
+  });
+  return out;
+}
+function fdClearMapReadonly(ds) {
+  var keep = fdMappedTargets();
+  (ds.maps || []).forEach(function (m) {
+    if (keep.indexOf(m.to) > -1) return;
+    var t = FIELDS.filter(function (x) { return x.label === m.to; })[0];
+    if (t && t.perm && t.perm.auto && t.perm.autoType === 'map') {
+      t.perm.state = 'edit';
+      t.perm.auto = false;
+      t.perm.autoType = '';
+    }
+  });
 }
 
 function selectField(i) {
@@ -6391,13 +6628,11 @@ function setDsProp(k, v) {
   if (!f) return;
   if (k === 'mode') {
     if (v === 'manual') {
+      var oldDs = f.ds;
       delete f.ds;
-      fdSetAutoReadonly(f, false);
+      if (oldDs) fdClearMapReadonly(oldDs);
     } else if (!f.ds) {
       f.ds = { id: 'DS-0001', display: '客户名称', value: '客户编号', search: '客户名称', showDetail: true, maps: [] };
-      fdSetAutoReadonly(f, true);
-    } else {
-      fdSetAutoReadonly(f, true);
     }
   } else {
     if (!f.ds) f.ds = { id: 'DS-0001', display: '客户名称', value: '客户编号', search: '客户名称', showDetail: true, maps: [] };
@@ -6408,7 +6643,9 @@ function setDsProp(k, v) {
         f.ds.display = c.fields[0];
         f.ds.value = c.fields[1] || c.fields[0];
         f.ds.search = c.fields[0];
+        var oldMaps = f.ds.maps || [];
         f.ds.maps = [];
+        fdClearMapReadonly({ maps: oldMaps });
       }
     }
   }
@@ -6423,18 +6660,24 @@ function addDsMap() {
   if (!c || !targets.length) return toast('当前表单暂无可回填的文本字段');
   f.ds.maps = f.ds.maps || [];
   f.ds.maps.push({ from: c.fields[0], to: targets[0].label });
+  fdMarkMapTarget(targets[0].label);
   renderProps();
 }
 function setDsMap(i, k, v) {
   var f = FIELDS[fdSel];
   if (!f || !f.ds || !f.ds.maps || !f.ds.maps[i]) return;
   f.ds.maps[i][k] = v;
+  if (k === 'to') {
+    fdMarkMapTarget(v);
+    fdClearMapReadonly(f.ds);
+  }
   renderProps();
 }
 function delDsMap(i) {
   var f = FIELDS[fdSel];
   if (!f || !f.ds || !f.ds.maps) return;
   f.ds.maps.splice(i, 1);
+  fdClearMapReadonly(f.ds);
   renderProps();
 }
 
@@ -6465,7 +6708,7 @@ function setDefProp(k, v) {
       if (vs.length) f.def.value = vs[0].key;
     }
     if (v === 'api') f.def.api = f.def.api || { url: '', method: 'GET', path: '', trigger: 'load' };
-    fdSetAutoReadonly(f, v === 'api' || v === 'dept');
+    fdSetAutoReadonly(f, v === 'api' || v === 'dept', v === 'api' ? 'api' : 'dept');
     renderFields();
   }
   renderProps();
