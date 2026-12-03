@@ -435,8 +435,56 @@
       applyPanel();
     }
 
+    function matchCond(rule, actual) {
+      var a = String(actual == null ? '' : actual).trim();
+      var v = String(rule.val == null ? '' : rule.val).trim();
+      switch (rule.op) {
+        case 'eq': return a === v;
+        case 'neq': return a !== v;
+        case 'in': return a.split(/[、,，]/).map(function (x) { return x.trim(); }).indexOf(v) > -1;
+        case 'empty': return a === '';
+        case 'nempty': return a !== '';
+        case 'gt': return parseFloat(a) > parseFloat(v);
+        case 'lt': return parseFloat(a) < parseFloat(v);
+        case 'gte': return parseFloat(a) >= parseFloat(v);
+        case 'lte': return parseFloat(a) <= parseFloat(v);
+      }
+      return false;
+    }
+
+    /* 审批页只读：按提交时保存的字段配置过滤条件显隐 / 隐藏字段 */
+    function visibleFormRows() {
+      var rows = item.form || [];
+      var cfg = item.formConfig || [];
+      if (!cfg.length) return rows;
+      var vals = {};
+      rows.forEach(function (r) { vals[r.label] = r.value; });
+      var byLabel = {};
+      cfg.forEach(function (c) { byLabel[c.label] = c; });
+      var labelOfKey = function (k) {
+        var c = cfg.filter(function (x) { return x.key === k; })[0];
+        return c ? c.label : k;
+      };
+      return rows.filter(function (r) {
+        var c = byLabel[r.label];
+        if (!c) return true;
+        var perm = c.perm || {};
+        if (perm.state === 'hidden') return false;
+        if (c.visible && c.visible.enabled) {
+          var dep = labelOfKey(c.visible.field);
+          if (!matchCond(c.visible, vals[dep] == null ? '' : vals[dep])) return false;
+        }
+        var pc = perm.cond;
+        if (pc && pc.enabled) {
+          var dep2 = labelOfKey(pc.field);
+          if (pc.state === 'hidden' && matchCond(pc, vals[dep2] == null ? '' : vals[dep2])) return false;
+        }
+        return true;
+      });
+    }
+
     function renderForm() {
-      document.getElementById('apForm').innerHTML = (item.form || []).map(function (f) {
+      document.getElementById('apForm').innerHTML = visibleFormRows().map(function (f) {
         var full = /申请事由|备注|说明/.test(f.label) ? ' full' : '';
         return '<div class="ap-field' + full + '"><div class="ap-label">' + esc(f.label) + '</div><div class="ap-value">' + esc(f.value) + '</div></div>';
       }).join('') || '<div class="ap-empty">暂无表单信息</div>';

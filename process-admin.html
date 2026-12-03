@@ -3278,7 +3278,16 @@ function pushTodoOfStart(instanceId, bizNo, docName, docType, nodeName, values, 
     type: docType, sys: '中台', node: nodes[0].name, person: nodes[0].approver,
     dept: CURRENT_USER.dept, initiator: CURRENT_USER.name, amount: amount || '',
     sub: t, waitText: '—', waitMin: 0, waitLevel: 'normal',
-    lastUpdate: t, form: form
+    lastUpdate: t, form: form,
+    formConfig: (_startFields || []).map(function (f) {
+      return {
+        label: f.label,
+        key: startFieldKey(f),
+        visible: f.visible || null,
+        perm: f.perm ? { state: f.perm.state, cond: f.perm.cond || null } : null,
+        formula: !!(f.formula && f.formula.enabled)
+      };
+    })
   };
   var item = Object.assign({}, common, {
     id: 's' + Date.now(), tab: 'mine',
