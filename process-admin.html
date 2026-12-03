@@ -1303,38 +1303,58 @@ tbody tr:hover td { background: #fafbfc; }
       <div class="page-head">
         <div>
           <div class="page-title">操作日志</div>
-          <div class="page-desc">记录流程中心配置、运行、权限与归档操作，仅追加不修改，供审计追溯。</div>
+          <div class="page-desc">记录流程中心配置、运行、任务、权限与归档操作，仅追加不可改，支持 traceId 追溯与哈希链校验。</div>
         </div>
         <div class="page-actions">
+          <button class="btn" onclick="verifyAuditChain()">完整性校验</button>
           <button class="btn" id="auditExportBtn" onclick="exportAuditLogs()">导出 CSV</button>
         </div>
       </div>
       <div class="toolbar" style="flex-wrap:wrap">
-        <div class="search-box" style="width:320px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input id="auditKw" placeholder="操作人 / 对象 / 单号 / requestId" oninput="renderAuditLogs()"></div>
+        <div class="search-box" style="width:300px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input id="auditKw" placeholder="操作人 / 对象 / 单号 / 实例" oninput="renderAuditLogs()"></div>
         <select class="select" id="auditType" onchange="renderAuditLogs()">
           <option value="all">全部类型</option>
           <option value="配置">配置</option>
           <option value="运行">运行</option>
+          <option value="任务">任务</option>
           <option value="权限">权限</option>
           <option value="归档">归档</option>
+          <option value="审计">审计</option>
+        </select>
+        <select class="select" id="auditObj" onchange="renderAuditLogs()">
+          <option value="all">全部对象</option>
+          <option value="流程">流程</option>
+          <option value="表单">表单</option>
+          <option value="规则">规则</option>
+          <option value="实例">实例</option>
+          <option value="任务">任务</option>
+          <option value="授权">授权</option>
+          <option value="归档">归档</option>
+          <option value="日志">日志</option>
         </select>
         <select class="select" id="auditResult" onchange="renderAuditLogs()">
           <option value="all">全部结果</option>
           <option value="成功">成功</option>
           <option value="失败">失败</option>
+          <option value="部分成功">部分成功</option>
         </select>
         <select class="select" id="auditRange" onchange="renderAuditLogs()">
           <option value="all">全部时间</option>
           <option value="today">今天</option>
           <option value="7">近 7 天</option>
           <option value="30">近 30 天</option>
+          <option value="180">近 180 天</option>
         </select>
+        <div class="search-box" style="width:220px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input id="auditTrace" placeholder="traceId / requestId" oninput="renderAuditLogs()"></div>
         <button class="btn" onclick="resetAuditFilters()">重置</button>
       </div>
-      <div class="muted" id="auditCount" style="font-size:12px;margin-bottom:8px"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div class="muted" id="auditCount" style="font-size:12px"></div>
+        <div class="muted" style="font-size:12px">只读 · 追加写 · 哈希链保护</div>
+      </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th style="width:150px">操作时间</th><th>操作人</th><th>类型</th><th>操作对象</th><th>动作</th><th>结果</th><th>IP</th><th style="width:80px">操作</th></tr></thead>
+          <thead><tr><th style="width:142px">操作时间</th><th style="width:150px">操作人</th><th style="width:64px">类型</th><th>操作对象</th><th style="width:180px">关联实例 / 单号</th><th style="width:96px">动作</th><th style="width:72px">结果</th><th style="width:104px">终端 / IP</th><th style="width:64px">操作</th></tr></thead>
           <tbody id="auditBody"></tbody>
         </table>
         <div class="pager" id="auditPager"></div>
@@ -2122,8 +2142,76 @@ var AUDIT_LOGS = [
   { id: 'LG-20261201-013', at: '2026-12-01 18:12:40', user: '张建国', dept: '市场部', role: '流程管理员', type: '权限', action: '新建授权', objType: '授权', objId: '采购部', objName: '采购部', result: '成功', ip: '10.12.8.36', requestId: '—', note: '可发起采购类流程', before: '—', after: '可发起：3 个流程' },
   { id: 'LG-20261201-014', at: '2026-12-01 16:33:25', user: '张建国', dept: '市场部', role: '流程管理员', type: '配置', action: '复制版本', objType: '流程', objId: '中台-费用预支', objName: '中台-费用预支', result: '成功', ip: '10.12.8.36', requestId: '—', note: '复制 v2 生成 v3 草稿', before: '当前版本：v2', after: '草稿版本：v3' },
   { id: 'LG-20261201-015', at: '2026-12-01 15:08:11', user: '李娜', dept: '法务部', role: '审批人', type: '运行', action: '驳回', objType: '实例', objId: 'PI-20261130-0015', objName: '印章借用申请', result: '失败', ip: '10.12.9.21', requestId: 'YJ-20261130-0001', note: '缺少用印事由附件，操作未提交', before: '节点：法务审核', after: '节点：法务审核' },
-  { id: 'LG-20261201-016', at: '2026-12-01 14:26:02', user: '张建国', dept: '市场部', role: '流程管理员', type: '归档', action: '补归档', objType: '归档', objId: 'AR-20261201-0008', objName: '供应商引入申请', result: '成功', ip: '10.12.8.36', requestId: 'GYS-20261129-0002', note: '未命中规则，人工补归档', before: '—', after: '保留期：永久' }
+  { id: 'LG-20261201-016', at: '2026-12-01 14:26:02', user: '张建国', dept: '市场部', role: '流程管理员', type: '归档', action: '补归档', objType: '归档', objId: 'AR-20261201-0008', objName: '供应商引入申请', result: '成功', ip: '10.12.8.36', requestId: 'GYS-20261129-0002', note: '未命中规则，人工补归档', before: '—', after: '保留期：永久' },
+  { id: 'LG-20261202-017', at: '2026-12-02 16:40:12', user: '李娜', dept: '法务部', role: '审批人', type: '运行', action: '发起', objType: '实例', objId: 'PI-20261127-0011', objName: '办公租赁付款申请', result: '成功', ip: '10.12.9.21', requestId: 'SQSQ-20261127-0002', note: '发起后进入部门审核', before: '—', after: '状态：运行中', traceId: 'TR-20261202-0001', instanceId: 'PI-20261127-0011', processKey: 'rent_payment', bizNo: 'SQSQ-20261127-0002', nodeId: 'N1', taskId: 'T-8821' },
+  { id: 'LG-20261202-018', at: '2026-12-02 16:31:08', user: '周敏', dept: '审计部', role: '审计员', type: '审计', action: '导出操作日志', objType: '日志', objId: 'AUDIT-ALL', objName: '操作日志', result: '失败', ip: '10.12.6.9', requestId: '—', note: '审计角色无导出权限', before: '—', after: '未生成文件', failCode: '权限不足', failReason: '审计员仅可查看，导出被权限策略拦截', traceId: 'TR-20261202-0098' },
+  { id: 'LG-20261202-019', at: '2026-12-02 15:36:44', user: '张建国', dept: '市场部', role: '流程管理员', type: '配置', action: '发布流程', objType: '流程', objId: '中台-差旅报销', objName: '中台-差旅报销', result: '失败', ip: '10.12.8.36', requestId: '—', note: '发布被拦截', before: '状态：草稿', after: '状态：草稿', failCode: '校验失败', failReason: '未绑定启用表单，禁止发布', traceId: 'TR-20261202-0099' },
+  { id: 'LG-20261202-020', at: '2026-12-02 15:02:33', user: '张建国', dept: '市场部', role: '流程管理员', type: '运行', action: '终止实例', objType: '实例', objId: 'PI-20261126-0009', objName: '员工入职申请', result: '失败', ip: '10.12.8.36', requestId: 'RZ-20261126-0001', note: '实例已完成，终止被拒绝', before: '状态：已完成', after: '状态：已完成', failCode: '状态冲突', failReason: '仅运行中实例允许终止', instanceId: 'PI-20261126-0009', traceId: 'TR-20261126-0003' },
+  { id: 'LG-20261202-021', at: '2026-12-02 14:48:19', user: '张建国', dept: '市场部', role: '流程管理员', type: '任务', action: '批量催办', objType: '任务', objId: 'BT-20261202-0007', objName: '批量催办（12 条）', result: '部分成功', ip: '10.12.8.36', requestId: '—', note: '9 条成功，3 条失败', before: '—', after: '成功 9 / 失败 3', batchId: 'BT-20261202-0007', traceId: 'TR-20261202-0100', failCode: '部分失败', failReason: '3 条任务已完结，无法催办' },
+  { id: 'LG-20261202-022', at: '2026-12-02 14:47:55', user: '张建国', dept: '市场部', role: '流程管理员', type: '任务', action: '催办', objType: '任务', objId: 'T-7719', objName: '合同评审 · 法务审核', result: '失败', ip: '10.12.8.36', requestId: 'HT-20261130-0007', note: '批量第 3 条', before: '任务：待审批', after: '任务：待审批', batchId: 'BT-20261202-0007', failCode: '状态冲突', failReason: '任务已完成，催办无效', traceId: 'TR-20261202-0100' },
+  { id: 'LG-20261202-023', at: '2026-12-02 11:05:27', user: '张建国', dept: '市场部', role: '流程管理员', type: '配置', action: '修改权限', objType: '授权', objId: '财务部', objName: '财务部', result: '成功', ip: '10.12.8.36', requestId: '—', note: '涉及敏感授权变更', before: '可见：全部', after: '可见：财务类 6 个流程', legalHold: true, sensitive: '敏感', traceId: 'TR-20261202-0101' },
+  { id: 'LG-20260518-024', at: '2026-05-18 09:12:40', user: '张建国', dept: '市场部', role: '流程管理员', type: '配置', action: '发布流程', objType: '流程', objId: '中台-费用预支', objName: '中台-费用预支', result: '成功', ip: '10.12.8.36', requestId: '—', note: '历史版本，已转冷存储', before: '状态：草稿', after: '状态：已发布', traceId: 'TR-20260518-0001' }
 ];
+
+AUDIT_LOGS[1].traceId = 'TR-20261202-0001';
+AUDIT_LOGS[1].instanceId = 'PI-20261127-0011';
+AUDIT_LOGS[1].processKey = 'rent_payment';
+AUDIT_LOGS[1].bizNo = 'SQSQ-20261127-0002';
+AUDIT_LOGS[1].nodeId = 'N1';
+AUDIT_LOGS[1].taskId = 'T-8821';
+AUDIT_LOGS[3].traceId = 'TR-20261202-0001';
+AUDIT_LOGS[3].instanceId = 'PI-20261127-0011';
+AUDIT_LOGS[3].processKey = 'rent_payment';
+AUDIT_LOGS[3].bizNo = 'SQSQ-20261127-0002';
+
+function auditHash(str) {
+  var h = 2166136261;
+  for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return ('00000000' + (h >>> 0).toString(16)).slice(-8);
+}
+
+function auditDaysOld(at) {
+  var t = new Date(String(at).replace(/-/g, '/'));
+  if (isNaN(t.getTime())) return 0;
+  return Math.floor((Date.now() - t.getTime()) / 86400000);
+}
+
+function normalizeAudit(e) {
+  e.eventId = e.eventId || ('EV-' + e.id);
+  e.operatorId = e.operatorId || ('U-' + auditHash(e.user).slice(0, 6));
+  e.requestId = e.requestId || '—';
+  e.traceId = e.traceId || (e.requestId !== '—' ? 'TR-' + auditHash(e.requestId).slice(0, 10) : 'TR-' + auditHash(e.id).slice(0, 10));
+  e.batchId = e.batchId || '';
+  e.terminal = e.terminal || 'PC';
+  e.ua = e.ua || 'Chrome 120 / macOS 14';
+  e.sourceSystem = e.sourceSystem || '流程中心';
+  e.sensitive = e.sensitive || '内部';
+  e.retention = e.retention || '标准 3 年';
+  e.legalHold = !!e.legalHold;
+  e.state = e.legalHold ? '已冻结' : (auditDaysOld(e.at) > 180 ? '已归档' : '已写入');
+  e.failCode = e.failCode || '';
+  e.failReason = e.failReason || (e.result === '失败' ? (e.note || '操作未通过校验') : '');
+  e.instanceId = e.instanceId || (e.objType === '实例' ? e.objId : '');
+  e.processKey = e.processKey || '';
+  e.nodeId = e.nodeId || '';
+  e.taskId = e.taskId || '';
+  e.bizNo = e.bizNo || (e.requestId !== '—' ? e.requestId : '');
+  e.changeSummary = e.changeSummary || ((e.before && e.before !== '—') || (e.after && e.after !== '—') ? '关键字段变更' : '');
+  return e;
+}
+
+function rebuildAuditHash() {
+  AUDIT_LOGS.forEach(normalizeAudit);
+  var arr = AUDIT_LOGS.slice().sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
+  var prev = 'GENESIS';
+  arr.forEach(function (e) {
+    e.prevHash = prev;
+    e.hash = auditHash([e.id, e.eventId, e.at, e.user, e.action, e.objType, e.objId, e.result, e.before, e.after, prev].join('|'));
+    prev = e.hash;
+  });
+}
+
+rebuildAuditHash();
 
 function nowFull() {
   var d = new Date();
@@ -2131,7 +2219,7 @@ function nowFull() {
   return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
 }
 
-function auditLog(type, action, objType, objId, objName, note, before, after, result) {
+function auditLog(type, action, objType, objId, objName, note, before, after, result, meta) {
   var e = {
     id: 'LG-' + Date.now() + '-' + Math.floor(Math.random() * 90 + 10),
     at: nowFull(),
@@ -2139,9 +2227,17 @@ function auditLog(type, action, objType, objId, objName, note, before, after, re
     role: AUDITOR_MODE ? '审计员' : (canManageFlow() ? '流程管理员' : '发起人'),
     type: type, action: action, objType: objType, objId: objId || '—', objName: objName || objId || '—',
     result: result || '成功', ip: '10.12.8.36', requestId: objId || '—',
-    note: note || '', before: before || '—', after: after || '—'
+    note: note || '', before: before || '—', after: after || '—',
+    eventId: 'EV-' + Date.now() + '-' + Math.floor(Math.random() * 90 + 10),
+    terminal: /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'H5' : 'PC',
+    ua: (navigator.userAgent || 'Web').slice(0, 120),
+    sourceSystem: '流程中心', sensitive: '内部', retention: '标准 3 年', legalHold: false,
+    instanceId: objType === '实例' ? (objId || '') : '',
+    processKey: '', nodeId: '', taskId: '', bizNo: '', changeSummary: '关键字段变更'
   };
+  if (meta) Object.keys(meta).forEach(function (k) { e[k] = meta[k]; });
   AUDIT_LOGS.unshift(e);
+  rebuildAuditHash();
   if (window.TODO_APPEND_AUDIT) window.TODO_APPEND_AUDIT(e);
   var page = document.getElementById('page-audit');
   if (page && page.classList.contains('active')) renderAuditLogs();
@@ -7271,23 +7367,27 @@ function ensureArchivesForEnded() {
 function auditFilterRows() {
   var kw = (document.getElementById('auditKw').value || '').trim().toLowerCase();
   var type = document.getElementById('auditType').value;
+  var obj = document.getElementById('auditObj').value;
   var result = document.getElementById('auditResult').value;
   var range = document.getElementById('auditRange').value;
+  var trace = (document.getElementById('auditTrace').value || '').trim().toLowerCase();
   var now = new Date();
   var start = null;
   if (range === 'today') start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  else if (range === '7' || range === '30') start = new Date(now.getTime() - parseInt(range, 10) * 86400000);
+  else if (range === '7' || range === '30' || range === '180') start = new Date(now.getTime() - parseInt(range, 10) * 86400000);
   return AUDIT_LOGS.filter(function (e) {
     if (type !== 'all' && e.type !== type) return false;
+    if (obj !== 'all' && e.objType !== obj) return false;
     if (result !== 'all' && e.result !== result) return false;
     if (start) {
       var t = new Date(String(e.at).replace(/-/g, '/'));
       if (isNaN(t.getTime()) || t < start) return false;
     }
     if (kw) {
-      var s = [e.user, e.dept, e.objName, e.objId, e.requestId, e.action].join(' ').toLowerCase();
+      var s = [e.user, e.dept, e.objName, e.objId, e.requestId, e.action, e.instanceId, e.bizNo, e.traceId].join(' ').toLowerCase();
       if (s.indexOf(kw) === -1) return false;
     }
+    if (trace && [e.traceId, e.requestId, e.eventId, e.batchId].join(' ').toLowerCase().indexOf(trace) === -1) return false;
     return true;
   });
 }
@@ -7295,9 +7395,23 @@ function auditFilterRows() {
 function auditTypeStyle(type) {
   if (type === '配置') return 'background:#e8f0fe;color:#2563eb';
   if (type === '运行') return 'background:#e7f6ee;color:#15803d';
+  if (type === '任务') return 'background:#e0f2fe;color:#0369a1';
   if (type === '权限') return 'background:#f3e8ff;color:#7e22ce';
   if (type === '归档') return 'background:#fff2e0;color:#b45309';
   return 'background:#eef2f7;color:#475569';
+}
+
+function auditResultColor(r) {
+  if (r === '成功') return '#15803d';
+  if (r === '部分成功') return '#b45309';
+  return '#b42318';
+}
+
+function maskAuditText(v) {
+  return String(v == null ? '' : v)
+    .replace(/\b1[3-9]\d{9}\b/g, function (m) { return m.slice(0, 3) + '****' + m.slice(7); })
+    .replace(/\b\d{17}[\dXx]\b/g, function (m) { return m.slice(0, 6) + '********' + m.slice(14); })
+    .replace(/\b\d{16,19}\b/g, function (m) { return m.slice(0, 4) + ' **** **** ' + m.slice(-4); });
 }
 
 function renderAuditLogs() {
@@ -7306,7 +7420,7 @@ function renderAuditLogs() {
   document.getElementById('auditCount').textContent = '共 ' + rows.length + ' 条操作记录';
   var body = document.getElementById('auditBody');
   if (!rows.length) {
-    body.innerHTML = '<tr><td colspan="8" class="empty">未找到匹配的操作日志</td></tr>';
+    body.innerHTML = '<tr><td colspan="9" class="empty">未找到匹配的操作日志</td></tr>';
     paginate('auditBody', 'auditPager', 'audit');
     return;
   }
@@ -7316,9 +7430,10 @@ function renderAuditLogs() {
       '<td><div>' + esc(e.user) + '</div><div class="muted" style="font-size:11px">' + esc(e.dept) + ' · ' + esc(e.role) + '</div></td>' +
       '<td><span style="display:inline-block;padding:1px 7px;border-radius:3px;font-size:11px;' + auditTypeStyle(e.type) + '">' + esc(e.type) + '</span></td>' +
       '<td><div>' + esc(e.objName) + '</div><div class="muted" style="font-size:11px">' + esc(e.objType) + ' · ' + esc(e.objId) + '</div></td>' +
+      '<td class="mono" style="font-size:11px"><div>' + esc(e.instanceId || '—') + '</div><div class="muted">' + esc(e.bizNo || e.batchId || '') + '</div></td>' +
       '<td>' + esc(e.action) + '</td>' +
-      '<td style="color:' + (e.result === '成功' ? '#15803d' : '#b42318') + '">' + esc(e.result) + '</td>' +
-      '<td class="mono" style="font-size:12px">' + esc(e.ip) + '</td>' +
+      '<td style="color:' + auditResultColor(e.result) + '">' + esc(e.result) + '</td>' +
+      '<td class="mono" style="font-size:11px">' + esc(e.terminal) + ' · ' + esc(e.ip) + '</td>' +
       '<td><button class="btn-link" onclick="openAuditDetail(\'' + e.id + '\')">详情</button></td>' +
     '</tr>';
   }).join('');
@@ -7328,48 +7443,100 @@ function renderAuditLogs() {
 function openAuditDetail(id) {
   var e = AUDIT_LOGS.filter(function (x) { return x.id === id; })[0];
   if (!e) return;
+  var failHtml = e.result === '失败' || e.result === '部分成功'
+    ? '<div style="margin-top:14px;font-size:12px;color:#b42318">失败信息</div>' +
+      '<table class="mini-table" style="margin-top:6px"><tbody>' +
+        '<tr><th style="width:92px">失败码</th><td class="mono">' + esc(e.failCode || '—') + '</td><th style="width:92px">失败原因</th><td>' + esc(maskAuditText(e.failReason || e.note || '—')) + '</td></tr>' +
+      '</tbody></table>'
+    : '';
   simpleDrawer('操作日志 · ' + e.id, e.objName + ' · ' + e.action,
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">' +
+      '<span style="padding:1px 8px;border-radius:3px;font-size:11px;background:#eef2f7;color:#475569">' + esc(e.state) + '</span>' +
+      '<span style="padding:1px 8px;border-radius:3px;font-size:11px;' + auditTypeStyle(e.type) + '">' + esc(e.type) + '</span>' +
+      '<span style="padding:1px 8px;border-radius:3px;font-size:11px;background:#fff;border:1px solid #e5e7eb;color:' + auditResultColor(e.result) + '">' + esc(e.result) + '</span>' +
+      (e.sensitive === '敏感' ? '<span style="padding:1px 8px;border-radius:3px;font-size:11px;background:#fef2f2;color:#b91c1c">敏感</span>' : '') +
+    '</div>' +
     '<table class="mini-table"><tbody>' +
       '<tr><th style="width:92px">操作时间</th><td class="mono">' + esc(e.at) + '</td><th style="width:92px">操作人</th><td>' + esc(e.user) + ' · ' + esc(e.dept) + ' · ' + esc(e.role) + '</td></tr>' +
       '<tr><th>操作类型</th><td>' + esc(e.type) + '</td><th>结果</th><td>' + esc(e.result) + '</td></tr>' +
       '<tr><th>对象类型</th><td>' + esc(e.objType) + '</td><th>对象</th><td>' + esc(e.objName) + '</td></tr>' +
-      '<tr><th>对象 ID</th><td class="mono">' + esc(e.objId) + '</td><th>requestId</th><td class="mono">' + esc(e.requestId) + '</td></tr>' +
-      '<tr><th>来源 IP</th><td class="mono">' + esc(e.ip) + '</td><th>日志编号</th><td class="mono">' + esc(e.id) + '</td></tr>' +
-      '<tr><th>备注</th><td colspan="3">' + esc(e.note || '—') + '</td></tr>' +
+      '<tr><th>对象 ID</th><td class="mono">' + esc(e.objId) + '</td><th>来源系统</th><td>' + esc(e.sourceSystem) + '</td></tr>' +
+      '<tr><th>终端 / IP</th><td class="mono">' + esc(e.terminal) + ' · ' + esc(e.ip) + '</td><th>日志编号</th><td class="mono">' + esc(e.id) + '</td></tr>' +
+      '<tr><th>备注</th><td colspan="3">' + esc(maskAuditText(e.note || '—')) + '</td></tr>' +
+    '</tbody></table>' +
+    '<div style="margin-top:14px;font-size:12px;color:#64748b">追溯链路</div>' +
+    '<table class="mini-table" style="margin-top:6px"><tbody>' +
+      '<tr><th style="width:92px">traceId</th><td class="mono">' + esc(e.traceId) + '</td><th style="width:92px">eventId</th><td class="mono">' + esc(e.eventId) + '</td></tr>' +
+      '<tr><th>requestId</th><td class="mono">' + esc(e.requestId) + '</td><th>batchId</th><td class="mono">' + esc(e.batchId || '—') + '</td></tr>' +
+      '<tr><th>实例 ID</th><td class="mono">' + esc(e.instanceId || '—') + '</td><th>业务单号</th><td class="mono">' + esc(e.bizNo || '—') + '</td></tr>' +
+      '<tr><th>流程 Key</th><td class="mono">' + esc(e.processKey || '—') + '</td><th>节点 / 任务</th><td class="mono">' + esc((e.nodeId || '—') + ' / ' + (e.taskId || '—')) + '</td></tr>' +
     '</tbody></table>' +
     '<div style="margin-top:14px;font-size:12px;color:#64748b">变更摘要</div>' +
     '<table class="mini-table" style="margin-top:6px"><thead><tr><th style="width:90px">项目</th><th>变更前</th><th>变更后</th></tr></thead><tbody>' +
-      '<tr><td>状态 / 内容</td><td>' + esc(e.before || '—') + '</td><td>' + esc(e.after || '—') + '</td></tr>' +
+      '<tr><td>状态 / 内容</td><td>' + esc(maskAuditText(e.before || '—')) + '</td><td>' + esc(maskAuditText(e.after || '—')) + '</td></tr>' +
     '</tbody></table>' +
-    '<p class="hint" style="margin-top:10px">日志为追加写，界面不提供修改或删除入口。</p>');
+    failHtml +
+    '<div style="margin-top:14px;font-size:12px;color:#64748b">生命周期与完整性</div>' +
+    '<table class="mini-table" style="margin-top:6px"><tbody>' +
+      '<tr><th style="width:92px">记录状态</th><td>' + esc(e.state) + '</td><th style="width:92px">保留策略</th><td>' + esc(e.retention) + '</td></tr>' +
+      '<tr><th>法律冻结</th><td>' + (e.legalHold ? '是' : '否') + '</td><th>敏感级别</th><td>' + esc(e.sensitive) + '</td></tr>' +
+      '<tr><th>本条哈希</th><td class="mono" style="font-size:11px">' + esc(e.hash || '—') + '</td><th>前条哈希</th><td class="mono" style="font-size:11px">' + esc(e.prevHash || '—') + '</td></tr>' +
+    '</tbody></table>' +
+    '<p class="hint" style="margin-top:10px">日志只追加，界面不提供修改、删除入口；敏感字段已脱敏展示。</p>');
 }
 
 function resetAuditFilters() {
   document.getElementById('auditKw').value = '';
   document.getElementById('auditType').value = 'all';
+  document.getElementById('auditObj').value = 'all';
   document.getElementById('auditResult').value = 'all';
   document.getElementById('auditRange').value = 'all';
+  document.getElementById('auditTrace').value = '';
   renderAuditLogs();
 }
 
+function verifyAuditChain() {
+  var arr = AUDIT_LOGS.slice().sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
+  var prev = 'GENESIS', bad = 0;
+  arr.forEach(function (e) {
+    var h = auditHash([e.id, e.eventId, e.at, e.user, e.action, e.objType, e.objId, e.result, e.before, e.after, prev].join('|'));
+    if (e.prevHash !== prev || e.hash !== h) bad++;
+    prev = h;
+  });
+  if (!bad) toast('完整性校验通过：' + arr.length + ' 条日志哈希链一致');
+  else toast('完整性校验失败：' + bad + ' 条记录哈希不一致，请立即排查');
+}
+
+function auditCsvCell(v) {
+  var s = String(v == null ? '' : v);
+  if (/^[=+\-@]/.test(s)) s = "'" + s;
+  return '"' + maskAuditText(s).replace(/"/g, '""') + '"';
+}
+
 function exportAuditLogs() {
-  if (!canAuditExport()) return toast('审计角色仅可查看，不能导出');
+  if (!canAuditExport()) {
+    auditLog('审计', '导出操作日志', '日志', 'AUDIT-ALL', '操作日志', '审计角色无导出权限', '—', '未生成文件', '失败', { failCode: '权限不足', failReason: '审计员仅可查看，导出被权限策略拦截', sensitive: '敏感' });
+    return toast('审计角色仅可查看，不能导出');
+  }
   var rows = auditFilterRows();
-  if (!rows.length) return toast('暂无可导出的日志');
-  var head = ['操作时间', '操作人', '部门', '角色', '类型', '动作', '对象类型', '对象名称', '对象ID', '结果', 'IP', 'requestId', '备注', '变更前', '变更后'];
-  var lines = [head.join(',')];
+  if (!rows.length) {
+    auditLog('审计', '导出操作日志', '日志', 'AUDIT-ALL', '操作日志', '当前筛选结果为空', '—', '未生成文件', '失败', { failCode: '数据为空', failReason: '没有匹配的日志可导出' });
+    return toast('暂无可导出的日志');
+  }
+  var exportId = 'EXP-' + Date.now();
+  var watermark = '导出人：' + CURRENT_USER.name + '（工号 ' + (CURRENT_USER.empNo || 'BXL-1024') + '）｜时间：' + nowFull() + '｜' + exportId;
+  var head = ['操作时间', '操作人', '部门', '角色', '类型', '动作', '对象类型', '对象名称', '对象ID', '结果', '失败码', '失败原因', '终端', 'IP', 'requestId', 'traceId', 'eventId', 'batchId', '实例ID', '业务单号', '生命周期', '保留策略', '备注', '变更前', '变更后', '本条哈希'];
+  var lines = ['"# 操作日志导出"', '"# 水印：' + watermark + '"', head.map(auditCsvCell).join(',')];
   rows.forEach(function (e) {
-    lines.push([e.at, e.user, e.dept, e.role, e.type, e.action, e.objType, e.objName, e.objId, e.result, e.ip, e.requestId, e.note, e.before, e.after].map(function (v) {
-      return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-    }).join(','));
+    lines.push([e.at, e.user, e.dept, e.role, e.type, e.action, e.objType, e.objName, e.objId, e.result, e.failCode, e.failReason, e.terminal, e.ip, e.requestId, e.traceId, e.eventId, e.batchId, e.instanceId, e.bizNo, e.state, e.retention, e.note, e.before, e.after, e.hash].map(auditCsvCell).join(','));
   });
   var blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
   var a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = '操作日志_' + nowFull().slice(0, 10) + '.csv';
+  a.download = '操作日志_' + nowFull().slice(0, 10) + '_' + exportId + '.csv';
   a.click();
-  auditLog('审计', '导出操作日志', '日志', 'AUDIT-ALL', '操作日志', '导出 ' + rows.length + ' 条记录', '—', '共 ' + rows.length + ' 条', '成功');
-  toast('已导出 ' + rows.length + ' 条操作日志');
+  auditLog('审计', '导出操作日志', '日志', exportId, '操作日志', '导出 ' + rows.length + ' 条记录；水印：' + CURRENT_USER.name, '—', '共 ' + rows.length + ' 条', '成功');
+  toast('已导出 ' + rows.length + ' 条，文件含审计水印与脱敏字段');
 }
 
 /* 加载时合并跨页保存的实例与归档，并把种子实例写入共享存储 */
@@ -7399,6 +7566,7 @@ function hydrateFlowStore() {
     if (!AUDIT_LOGS.some(function (x) { return x.id === e.id; })) AUDIT_LOGS.push(e);
   });
   AUDIT_LOGS.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+  rebuildAuditHash();
 }
 
 function openArchivePreview(id) {
