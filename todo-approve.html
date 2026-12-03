@@ -666,6 +666,24 @@
       window.TODO_SAVE_INSTANCE(inst);
     }
 
+    function appendApprovalAudit(kind, it, comment) {
+      if (!window.TODO_APPEND_AUDIT) return;
+      var inst = findInstanceForItem(it) || {};
+      var d = new Date();
+      var p = function (n) { return n < 10 ? '0' + n : '' + n; };
+      var at = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+      var meName = window.todoMe();
+      var deptMap = { '张建国': '市场部', '李娜': '商务部', '陈曦': '法务部', '王强': '法务部', '刘洋': '行政部', '周敏': '质量部' };
+      window.TODO_APPEND_AUDIT({
+        id: 'LG-' + Date.now() + '-' + Math.floor(Math.random() * 90 + 10),
+        at: at, user: meName, dept: deptMap[meName] || it.dept || '—', role: '审批人',
+        type: '运行', action: kind, objType: '实例',
+        objId: inst.id || it.instanceId || it.docNo, objName: it.title,
+        result: '成功', ip: '10.12.9.21', requestId: it.docNo || '—',
+        note: comment || '', before: '节点：' + (it.node || '—'), after: '结果：' + (it.status || kind)
+      });
+    }
+
     function doAct(kind) {
       if (kind === '暂存') { toast('已暂存，稍后可继续办理'); return; }
       var c = (document.getElementById('apComment').value || '').trim();
@@ -712,6 +730,7 @@
       }
       if (item.modify) item.modify.unshift({ by: me, time: nowStr(), field: '处理结果', from: '待我审批', to: item.status });
       window.TODO_SAVE_ITEM(item);
+      appendApprovalAudit(kind, item, c);
       render();
       toast(hasCo || parentCo ? '已同意，单据会签中，等待其他会签人完成审批' : '已' + kind + '，单据状态已更新');
     }

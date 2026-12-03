@@ -296,6 +296,19 @@ window.TODO_SAVE_ITEM = function (it) {
     all[a.id] = a;
     writeStore(AKEY, all);
   };
+  /* ===== 操作日志跨页共享存储（追加写，不覆盖） ===== */
+  var AUKEY = 'bxl_audit_logs_v1';
+  window.TODO_GET_AUDIT = function () {
+    try { return JSON.parse(localStorage.getItem(AUKEY) || '[]') || []; } catch (e) { return []; }
+  };
+  window.TODO_APPEND_AUDIT = function (entry) {
+    if (!entry || !entry.id) return;
+    try {
+      var all = window.TODO_GET_AUDIT();
+      all.unshift(entry);
+      localStorage.setItem(AUKEY, JSON.stringify(all.slice(0, 500)));
+    } catch (e) {}
+  };
   /* ===== 新建单据草稿 ===== */
   var DKEY = 'bxl_flow_drafts_v1';
   window.TODO_GET_DRAFTS = function () { return readStore(DKEY); };
@@ -328,6 +341,7 @@ window.TODO_SAVE_ITEM = function (it) {
       localStorage.removeItem(KEY);
       localStorage.removeItem(IKEY);
       localStorage.removeItem(AKEY);
+      localStorage.removeItem(AUKEY);
       localStorage.removeItem(DKEY);
     } catch (e) {}
     location.reload();

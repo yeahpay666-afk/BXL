@@ -16,6 +16,10 @@ button { cursor: pointer; border: none; outline: none; font-family: inherit; }
 input, select, textarea { outline: none; font-family: inherit; }
 
 body.user-mode .side { display: none; }
+body.auditor-mode .side-item[data-page="form"],
+body.auditor-mode .side-item[data-page="model"],
+body.auditor-mode .side-item[data-page="rule"],
+body.auditor-mode .side-item[data-page="scope"] { display: none; }
 body.user-mode .main { margin-left: 0; }
 
 /* 顶部导航 */
@@ -1016,6 +1020,7 @@ tbody tr:hover td { background: #fafbfc; }
     <div class="side-item" data-page="rule" onclick="switchPage('rule','规则与事件')">规则与事件</div>
     <div class="side-item" data-page="archive" onclick="switchPage('archive','归档管理')">归档管理</div>
     <div class="side-item" data-page="scope" onclick="switchPage('scope','权限范围')">权限范围</div>
+    <div class="side-item" data-page="audit" onclick="switchPage('audit','操作日志')">操作日志</div>
   </aside>
 
   <main class="main">
@@ -1257,7 +1262,6 @@ tbody tr:hover td { background: #fafbfc; }
           <div class="page-desc">中台流程实例结束后按配置的归档规则自动生成只读存档，支持检索、预览与下载；未命中规则的实例标记为未归档。业务系统存量单据暂不迁入。</div>
         </div>
         <div class="page-actions">
-          <button class="btn" onclick="gotoArchiveRules()">归档规则</button>
           <button class="btn" onclick="exportArchiveList()">导出清单</button>
         </div>
       </div>
@@ -1291,6 +1295,49 @@ tbody tr:hover td { background: #fafbfc; }
           <tbody id="scopeBody"></tbody>
         </table>
         <div class="pager" id="scopePager"></div>
+      </div>
+    </section>
+
+    <!-- 操作日志 -->
+    <section class="page" id="page-audit">
+      <div class="page-head">
+        <div>
+          <div class="page-title">操作日志</div>
+          <div class="page-desc">记录流程中心配置、运行、权限与归档操作，仅追加不修改，供审计追溯。</div>
+        </div>
+        <div class="page-actions">
+          <button class="btn" id="auditExportBtn" onclick="exportAuditLogs()">导出 CSV</button>
+        </div>
+      </div>
+      <div class="toolbar" style="flex-wrap:wrap">
+        <div class="search-box" style="width:320px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input id="auditKw" placeholder="操作人 / 对象 / 单号 / requestId" oninput="renderAuditLogs()"></div>
+        <select class="select" id="auditType" onchange="renderAuditLogs()">
+          <option value="all">全部类型</option>
+          <option value="配置">配置</option>
+          <option value="运行">运行</option>
+          <option value="权限">权限</option>
+          <option value="归档">归档</option>
+        </select>
+        <select class="select" id="auditResult" onchange="renderAuditLogs()">
+          <option value="all">全部结果</option>
+          <option value="成功">成功</option>
+          <option value="失败">失败</option>
+        </select>
+        <select class="select" id="auditRange" onchange="renderAuditLogs()">
+          <option value="all">全部时间</option>
+          <option value="today">今天</option>
+          <option value="7">近 7 天</option>
+          <option value="30">近 30 天</option>
+        </select>
+        <button class="btn" onclick="resetAuditFilters()">重置</button>
+      </div>
+      <div class="muted" id="auditCount" style="font-size:12px;margin-bottom:8px"></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th style="width:150px">操作时间</th><th>操作人</th><th>类型</th><th>操作对象</th><th>动作</th><th>结果</th><th>IP</th><th style="width:80px">操作</th></tr></thead>
+          <tbody id="auditBody"></tbody>
+        </table>
+        <div class="pager" id="auditPager"></div>
       </div>
     </section>
 <!--PAGES-->
@@ -1743,6 +1790,7 @@ function switchPage(key, label) {
   else if (key === 'overview') renderInstance();
   else if (key === 'definition') renderDefinition();
   else if (key === 'archive') { renderArchiveFilters(); renderArchives(); }
+  else if (key === 'audit') renderAuditLogs();
 }
 
 function toggleSideGroup(el) {
@@ -1902,6 +1950,7 @@ function publishModel(id) {
   if (!canManageFlow()) return toast('暂无权限');
   var m = MODELS.find(function (x) { return x.id === id; });
   if (!m) return;
+  var prevState = m.state;
   if (ensureFormBindings(m).length && !formBindingsReady(m)) {
     return toast('存在已停用的关联表单，请先启用或更换后再发布');
   }
@@ -1934,6 +1983,7 @@ function publishModel(id) {
   deployModel(m);
   renderModel();
   renderDefinition();
+  auditLog('配置', '发布流程', '流程', m.key, m.name, '发布 ' + m.ver + '，生成定义 ' + m.key, '状态：' + prevState, '状态：已发布');
   toast('「' + m.name + '」已发布 ' + m.ver + '，生成定义 ' + m.key);
   showPublishResult(m);
 }
@@ -1949,6 +1999,7 @@ function suspendModel(id) {
   renderModel();
   renderDefinition();
   renderInstance();
+  auditLog('配置', '挂起流程', '流程', m.key, m.name, '组织架构调整期间暂停发起', '状态：已发布', '状态：已挂起');
   toast('「' + m.name + '」已挂起：不可发起新实例，在途实例已暂停；恢复后继续流转');
 }
 
@@ -1963,6 +2014,7 @@ function resumeModel(id) {
   renderModel();
   renderDefinition();
   renderInstance();
+  auditLog('配置', '恢复流程', '流程', m.key, m.name, '恢复流程发起与在途实例流转', '状态：已挂起', '状态：已发布');
   toast('「' + m.name + '」已恢复，可发起新实例，暂停的实例已继续流转');
 }
 
@@ -1975,6 +2027,7 @@ function offlineModel(id) {
   syncDefState(m, '停用');
   renderModel();
   renderDefinition();
+  auditLog('配置', '停用流程', '流程', m.key, m.name, '停用为终态，如需恢复需发布新版本', '状态：已发布', '状态：已停用');
   toast('「' + m.name + '」已停用：不可发起新实例，在途实例继续办完；停用为终态，如需恢复请发布新版本');
 }
 
@@ -2046,7 +2099,57 @@ function unfreezeInstancesOf(defName) {
 var USER_MODE = /[?&]user=1\b/.test(location.search);
 
 /* 当前登录人（原型固定）：用于校验表单使用范围 */
+var AUDITOR_MODE = /[?&]auditor=1/.test(location.search);
 var CURRENT_USER = { name: '张建国', dept: '市场部', deptPath: ['营销中心', '市场部'], roles: ['流程管理员', '部门负责人'] };
+if (AUDITOR_MODE) {
+  CURRENT_USER = { name: '周敏', dept: '审计部', deptPath: ['审计部'], roles: ['审计员'] };
+}
+
+/* ===== 操作日志（审计）===== */
+var AUDIT_LOGS = [
+  { id: 'LG-20261202-001', at: '2026-12-02 17:42:18', user: '张建国', dept: '市场部', role: '流程管理员', type: '配置', action: '发布流程', objType: '流程', objId: '中台-合同评审', objName: '中台-合同评审', result: '成功', ip: '10.12.8.36', requestId: '—', note: '发布 v3，生成定义 flow_contract', before: '状态：草稿', after: '状态：已发布' },
+  { id: 'LG-20261202-002', at: '2026-12-02 17:35:02', user: '李娜', dept: '法务部', role: '审批人', type: '运行', action: '同意', objType: '实例', objId: 'PI-20261127-0011', objName: '办公租赁付款申请', result: '成功', ip: '10.12.9.21', requestId: 'SQSQ-20261127-0002', note: '部门审核通过', before: '节点：部门审核', after: '节点：结束' },
+  { id: 'LG-20261202-003', at: '2026-12-02 17:20:44', user: '张建国', dept: '市场部', role: '流程管理员', type: '运行', action: '终止实例', objType: '实例', objId: 'PI-20261127-0010', objName: '供应商引入申请', result: '成功', ip: '10.12.8.36', requestId: 'GYS-20261127-0001', note: '供应商资质不满足要求', before: '状态：运行中', after: '状态：已终止' },
+  { id: 'LG-20261202-004', at: '2026-12-02 16:58:10', user: '张建国', dept: '市场部', role: '流程管理员', type: '归档', action: '自动归档', objType: '归档', objId: 'AR-20261202-0012', objName: '办公租赁付款申请', result: '成功', ip: '10.12.8.36', requestId: 'SQSQ-20261127-0002', note: '命中规则：流程结束自动归档', before: '—', after: '保留期：3 年' },
+  { id: 'LG-20261202-005', at: '2026-12-02 16:22:37', user: '王强', dept: '采购部', role: '发起人', type: '运行', action: '发起', objType: '实例', objId: 'PI-20261202-0014', objName: '采购订单审批', result: '成功', ip: '10.12.7.18', requestId: 'CGDD-20261202-0005', note: '金额 86,000 元', before: '—', after: '状态：运行中' },
+  { id: 'LG-20261202-006', at: '2026-12-02 15:47:55', user: '张建国', dept: '市场部', role: '流程管理员', type: '权限', action: '修改授权', objType: '授权', objId: '财务部', objName: '财务部', result: '成功', ip: '10.12.8.36', requestId: '—', note: '可发起范围调整', before: '可发起：8 个流程', after: '可发起：5 个流程' },
+  { id: 'LG-20261202-007', at: '2026-12-02 15:12:09', user: '张建国', dept: '市场部', role: '流程管理员', type: '配置', action: '挂起流程', objType: '流程', objId: '中台-员工入职', objName: '中台-员工入职', result: '成功', ip: '10.12.8.36', requestId: '—', note: '组织架构调整期间暂停发起', before: '状态：已发布', after: '状态：已挂起' },
+  { id: 'LG-20261202-008', at: '2026-12-02 14:36:21', user: '张建国', dept: '市场部', role: '流程管理员', type: '配置', action: '保存规则', objType: '规则', objId: 'ar1', objName: '流程结束自动归档', result: '成功', ip: '10.12.8.36', requestId: '—', note: '启用', before: '保留期：3 年', after: '保留期：3 年' },
+  { id: 'LG-20261202-009', at: '2026-12-02 14:05:48', user: '李娜', dept: '法务部', role: '审批人', type: '运行', action: '退回', objType: '实例', objId: 'PI-20261128-0012', objName: '合同评审申请', result: '成功', ip: '10.12.9.21', requestId: 'HT-20261128-0003', note: '请补充对方盖章页', before: '节点：法务审核', after: '节点：发起人' },
+  { id: 'LG-20261202-010', at: '2026-12-02 11:28:33', user: '张建国', dept: '市场部', role: '流程管理员', type: '配置', action: '发布表单', objType: '表单', objId: 'form_contract', objName: '合同评审申请表', result: '成功', ip: '10.12.8.36', requestId: '—', note: '发布 v3', before: '状态：草稿', after: '状态：启用' },
+  { id: 'LG-20261202-011', at: '2026-12-02 10:54:16', user: '周敏', dept: '审计部', role: '审计员', type: '归档', action: '导出清单', objType: '归档', objId: 'ARC-ALL', objName: '归档清单', result: '成功', ip: '10.12.6.9', requestId: '—', note: '导出 2026-11 月归档清单', before: '—', after: '共 42 条' },
+  { id: 'LG-20261202-012', at: '2026-12-02 09:41:07', user: '王强', dept: '采购部', role: '发起人', type: '运行', action: '撤回', objType: '实例', objId: 'PI-20261128-0013', objName: '采购订单审批', result: '成功', ip: '10.12.7.18', requestId: 'CGDD-20261128-0004', note: '金额填写错误', before: '状态：运行中', after: '状态：已终止' },
+  { id: 'LG-20261201-013', at: '2026-12-01 18:12:40', user: '张建国', dept: '市场部', role: '流程管理员', type: '权限', action: '新建授权', objType: '授权', objId: '采购部', objName: '采购部', result: '成功', ip: '10.12.8.36', requestId: '—', note: '可发起采购类流程', before: '—', after: '可发起：3 个流程' },
+  { id: 'LG-20261201-014', at: '2026-12-01 16:33:25', user: '张建国', dept: '市场部', role: '流程管理员', type: '配置', action: '复制版本', objType: '流程', objId: '中台-费用预支', objName: '中台-费用预支', result: '成功', ip: '10.12.8.36', requestId: '—', note: '复制 v2 生成 v3 草稿', before: '当前版本：v2', after: '草稿版本：v3' },
+  { id: 'LG-20261201-015', at: '2026-12-01 15:08:11', user: '李娜', dept: '法务部', role: '审批人', type: '运行', action: '驳回', objType: '实例', objId: 'PI-20261130-0015', objName: '印章借用申请', result: '失败', ip: '10.12.9.21', requestId: 'YJ-20261130-0001', note: '缺少用印事由附件，操作未提交', before: '节点：法务审核', after: '节点：法务审核' },
+  { id: 'LG-20261201-016', at: '2026-12-01 14:26:02', user: '张建国', dept: '市场部', role: '流程管理员', type: '归档', action: '补归档', objType: '归档', objId: 'AR-20261201-0008', objName: '供应商引入申请', result: '成功', ip: '10.12.8.36', requestId: 'GYS-20261129-0002', note: '未命中规则，人工补归档', before: '—', after: '保留期：永久' }
+];
+
+function nowFull() {
+  var d = new Date();
+  var p = function (n) { return n < 10 ? '0' + n : '' + n; };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+}
+
+function auditLog(type, action, objType, objId, objName, note, before, after, result) {
+  var e = {
+    id: 'LG-' + Date.now() + '-' + Math.floor(Math.random() * 90 + 10),
+    at: nowFull(),
+    user: CURRENT_USER.name, dept: CURRENT_USER.dept,
+    role: AUDITOR_MODE ? '审计员' : (canManageFlow() ? '流程管理员' : '发起人'),
+    type: type, action: action, objType: objType, objId: objId || '—', objName: objName || objId || '—',
+    result: result || '成功', ip: '10.12.8.36', requestId: objId || '—',
+    note: note || '', before: before || '—', after: after || '—'
+  };
+  AUDIT_LOGS.unshift(e);
+  if (window.TODO_APPEND_AUDIT) window.TODO_APPEND_AUDIT(e);
+  var page = document.getElementById('page-audit');
+  if (page && page.classList.contains('active')) renderAuditLogs();
+  return e;
+}
+
+function canAuditView() { return canManageFlow() || AUDITOR_MODE; }
+function canAuditExport() { return canManageFlow() && !AUDITOR_MODE; }
 
 /* 表单使用范围：未配置或「全员」时放行；指定部门 / 人员 / 角色命中即放行，排除对象优先 */
 function scopeAllowsStart(formName) {
@@ -2816,6 +2919,7 @@ function submitStartFlow() {
   if (window.TODO_SAVE_INSTANCE) window.TODO_SAVE_INSTANCE(inst);
   /* 同一单据写入「我的流程 - 我发起的」，并给当前节点审批人生成待办 */
   pushTodoOfStart(insId, bizNo, docName, docType, nodeName, values, amount, bind, nodes);
+  auditLog('运行', '发起', '实例', insId, docName, '单据 ' + bizNo + '，当前节点：' + nodeName, '—', '状态：运行中');
   /* 草稿提交后清理草稿单据，避免「我发起的」出现重复记录 */
   var wasDraft = !!_editingDraft;
   if (_editingDraft) {
@@ -2949,17 +3053,20 @@ function confirmInstanceAction() {
     renderArchives();
     closeDrawer();
     renderInstance();
+    auditLog('运行', '终止实例', '实例', i.id, i.docName || i.biz, reason, '状态：运行中', '状态：已终止');
     toast('实例 ' + i.id + ' 已终止：' + reason);
     return;
   }
   if (st.act === 'transfer') {
     var sel = window._transferSel || [];
     if (!sel.length) return toast('请选择转办处理人');
+    var oldHandler = i.handler;
     i.handler = sel[0].split('-')[0];
     persistInstance(i);
     window._transferSel = [];
     closeDrawer();
     renderInstance();
+    auditLog('运行', '转办', '实例', i.id, i.docName || i.biz, '转办给 ' + sel[0], '处理人：' + oldHandler, '处理人：' + sel[0]);
     toast('实例 ' + i.id + ' 已转办给 ' + sel[0]);
     return;
   }
@@ -2970,6 +3077,7 @@ function confirmInstanceAction() {
     renderDefinition();
     closeDrawer();
     renderInstance();
+    auditLog('运行', '挂起实例', '实例', i.id, i.docName || i.biz, '管理员手动挂起', '状态：运行中', '状态：已挂起');
     toast('实例 ' + i.id + ' 已挂起，可随时恢复');
     return;
   }
@@ -2985,6 +3093,7 @@ function confirmInstanceAction() {
     renderDefinition();
     closeDrawer();
     renderInstance();
+    auditLog('运行', '恢复实例', '实例', i.id, i.docName || i.biz, '管理员恢复实例流转', '状态：已挂起', '状态：运行中');
     toast('实例 ' + i.id + ' 已恢复，继续流转');
   }
 }
@@ -3118,6 +3227,7 @@ function publishFormItem(name) {
     vs.unshift({ ver: f.ver, status: 'current', at: '11-30 15:20', by: '叶佩', fields: f.fields, note: '发布当前版本' });
   }
   renderForm();
+  auditLog('配置', '发布表单', '表单', f.key, f.name, '发布 ' + f.ver, '状态：草稿', '状态：启用');
   toast('「' + name + '」已发布启用 ' + f.ver + '，可被流程建模引用');
 }
 
@@ -3126,6 +3236,7 @@ function offlineFormItem(name) {
   if (!f) return;
   f.state = '已停用';
   renderForm();
+  auditLog('配置', '停用表单', '表单', f.key, f.name, '停用后不可被新流程引用', '状态：启用', '状态：已停用');
   toast('「' + name + '」已停用：不可被新流程引用，在途流程仍按原表单展示');
 }
 
@@ -3134,6 +3245,7 @@ function onlineFormItem(name) {
   if (!f) return;
   f.state = '启用';
   renderForm();
+  auditLog('配置', '启用表单', '表单', f.key, f.name, '恢复被流程引用', '状态：已停用', '状态：启用');
   toast('「' + name + '」已启用，可继续被流程引用');
 }
 
@@ -3403,6 +3515,7 @@ function doDefExport() {
   a.click();
   a.remove();
   setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  auditLog('配置', '导出流程包', '流程', d.key, d.name, '导出 ' + d.ver, '—', d.name + '-' + d.ver + '.json');
   closeDrawer();
   toast('已导出「' + d.name + '」流程包 ' + d.ver);
 }
@@ -3567,11 +3680,13 @@ function saveScopeForm() {
     create: document.getElementById('scCreateCnt').value || '0',
     admin: document.getElementById('scAdmin').checked ? '是' : '否'
   };
-  if (_scopeEditIdx === null) SCOPES.unshift(item);
+  var isNew = _scopeEditIdx === null;
+  if (isNew) SCOPES.unshift(item);
   else SCOPES[_scopeEditIdx] = item;
   renderScopes();
   closeDrawer();
-  toast(_scopeEditIdx === null ? '已新建授权「' + obj + '」' : '已保存授权「' + obj + '」');
+  auditLog('权限', isNew ? '新建授权' : '修改授权', '授权', obj, obj, '可见 ' + item.visible + ' / 可发起 ' + item.create, '—', (item.admin === '是' ? '流程管理员' : '普通授权'));
+  toast(isNew ? '已新建授权「' + obj + '」' : '已保存授权「' + obj + '」');
   _scopeEditIdx = null;
 }
 
@@ -4074,6 +4189,7 @@ function saveArchiveRule() {
     ARCHIVE_RULES.push(data);
   }
   closeArchiveRule();
+  auditLog('配置', arcEditId ? '编辑归档规则' : '新建归档规则', '规则', data.id, data.name, '触发：' + data.trigger + '，保留：' + data.keep, '—', data.enabled ? '启用' : '停用');
   renderArchiveRules();
   toast(arcEditId ? '归档规则已更新' : '归档规则已保存并启用');
   arcEditId = null;
@@ -5603,6 +5719,7 @@ function publishFormVersion(ver) {
   var f = FORMS.filter(function (x) { return x.key === FORM_META.key; })[0];
   if (f) f.ver = ver;
   updateFdMeta();
+  auditLog('配置', '发布表单版本', '表单', FORM_META.key, FORM_META.name || FORM_META.key, '发布版本 ' + ver, '版本：草稿', '版本：' + ver);
   openFormVersions();
   toast('表单版本 ' + ver + ' 已发布，成为当前版本');
 }
@@ -6346,6 +6463,7 @@ function saveForm() {
   }
   closeFormDesigner();
   renderForm();
+  auditLog('配置', '保存表单', '表单', FORM_META.key, name, '保存并发布 ' + target, '版本：' + (draft ? draft.ver : '—'), '版本：' + target);
   toast('表单已保存并发布 ' + target + '，可在版本记录中查看历史');
 }
 
@@ -7143,9 +7261,115 @@ function ensureArchivesForEnded() {
     if (!a) return;
     ARCHIVES.unshift(a);
     if (window.TODO_SAVE_ARCHIVE) window.TODO_SAVE_ARCHIVE(a);
+    auditLog('归档', '自动归档', '归档', a.id, a.title, '命中规则：' + a.rule, '—', '保留期：' + a.keep, '成功');
     added = true;
   });
   return added;
+}
+
+/* ===== 操作日志渲染 ===== */
+function auditFilterRows() {
+  var kw = (document.getElementById('auditKw').value || '').trim().toLowerCase();
+  var type = document.getElementById('auditType').value;
+  var result = document.getElementById('auditResult').value;
+  var range = document.getElementById('auditRange').value;
+  var now = new Date();
+  var start = null;
+  if (range === 'today') start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  else if (range === '7' || range === '30') start = new Date(now.getTime() - parseInt(range, 10) * 86400000);
+  return AUDIT_LOGS.filter(function (e) {
+    if (type !== 'all' && e.type !== type) return false;
+    if (result !== 'all' && e.result !== result) return false;
+    if (start) {
+      var t = new Date(String(e.at).replace(/-/g, '/'));
+      if (isNaN(t.getTime()) || t < start) return false;
+    }
+    if (kw) {
+      var s = [e.user, e.dept, e.objName, e.objId, e.requestId, e.action].join(' ').toLowerCase();
+      if (s.indexOf(kw) === -1) return false;
+    }
+    return true;
+  });
+}
+
+function auditTypeStyle(type) {
+  if (type === '配置') return 'background:#e8f0fe;color:#2563eb';
+  if (type === '运行') return 'background:#e7f6ee;color:#15803d';
+  if (type === '权限') return 'background:#f3e8ff;color:#7e22ce';
+  if (type === '归档') return 'background:#fff2e0;color:#b45309';
+  return 'background:#eef2f7;color:#475569';
+}
+
+function renderAuditLogs() {
+  if (!canAuditView()) return;
+  var rows = auditFilterRows();
+  document.getElementById('auditCount').textContent = '共 ' + rows.length + ' 条操作记录';
+  var body = document.getElementById('auditBody');
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="8" class="empty">未找到匹配的操作日志</td></tr>';
+    paginate('auditBody', 'auditPager', 'audit');
+    return;
+  }
+  body.innerHTML = rows.map(function (e) {
+    return '<tr>' +
+      '<td class="mono" style="font-size:12px">' + esc(e.at) + '</td>' +
+      '<td><div>' + esc(e.user) + '</div><div class="muted" style="font-size:11px">' + esc(e.dept) + ' · ' + esc(e.role) + '</div></td>' +
+      '<td><span style="display:inline-block;padding:1px 7px;border-radius:3px;font-size:11px;' + auditTypeStyle(e.type) + '">' + esc(e.type) + '</span></td>' +
+      '<td><div>' + esc(e.objName) + '</div><div class="muted" style="font-size:11px">' + esc(e.objType) + ' · ' + esc(e.objId) + '</div></td>' +
+      '<td>' + esc(e.action) + '</td>' +
+      '<td style="color:' + (e.result === '成功' ? '#15803d' : '#b42318') + '">' + esc(e.result) + '</td>' +
+      '<td class="mono" style="font-size:12px">' + esc(e.ip) + '</td>' +
+      '<td><button class="btn-link" onclick="openAuditDetail(\'' + e.id + '\')">详情</button></td>' +
+    '</tr>';
+  }).join('');
+  paginate('auditBody', 'auditPager', 'audit');
+}
+
+function openAuditDetail(id) {
+  var e = AUDIT_LOGS.filter(function (x) { return x.id === id; })[0];
+  if (!e) return;
+  simpleDrawer('操作日志 · ' + e.id, e.objName + ' · ' + e.action,
+    '<table class="mini-table"><tbody>' +
+      '<tr><th style="width:92px">操作时间</th><td class="mono">' + esc(e.at) + '</td><th style="width:92px">操作人</th><td>' + esc(e.user) + ' · ' + esc(e.dept) + ' · ' + esc(e.role) + '</td></tr>' +
+      '<tr><th>操作类型</th><td>' + esc(e.type) + '</td><th>结果</th><td>' + esc(e.result) + '</td></tr>' +
+      '<tr><th>对象类型</th><td>' + esc(e.objType) + '</td><th>对象</th><td>' + esc(e.objName) + '</td></tr>' +
+      '<tr><th>对象 ID</th><td class="mono">' + esc(e.objId) + '</td><th>requestId</th><td class="mono">' + esc(e.requestId) + '</td></tr>' +
+      '<tr><th>来源 IP</th><td class="mono">' + esc(e.ip) + '</td><th>日志编号</th><td class="mono">' + esc(e.id) + '</td></tr>' +
+      '<tr><th>备注</th><td colspan="3">' + esc(e.note || '—') + '</td></tr>' +
+    '</tbody></table>' +
+    '<div style="margin-top:14px;font-size:12px;color:#64748b">变更摘要</div>' +
+    '<table class="mini-table" style="margin-top:6px"><thead><tr><th style="width:90px">项目</th><th>变更前</th><th>变更后</th></tr></thead><tbody>' +
+      '<tr><td>状态 / 内容</td><td>' + esc(e.before || '—') + '</td><td>' + esc(e.after || '—') + '</td></tr>' +
+    '</tbody></table>' +
+    '<p class="hint" style="margin-top:10px">日志为追加写，界面不提供修改或删除入口。</p>');
+}
+
+function resetAuditFilters() {
+  document.getElementById('auditKw').value = '';
+  document.getElementById('auditType').value = 'all';
+  document.getElementById('auditResult').value = 'all';
+  document.getElementById('auditRange').value = 'all';
+  renderAuditLogs();
+}
+
+function exportAuditLogs() {
+  if (!canAuditExport()) return toast('审计角色仅可查看，不能导出');
+  var rows = auditFilterRows();
+  if (!rows.length) return toast('暂无可导出的日志');
+  var head = ['操作时间', '操作人', '部门', '角色', '类型', '动作', '对象类型', '对象名称', '对象ID', '结果', 'IP', 'requestId', '备注', '变更前', '变更后'];
+  var lines = [head.join(',')];
+  rows.forEach(function (e) {
+    lines.push([e.at, e.user, e.dept, e.role, e.type, e.action, e.objType, e.objName, e.objId, e.result, e.ip, e.requestId, e.note, e.before, e.after].map(function (v) {
+      return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    }).join(','));
+  });
+  var blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '操作日志_' + nowFull().slice(0, 10) + '.csv';
+  a.click();
+  auditLog('审计', '导出操作日志', '日志', 'AUDIT-ALL', '操作日志', '导出 ' + rows.length + ' 条记录', '—', '共 ' + rows.length + ' 条', '成功');
+  toast('已导出 ' + rows.length + ' 条操作日志');
 }
 
 /* 加载时合并跨页保存的实例与归档，并把种子实例写入共享存储 */
@@ -7169,6 +7393,12 @@ function hydrateFlowStore() {
   });
   INSTANCES.forEach(persistInstance);
   ensureArchivesForEnded();
+  var logs = window.TODO_GET_AUDIT ? window.TODO_GET_AUDIT() : [];
+  logs.forEach(function (e) {
+    if (!e || !e.id) return;
+    if (!AUDIT_LOGS.some(function (x) { return x.id === e.id; })) AUDIT_LOGS.push(e);
+  });
+  AUDIT_LOGS.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
 }
 
 function openArchivePreview(id) {
@@ -7251,12 +7481,6 @@ function returnFromRule() {
   switchPage(k, l || '');
 }
 
-function gotoArchiveRules() {
-  switchPage('rule', '规则与事件');
-  var el = document.querySelector('#page-rule .d-tab[data-rule="archive"]');
-  if (el) switchRuleTab(el, 'archive');
-}
-
 function exportArchiveList() {
   var lines = ['归档编号,单据编号,单据名称,流程,版本,发起人,部门,归档时间,页数,大小,保留期'];
   ARCHIVES.forEach(function (a) {
@@ -7264,6 +7488,7 @@ function exportArchiveList() {
       a.pages, archiveSize(a.kb), a.keep].join(','));
   });
   downloadText('归档文件清单.csv', lines.join('\r\n'));
+  auditLog('归档', '导出清单', '归档', 'ARC-ALL', '归档清单', '导出 ' + ARCHIVES.length + ' 条归档记录', '—', '共 ' + ARCHIVES.length + ' 条');
   toast('已导出 ' + ARCHIVES.length + ' 条归档记录');
 }
 
@@ -7332,6 +7557,11 @@ function gotoPage(key, p) {
 
 (function init() {
   hydrateFlowStore();
+  if (AUDITOR_MODE) document.body.classList.add('auditor-mode');
+  if (!canAuditExport()) {
+    var aeb = document.getElementById('auditExportBtn');
+    if (aeb) aeb.style.display = 'none';
+  }
   var cats = [];
   MODELS.forEach(function (m) { if (cats.indexOf(m.cat) === -1) cats.push(m.cat); });
   var catSel = document.getElementById('mdCat');
