@@ -148,6 +148,17 @@
       background: #f1f5f9;
       color: var(--text-primary);
     }
+    .modal-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .modal-text-btn {
+      font-size: 13px;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .modal-text-btn:hover { color: var(--primary-color); }
     .modal-body {
       padding: 24px;
       flex: 1;
@@ -1774,10 +1785,12 @@
     <div class="modal modal-lg">
       <div class="modal-header">
         <div class="modal-title" id="studyDetailTitle">学习明细</div>
-        <div class="modal-close" onclick="closeStudyDetail()">✕</div>
+        <div class="modal-head-actions">
+          <span class="modal-text-btn" onclick="closeStudyDetail()">关闭</span>
+          <span class="modal-text-btn" onclick="downloadStudyDetail()">下载</span>
+        </div>
       </div>
       <div class="modal-body">
-        <div class="detail-summary" id="studyDetailSummary"></div>
         <div style="overflow-x:auto;">
           <table class="table">
             <thead>
@@ -1788,7 +1801,6 @@
                 <th>岗位</th>
                 <th>学习状态</th>
                 <th style="text-align:center;">课时</th>
-                <th style="min-width:130px;">学习进度</th>
                 <th style="text-align:center;">积分</th>
                 <th>学习时长</th>
                 <th>最近学习时间</th>
@@ -1801,10 +1813,6 @@
           <div class="pagination-info" id="studyDetailPageInfo"></div>
           <span id="studyDetailPager" style="display:flex;gap:8px;"></span>
         </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-outline" onclick="closeStudyDetail()">关闭</button>
-        <button class="btn btn-primary" onclick="downloadStudyDetail()">⬇ 下载明细（Excel）</button>
       </div>
     </div>
   </div>
@@ -1913,8 +1921,6 @@
     function openStudyDetail(courseName, total, lessons) {
       if (lessons == null) lessons = 0;
       document.getElementById('studyDetailTitle').textContent = '学习明细 — ' + courseName;
-      document.getElementById('studyDetailSummary').innerHTML =
-        '课程「' + courseName + '」共 <b>' + total + '</b> 人学习，以下为该课程员工学习明细（原型演示数据）';
       var h = detailHash(courseName);
       var rows = detailEmployees.map(function(e, i) {
         var st = STUDY_STATUS_PATTERN[(h + i) % STUDY_STATUS_PATTERN.length];
@@ -1924,7 +1930,6 @@
           : (st === '学习中' ? (15 + ((h + i * 11) % 90)) + '分钟' : '—');
         var time = st === '未开始' ? '—'
           : '2025-01-' + pad2(8 + ((h + i * 3) % 20)) + ' ' + pad2(9 + ((h + i) % 9)) + ':' + pad2((h + i * 13) % 60);
-        var color = progress >= 100 ? '#16a34a' : (progress > 0 ? '#d97706' : '#94a3b8');
         // 积分 = 已学课时 × 每课时积分（按进度折算已学课时）
         var doneLessons = Math.round(lessons * progress / 100);
         var points = doneLessons * getPointsPerLesson();
@@ -1935,12 +1940,6 @@
           '<td>' + e.pos + '</td>' +
           '<td>' + st + '</td>' +
           '<td style="text-align:center;">共 ' + lessons + ' 课时</td>' +
-          '<td><div style="display:flex;align-items:center;gap:8px;">' +
-            '<div style="flex:1;height:6px;background:#e2e8f0;border-radius:3px;overflow:hidden;min-width:60px;">' +
-              '<div style="width:' + progress + '%;height:100%;background:' + color + ';"></div>' +
-            '</div>' +
-            '<span style="font-size:12px;color:' + color + ';min-width:34px;">' + progress + '%</span>' +
-          '</div></td>' +
           '<td style="text-align:center;">' + points + ' 分</td>' +
           '<td>' + duration + '</td>' +
           '<td>' + time + '</td>' +
