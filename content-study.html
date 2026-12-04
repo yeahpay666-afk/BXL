@@ -957,6 +957,167 @@
 
 /* ===== 二级导航 ===== */
 
+    /* ===== 数据分析Tab ===== */
+    .an-filter-bar {
+      display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px;
+      background: #fff; border: 1px solid var(--border-color); border-radius: 10px;
+      padding: 14px 16px; margin-bottom: 16px;
+    }
+    .an-filter-item { display: flex; flex-direction: column; gap: 6px; }
+    .an-filter-label { font-size: 12px; color: var(--text-muted); }
+    .an-select {
+      height: 32px; min-width: 120px; padding: 0 10px; border: 1px solid var(--border-color);
+      border-radius: 6px; background: #fff; color: var(--text-primary); font-size: 13px;
+    }
+    .an-filter-actions { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+    .an-updated { font-size: 12px; color: var(--text-muted); }
+    .an-ms { position: relative; }
+    .an-ms-trigger {
+      height: 32px; min-width: 156px; padding: 0 10px; display: flex; align-items: center;
+      justify-content: space-between; gap: 10px; border: 1px solid var(--border-color);
+      border-radius: 6px; background: #fff; color: var(--text-primary); font-size: 13px;
+    }
+    .an-ms-trigger:hover { border-color: #cbd5e1; }
+    .an-ms.open .an-ms-trigger { border-color: var(--primary-color); }
+    .an-ms-panel {
+      display: none; position: absolute; top: 36px; left: 0; width: 220px;
+      max-height: 250px; overflow-y: auto; background: #fff; border: 1px solid var(--border-color);
+      border-radius: 8px; box-shadow: 0 8px 24px rgba(15,23,42,.12); padding: 6px; z-index: 60;
+    }
+    .an-ms.open .an-ms-panel { display: block; }
+    .an-ms-opt {
+      display: flex; align-items: center; gap: 8px; padding: 7px 8px;
+      border-radius: 5px; font-size: 13px; color: var(--text-secondary); cursor: pointer;
+    }
+    .an-ms-opt:hover { background: #f5f7fa; }
+    .an-ms-opt input { accent-color: var(--primary-color); }
+    .an-ms-all { border-bottom: 1px solid #f1f5f9; margin-bottom: 4px; font-weight: 500; }
+    .an-org-panel { width: 240px; }
+    .an-org-root { color: #334155; font-weight: 500; }
+    .an-org-child { position: relative; padding-left: 28px; }
+    .an-org-child::before {
+      content: ''; position: absolute; left: 14px; top: 0; bottom: 0;
+      border-left: 1px solid #e2e8f0;
+    }
+    .an-org-child::after {
+      content: ''; position: absolute; left: 14px; top: 50%; width: 8px;
+      border-top: 1px solid #e2e8f0;
+    }
+    .an-kpi-desc { font-size: 11px; color: #9aa1ab; line-height: 1.5; margin-top: 6px; min-height: 32px; }
+    .an-table-title-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .an-dim-tabs { display: inline-flex; align-items: center; background: #f1f5f9; border-radius: 6px; padding: 2px; }
+    .an-dim-tab {
+      height: 26px; padding: 0 10px; border: none; background: transparent; border-radius: 4px;
+      font-size: 12px; color: #64748b; cursor: pointer;
+    }
+    .an-dim-tab:hover { color: var(--primary-color); }
+    .an-dim-tab.active { background: #fff; color: var(--primary-color); font-weight: 500; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+    .an-kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+    .an-kpi {
+      background: #fff; border: 1px solid var(--border-color); border-radius: 10px;
+      padding: 16px 16px 10px; overflow: hidden;
+    }
+    .an-kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .an-kpi-label { font-size: 12px; color: var(--text-secondary); }
+    .an-kpi-trend { font-size: 11px; padding: 2px 6px; border-radius: 10px; white-space: nowrap; }
+    .an-kpi-trend.up { color: #15803d; background: #dcfce7; }
+    .an-kpi-trend.down { color: #b91c1c; background: #fee2e2; }
+    .an-kpi-value { font-size: 27px; font-weight: 600; color: #0f172a; margin: 8px 0 2px; line-height: 1.1; }
+    .an-kpi-value .unit { font-size: 12px; color: var(--text-muted); font-weight: 400; margin-left: 2px; }
+    .an-kpi-spark { margin-top: 6px; }
+    .an-kpi-spark svg { display: block; width: 100%; height: 38px; }
+    .an-kpi-foot { font-size: 11px; color: var(--text-muted); }
+    .an-chart-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 14px; margin-bottom: 16px; }
+    .an-card { background: #fff; border: 1px solid var(--border-color); border-radius: 10px; padding: 16px; }
+    .an-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+    .an-card-title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+    .an-card-sub { font-size: 12px; color: var(--text-muted); margin-top: 3px; line-height: 1.5; }
+    .an-legend { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--text-secondary); flex-wrap: wrap; }
+    .an-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+    .an-chart-body { width: 100%; min-height: 240px; }
+    .an-chart-body svg { display: block; width: 100%; height: auto; }
+    .an-empty { padding: 80px 0; text-align: center; color: var(--text-muted); font-size: 13px; }
+    .an-course-list { display: flex; flex-direction: column; gap: 13px; padding-top: 4px; }
+    .an-course-row {
+      display: grid; grid-template-columns: minmax(120px, 1.4fr) minmax(80px, 2fr) 48px 72px;
+      align-items: center; gap: 10px; font-size: 12.5px;
+    }
+    .an-course-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .an-course-name b { font-weight: 500; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .an-course-type { font-size: 11px; color: var(--text-muted); }
+    .an-bar { height: 8px; border-radius: 4px; background: #eef2f7; overflow: hidden; }
+    .an-bar span { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #5b8def, #2f6fe4); }
+    .an-course-val { font-weight: 600; color: var(--text-primary); text-align: right; }
+    .an-course-pass { font-size: 11.5px; text-align: right; white-space: nowrap; }
+    .an-donut-wrap { display: flex; align-items: center; gap: 14px; min-height: 240px; }
+    .an-donut-legend { display: flex; flex-direction: column; gap: 12px; flex: 1; font-size: 12px; }
+    .an-donut-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .an-donut-item .name { color: var(--text-secondary); }
+    .an-donut-item .val { font-weight: 600; color: var(--text-primary); }
+    .an-table-card { padding: 0; }
+    .an-table-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 16px 12px; }
+    .an-table-scroll { max-height: 430px; overflow: auto; border-top: 1px solid #f1f5f9; }
+    .an-table { width: 100%; border-collapse: collapse; min-width: 980px; }
+    .an-table th {
+      position: sticky; top: 0; z-index: 2; background: #f8fafc; padding: 10px 12px;
+      text-align: left; font-size: 12px; font-weight: 500; color: var(--text-muted);
+      white-space: nowrap; border-bottom: 1px solid #eef2f7;
+    }
+    .an-table td { padding: 11px 12px; border-bottom: 1px solid #f5f7fa; font-size: 12.5px; color: var(--text-primary); white-space: nowrap; }
+    .an-table tbody tr:hover td { background: #f8fafc; }
+    .an-sortable { cursor: pointer; user-select: none; }
+    .an-sortable:hover, .an-sortable.active { color: var(--primary-color); }
+    .an-sort-arrow { margin-left: 3px; font-size: 10px; color: var(--text-muted); }
+    .an-sortable.active .an-sort-arrow { color: var(--primary-color); }
+    .an-emp-name { font-weight: 500; display: flex; align-items: center; gap: 6px; }
+    .an-badge {
+      display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 8px;
+      font-size: 10.5px; font-weight: 400; line-height: 1.6; white-space: nowrap;
+    }
+    .an-badge.warn { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
+    .an-badge.danger { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .an-warn-legend { display: flex; gap: 6px; flex-wrap: wrap; }
+    .an-rate-good { color: #15803d; font-weight: 600; }
+    .an-rate-mid { color: #c2410c; font-weight: 600; }
+    .an-rate-low { color: #b91c1c; font-weight: 600; }
+    .an-link { color: var(--primary-color); cursor: pointer; font-size: 12.5px; }
+    .an-link:hover { text-decoration: underline; }
+    .an-pagination { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; font-size: 12px; color: var(--text-muted); }
+    .an-pager { display: flex; gap: 4px; }
+    .an-page-btn {
+      min-width: 26px; height: 26px; padding: 0 7px; border: 1px solid var(--border-color);
+      border-radius: 4px; background: #fff; color: var(--text-secondary); font-size: 12px; cursor: pointer;
+    }
+    .an-page-btn:hover:not(:disabled) { border-color: var(--primary-color); color: var(--primary-color); }
+    .an-page-btn.active { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
+    .an-page-btn:disabled { opacity: .45; cursor: not-allowed; }
+    .an-tooltip {
+      position: fixed; display: none; z-index: 3000; background: rgba(15,23,42,.92); color: #fff;
+      font-size: 12px; line-height: 1.5; padding: 6px 9px; border-radius: 6px;
+      pointer-events: none; max-width: 280px;
+    }
+    .an-detail-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+    .an-detail-metric { background: #f8fafc; border: 1px solid #eef2f7; border-radius: 8px; padding: 10px 12px; }
+    .an-detail-metric .label { font-size: 11px; color: var(--text-muted); }
+    .an-detail-metric .value { font-size: 18px; font-weight: 600; margin-top: 2px; color: var(--text-primary); }
+    .an-detail-title { font-size: 13px; font-weight: 600; margin: 14px 0 8px; }
+    .an-detail-list { display: flex; flex-direction: column; gap: 10px; }
+    .an-detail-course { display: grid; grid-template-columns: 1.3fr 2fr 44px; gap: 10px; align-items: center; font-size: 12.5px; }
+    .an-alert-banner {
+      display: flex; align-items: center; gap: 8px; background: #fff7ed; border: 1px solid #fed7aa;
+      color: #9a3412; border-radius: 8px; padding: 9px 12px; font-size: 12.5px; margin-bottom: 14px;
+    }
+    @media (max-width: 1200px) {
+      .an-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .an-chart-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      .an-kpi-grid { grid-template-columns: 1fr; }
+      .an-filter-actions { margin-left: 0; }
+      .an-course-row { grid-template-columns: 1.4fr 1.5fr 42px; }
+      .an-course-pass { display: none; }
+      .an-detail-grid { grid-template-columns: repeat(2, 1fr); }
+    }
 </style>
 </head>
 <body>
@@ -1082,8 +1243,9 @@
 
     <!-- 顶部内容Tab -->
     <div class="content-tabs">
-      <div class="content-tab active" onclick="switchContentTab('course')">课程管理</div>
-      <div class="content-tab" onclick="switchContentTab('exam')">考试管理</div>
+      <div class="content-tab active" data-tab="course" onclick="switchContentTab('course')">课程管理</div>
+      <div class="content-tab" data-tab="exam" onclick="switchContentTab('exam')">考试管理</div>
+      <div class="content-tab" data-tab="analytics" onclick="switchContentTab('analytics')">数据分析</div>
     </div>
 
     <!-- ===== 课程管理Tab ===== -->
@@ -1569,6 +1731,75 @@
         </div>
       </div>
     </div><!-- /考试管理Tab -->
+
+    <!-- ===== 数据分析Tab ===== -->
+    <div class="content-tab-content" id="analyticsTabContent">
+      <div class="an-filter-bar">
+        <div class="an-filter-item">
+          <span class="an-filter-label">时间范围</span>
+          <select class="an-select" id="anRange" onchange="anSetRange(this.value)">
+            <option value="month">本月</option>
+            <option value="lastMonth">上月</option>
+            <option value="quarter">近 90 天</option>
+          </select>
+        </div>
+        <div class="an-filter-item">
+          <span class="an-filter-label">架构部门</span>
+          <div class="an-ms" id="anDeptMs">
+            <button type="button" class="an-ms-trigger" onclick="anToggleMs(event,'dept')">
+              <span id="anDeptText">集团总部</span><span>▾</span>
+            </button>
+            <div class="an-ms-panel an-org-panel" id="anDeptPanel"></div>
+          </div>
+        </div>
+        <div class="an-filter-actions">
+          <span class="an-updated" id="anRangeLabel">本月 · 数据更新于今天 09:30</span>
+          <button type="button" class="btn btn-primary" onclick="exportAnalytics()">⬇ 导出报表</button>
+        </div>
+      </div>
+
+      <div class="an-kpi-grid" id="anKpiGrid"></div>
+
+      <div class="an-card an-table-card">
+        <div class="an-table-head">
+          <div style="min-width:0;">
+            <div class="an-table-title-row">
+              <div class="an-card-title"><span id="anTableTitle">员工学习明细</span> <span class="an-card-sub" id="anTableCount"></span></div>
+              <div class="an-dim-tabs">
+                <button type="button" class="an-dim-tab active" data-dim="person" onclick="anSetDim('person')">按人</button>
+                <button type="button" class="an-dim-tab" data-dim="dept" onclick="anSetDim('dept')">按部门</button>
+                <button type="button" class="an-dim-tab" data-dim="type" onclick="anSetDim('type')">按课程分类</button>
+              </div>
+            </div>
+            <div class="an-card-sub" id="anTableSub">支持按表头排序；异常记录在姓名旁标记</div>
+          </div>
+          <div class="an-warn-legend" id="anWarnLegend">
+            <span class="an-badge warn">高时长低通过</span>
+            <span class="an-badge danger">7天无活跃</span>
+          </div>
+        </div>
+        <div class="an-table-scroll">
+          <table class="an-table">
+            <thead id="anTableHead"></thead>
+            <tbody id="anTableBody"></tbody>
+          </table>
+        </div>
+        <div class="an-pagination">
+          <span id="anPageInfo"></span>
+          <div class="an-pager" id="anPager"></div>
+        </div>
+      </div>
+
+      <div class="modal-overlay" id="anEmployeeModal">
+        <div class="modal">
+          <div class="modal-header">
+            <div class="modal-title" id="anEmployeeTitle">员工学习详情</div>
+            <div class="modal-close" onclick="closeAnEmployee()">✕</div>
+          </div>
+          <div class="modal-body" id="anEmployeeBody"></div>
+        </div>
+      </div>
+    </div><!-- /数据分析Tab -->
   </main>
 
   <!-- 发布学习内容弹窗 -->
@@ -2060,19 +2291,471 @@
       if (e.target === this) closeExamDetail();
     });
 
+    // ===== 数据分析 =====
+    var AN_DEPTS = ['销售部', '研发部', '人力资源部', '财务部', '生产部', '市场部'];
+    var AN_TYPES = ['视频', 'PDF', '视频+PDF'];
+    var AN_DEPT_DATA = [
+      { dept: '销售部', learners: 268, hours: 1920, completion: 82, pass: 88 },
+      { dept: '研发部', learners: 312, hours: 2460, completion: 74, pass: 84 },
+      { dept: '人力资源部', learners: 126, hours: 860, completion: 91, pass: 94 },
+      { dept: '财务部', learners: 148, hours: 980, completion: 86, pass: 89 },
+      { dept: '生产部', learners: 356, hours: 2380, completion: 69, pass: 76 },
+      { dept: '市场部', learners: 176, hours: 1120, completion: 78, pass: 82 }
+    ];
+    var AN_COURSES = [
+      { name: '新员工入职培训', type: '视频+PDF', learners: 624, completion: 92, pass: 95, avgMin: 26 },
+      { name: '产品知识大全', type: '视频', learners: 512, completion: 86, pass: 90, avgMin: 31 },
+      { name: 'ERP系统操作指南', type: '视频+PDF', learners: 468, completion: 81, pass: 87, avgMin: 38 },
+      { name: '客户信用管理', type: 'PDF', learners: 286, completion: 76, pass: 82, avgMin: 34 },
+      { name: '安全生产规范', type: '视频', learners: 702, completion: 88, pass: 91, avgMin: 24 },
+      { name: '职场沟通技巧', type: '视频', learners: 398, completion: 73, pass: 79, avgMin: 29 },
+      { name: '采购流程与制度', type: 'PDF', learners: 244, completion: 69, pass: 75, avgMin: 36 },
+      { name: 'OA系统操作培训', type: '视频', learners: 356, completion: 84, pass: 88, avgMin: 27 }
+    ];
+    var AN_EMPLOYEES = [
+      { id: 1, name: '张建国', dept: '销售部', duration: 1260, activeDays: 18, completed: 9, passRate: 92, examMin: 32, warning: '', lastActive: '今天 09:12' },
+      { id: 2, name: '李芳', dept: '人力资源部', duration: 980, activeDays: 15, completed: 8, passRate: 96, examMin: 28, warning: '', lastActive: '今天 08:40' },
+      { id: 3, name: '王磊', dept: '研发部', duration: 1500, activeDays: 20, completed: 10, passRate: 88, examMin: 41, warning: '', lastActive: '昨天 18:26' },
+      { id: 4, name: '陈明', dept: '研发部', duration: 2100, activeDays: 22, completed: 11, passRate: 54, examMin: 58, warning: '高时长低通过', lastActive: '昨天 17:05' },
+      { id: 5, name: '刘洋', dept: '研发部', duration: 760, activeDays: 9, completed: 6, passRate: 91, examMin: 35, warning: '', lastActive: '今天 10:02' },
+      { id: 6, name: '张玲', dept: '人力资源部', duration: 320, activeDays: 4, completed: 3, passRate: 100, examMin: 22, warning: '', lastActive: '2 天前' },
+      { id: 7, name: '赵刚', dept: '生产部', duration: 1680, activeDays: 19, completed: 9, passRate: 72, examMin: 46, warning: '', lastActive: '昨天 16:48' },
+      { id: 8, name: '周婷', dept: '市场部', duration: 540, activeDays: 6, completed: 4, passRate: 84, examMin: 30, warning: '', lastActive: '今天 09:35' },
+      { id: 9, name: '孙伟', dept: '销售部', duration: 1920, activeDays: 21, completed: 10, passRate: 95, examMin: 38, warning: '', lastActive: '今天 08:55' },
+      { id: 10, name: '吴昊', dept: '销售部', duration: 120, activeDays: 1, completed: 1, passRate: 0, examMin: 0, warning: '7天无活跃', lastActive: '8 天前' },
+      { id: 11, name: '郑爽', dept: '财务部', duration: 880, activeDays: 12, completed: 7, passRate: 89, examMin: 33, warning: '', lastActive: '今天 11:20' },
+      { id: 12, name: '冯静', dept: '财务部', duration: 1340, activeDays: 16, completed: 8, passRate: 76, examMin: 47, warning: '', lastActive: '昨天 15:18' },
+      { id: 13, name: '蒋涛', dept: '生产部', duration: 2250, activeDays: 23, completed: 11, passRate: 61, examMin: 55, warning: '高时长低通过', lastActive: '昨天 19:02' },
+      { id: 14, name: '韩雪', dept: '人力资源部', duration: 690, activeDays: 8, completed: 5, passRate: 93, examMin: 26, warning: '', lastActive: '今天 09:48' },
+      { id: 15, name: '曹阳', dept: '研发部', duration: 1100, activeDays: 14, completed: 8, passRate: 85, examMin: 44, warning: '', lastActive: '今天 10:31' },
+      { id: 16, name: '谢娜', dept: '市场部', duration: 460, activeDays: 5, completed: 3, passRate: 78, examMin: 31, warning: '7天无活跃', lastActive: '9 天前' },
+      { id: 17, name: '邓超', dept: '销售部', duration: 1580, activeDays: 18, completed: 9, passRate: 82, examMin: 40, warning: '', lastActive: '昨天 17:44' },
+      { id: 18, name: '范冰', dept: '财务部', duration: 980, activeDays: 11, completed: 7, passRate: 90, examMin: 29, warning: '', lastActive: '今天 08:22' },
+      { id: 19, name: '唐嫣', dept: '生产部', duration: 1240, activeDays: 15, completed: 8, passRate: 68, examMin: 52, warning: '', lastActive: '昨天 14:36' },
+      { id: 20, name: '徐峥', dept: '研发部', duration: 1720, activeDays: 20, completed: 10, passRate: 87, examMin: 42, warning: '', lastActive: '今天 09:05' },
+      { id: 21, name: '马丽', dept: '人力资源部', duration: 810, activeDays: 10, completed: 6, passRate: 95, examMin: 27, warning: '', lastActive: '昨天 16:12' },
+      { id: 22, name: '朱军', dept: '市场部', duration: 1030, activeDays: 13, completed: 7, passRate: 73, examMin: 36, warning: '', lastActive: '今天 11:02' },
+      { id: 23, name: '胡歌', dept: '销售部', duration: 1390, activeDays: 17, completed: 9, passRate: 79, examMin: 45, warning: '', lastActive: '昨天 18:10' },
+      { id: 24, name: '林俊', dept: '生产部', duration: 620, activeDays: 7, completed: 4, passRate: 83, examMin: 39, warning: '', lastActive: '今天 08:18' },
+      { id: 25, name: '何洁', dept: '财务部', duration: 1490, activeDays: 18, completed: 9, passRate: 71, examMin: 49, warning: '', lastActive: '昨天 15:55' },
+      { id: 26, name: '高圆', dept: '市场部', duration: 380, activeDays: 3, completed: 2, passRate: 100, examMin: 24, warning: '', lastActive: '3 天前' },
+      { id: 27, name: '罗晋', dept: '研发部', duration: 2010, activeDays: 22, completed: 11, passRate: 59, examMin: 61, warning: '高时长低通过', lastActive: '昨天 20:14' },
+      { id: 28, name: '杨幂', dept: '销售部', duration: 1150, activeDays: 14, completed: 8, passRate: 88, examMin: 34, warning: '', lastActive: '今天 10:26' },
+      { id: 29, name: '黄磊', dept: '生产部', duration: 900, activeDays: 11, completed: 7, passRate: 81, examMin: 43, warning: '', lastActive: '昨天 17:30' },
+      { id: 30, name: '周杰', dept: '人力资源部', duration: 1500, activeDays: 19, completed: 9, passRate: 94, examMin: 37, warning: '', lastActive: '今天 09:58' }
+    ];
+
+    var anDeptSel = AN_DEPTS.slice();
+    var anDim = 'person';
+    var anRange = 'month';
+    var anSort = { key: 'duration', dir: 'desc' };
+    var anPage = 1;
+    var AN_PAGE_SIZE = 10;
+    var anFiltersReady = false;
+
+    function anFmtNum(n) { return Number(n).toLocaleString('zh-CN'); }
+    function anFmtDuration(min) {
+      min = Math.round(min || 0);
+      if (min < 60) return min + ' 分钟';
+      var h = Math.floor(min / 60), m = min % 60;
+      return h + ' 小时' + (m ? ' ' + m + ' 分钟' : '');
+    }
+    function anRateClass(v) { return v >= 85 ? 'an-rate-good' : (v >= 70 ? 'an-rate-mid' : 'an-rate-low'); }
+    function anRangeFactor() { return anRange === 'lastMonth' ? 0.92 : (anRange === 'quarter' ? 2.68 : 1); }
+    function anRangeText() { return anRange === 'lastMonth' ? '上月' : (anRange === 'quarter' ? '近 90 天' : '本月'); }
+    function anWeighted(list, key, weightKey) {
+      var sum = 0, w = 0;
+      list.forEach(function (x) { sum += x[key] * x[weightKey]; w += x[weightKey]; });
+      return w ? sum / w : 0;
+    }
+    function anFilteredDepts() {
+      return AN_DEPT_DATA.filter(function (d) { return anDeptSel.indexOf(d.dept) > -1; });
+    }
+    function anFilteredEmployees() {
+      return AN_EMPLOYEES.filter(function (e) { return anDeptSel.indexOf(e.dept) > -1; });
+    }
+    function anSparkline(values, color) {
+      var w = 160, h = 38, min = Math.min.apply(null, values), max = Math.max.apply(null, values);
+      var span = (max - min) || 1;
+      var pts = values.map(function (v, i) {
+        var x = (i / (values.length - 1)) * w;
+        var y = h - 4 - ((v - min) / span) * (h - 8);
+        return x.toFixed(1) + ',' + y.toFixed(1);
+      });
+      var area = 'M0,' + h + ' L' + pts.join(' L') + ' L' + w + ',' + h + ' Z';
+      return '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none">' +
+        '<path d="' + area + '" fill="' + color + '" opacity=".08"></path>' +
+        '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + color + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></polyline>' +
+        '</svg>';
+    }
+
+    function anBuildFilters() {
+      var deptPanel = document.getElementById('anDeptPanel');
+      if (deptPanel) {
+        deptPanel.innerHTML = '<label class="an-ms-opt an-ms-all an-org-root"><input type="checkbox" id="anDeptAll" onchange="anToggleAllDepts(this.checked)">集团总部</label>' +
+          AN_DEPTS.map(function (d) {
+            return '<label class="an-ms-opt an-org-child"><input type="checkbox" data-dept="' + d + '" onchange="anToggleDept(\'' + d + '\',this.checked)">' + d + '</label>';
+          }).join('');
+      }
+      anFiltersReady = true;
+    }
+
+    function anSyncFilterUI() {
+      AN_DEPTS.forEach(function (d) {
+        var cb = document.querySelector('#anDeptPanel input[data-dept="' + d + '"]');
+        if (cb) cb.checked = anDeptSel.indexOf(d) > -1;
+      });
+      var allDept = document.getElementById('anDeptAll');
+      if (allDept) {
+        allDept.checked = anDeptSel.length === AN_DEPTS.length;
+        allDept.indeterminate = anDeptSel.length > 0 && anDeptSel.length < AN_DEPTS.length;
+      }
+      var deptText = document.getElementById('anDeptText');
+      if (deptText) {
+        if (anDeptSel.length === AN_DEPTS.length) deptText.textContent = '集团总部';
+        else if (!anDeptSel.length) deptText.textContent = '请选择部门';
+        else if (anDeptSel.length === 1) deptText.textContent = anDeptSel[0];
+        else deptText.textContent = '已选 ' + anDeptSel.length + ' 个部门';
+      }
+    }
+
+    function anToggleMs(e, kind) {
+      e.stopPropagation();
+      var box = document.getElementById('anDeptMs');
+      if (!box) return;
+      var open = !box.classList.contains('open');
+      document.querySelectorAll('.an-ms.open').forEach(function (el) { el.classList.remove('open'); });
+      if (open) box.classList.add('open');
+    }
+    function anToggleAllDepts(checked) {
+      anDeptSel = checked ? AN_DEPTS.slice() : [];
+      anPage = 1;
+      renderAnalytics();
+    }
+    function anToggleDept(name, checked) {
+      var i = anDeptSel.indexOf(name);
+      if (checked && i === -1) anDeptSel.push(name);
+      if (!checked && i > -1) anDeptSel.splice(i, 1);
+      anPage = 1;
+      renderAnalytics();
+    }
+    function anSetRange(v) {
+      anRange = v;
+      anPage = 1;
+      renderAnalytics();
+    }
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('.an-ms')) {
+        document.querySelectorAll('.an-ms.open').forEach(function (el) { el.classList.remove('open'); });
+      }
+    });
+
+    function anCalcKpis() {
+      var depts = anFilteredDepts();
+      var learners = 0, hours = 0;
+      depts.forEach(function (d) { learners += d.learners; hours += d.hours; });
+      return {
+        learners: Math.round(learners * anRangeFactor()),
+        hours: Math.round(hours * anRangeFactor()),
+        pass: depts.length ? anWeighted(depts, 'pass', 'learners') : 0,
+        completion: depts.length ? anWeighted(depts, 'completion', 'learners') : 0
+      };
+    }
+
+    function anRenderKpis() {
+      var k = anCalcKpis();
+      var cards = [
+        { label: '活跃学习人数', desc: '统计周期内产生至少 1 次学习行为的去重人数', value: anFmtNum(k.learners), unit: '人', trend: '↑ 12.4%', dir: 'up', color: '#2f6fe4', spark: [820, 900, 860, 980, 1020, 990, 1100, 1060, 1180, 1220, 1260, 1386], foot: '较上期' },
+        { label: '总学习时长', desc: '统计周期内课程学习时长合计，不含考试时长', value: anFmtNum(k.hours), unit: '小时', trend: '↑ 8.7%', dir: 'up', color: '#7c3aed', spark: [6200, 6600, 6400, 7100, 7350, 7200, 7800, 7650, 8250, 8600, 9000, 9720], foot: '较上期' },
+        { label: '平均考试通过率', desc: '首次考试通过人数 ÷ 首次参考人数', value: k.pass.toFixed(1), unit: '%', trend: '↑ 2.1pt', dir: 'up', color: '#16a34a', spark: [78.2, 79.1, 80.4, 79.8, 81.2, 82.0, 81.6, 82.8, 83.1, 83.5, 83.7, 83.9], foot: '较上期' },
+        { label: '整体课程完课率', desc: '已完成课程人次 ÷ 已选课程人次', value: k.completion.toFixed(1), unit: '%', trend: '↓ 0.8pt', dir: 'down', color: '#d97706', spark: [80.1, 79.6, 80.8, 79.2, 78.9, 79.5, 78.4, 78.8, 78.1, 77.9, 77.8, 77.6], foot: '较上期' }
+      ];
+      document.getElementById('anKpiGrid').innerHTML = cards.map(function (c) {
+        return '<div class="an-kpi">' +
+          '<div class="an-kpi-top"><span class="an-kpi-label">' + c.label + '</span>' +
+            '<span class="an-kpi-trend ' + c.dir + '">' + c.trend + '</span></div>' +
+          '<div class="an-kpi-desc">' + c.desc + '</div>' +
+          '<div class="an-kpi-value">' + c.value + '<span class="unit">' + c.unit + '</span></div>' +
+          '<div class="an-kpi-spark">' + anSparkline(c.spark, c.color) + '</div>' +
+          '<div class="an-kpi-foot">' + c.foot + '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function anDeptRows() {
+      return anFilteredDepts().map(function (d) {
+        var emps = AN_EMPLOYEES.filter(function (e) { return e.dept === d.dept; });
+        var warn = emps.filter(function (e) { return !!e.warning; }).length;
+        var avgActive = emps.length ? emps.reduce(function (s, e) { return s + e.activeDays; }, 0) / emps.length : 0;
+        return {
+          dept: d.dept,
+          learners: d.learners,
+          duration: d.hours * 60,
+          avgDuration: (d.hours * 60) / (d.learners || 1),
+          avgActive: avgActive,
+          completion: d.completion,
+          pass: d.pass,
+          warningCount: warn
+        };
+      });
+    }
+
+    function anTypeRows() {
+      return AN_TYPES.map(function (t) {
+        var list = AN_COURSES.filter(function (c) { return c.type === t; });
+        var learners = list.reduce(function (s, c) { return s + c.learners; }, 0);
+        return {
+          type: t,
+          courseCount: list.length,
+          learners: learners,
+          completion: anWeighted(list, 'completion', 'learners'),
+          pass: anWeighted(list, 'pass', 'learners'),
+          avgMin: anWeighted(list, 'avgMin', 'learners')
+        };
+      });
+    }
+
+    var AN_TABLE_META = {
+      person: {
+        title: '员工学习明细', unit: '人', sub: '按人统计；支持表头排序，异常记录在姓名旁标记',
+        headers: [
+          { key: 'name', label: '员工姓名' }, { key: 'dept', label: '所属部门' },
+          { key: 'duration', label: '累计学习时长' }, { key: 'activeDays', label: '活跃学习天数' },
+          { key: 'completed', label: '已修完课程数' }, { key: 'passRate', label: '考试首次通过率' },
+          { key: 'examMin', label: '考试平均耗时' }, { key: '__action', label: '操作', sort: false }
+        ]
+      },
+      dept: {
+        title: '部门学习统计', unit: '个部门', sub: '按部门汇总；学习人数与完成率来自部门培训台账',
+        headers: [
+          { key: 'dept', label: '部门' }, { key: 'learners', label: '学习人数' },
+          { key: 'duration', label: '累计学习时长' }, { key: 'avgDuration', label: '人均学习时长' },
+          { key: 'avgActive', label: '平均活跃天数' }, { key: 'completion', label: '课程完成率' },
+          { key: 'pass', label: '考试通过率' }, { key: 'warningCount', label: '异常人数' }
+        ]
+      },
+      type: {
+        title: '课程分类统计', unit: '类', sub: '按课程文件类型汇总；学习人次按选课记录统计',
+        headers: [
+          { key: 'type', label: '课程分类' }, { key: 'courseCount', label: '课程数' },
+          { key: 'learners', label: '学习人次' }, { key: 'completion', label: '平均完课率' },
+          { key: 'pass', label: '考试通过率' }, { key: 'avgMin', label: '平均考试耗时' }
+        ]
+      }
+    };
+
+    function anCurrentRows() {
+      if (anDim === 'dept') return anDeptRows();
+      if (anDim === 'type') return anTypeRows();
+      return anFilteredEmployees();
+    }
+    function anSortedRows() {
+      var rows = anCurrentRows().slice();
+      var key = anSort.key, dir = anSort.dir === 'asc' ? 1 : -1;
+      rows.sort(function (a, b) {
+        var av = a[key], bv = b[key];
+        if (typeof av === 'string' || typeof bv === 'string') {
+          return String(av).localeCompare(String(bv), 'zh-Hans-CN') * dir;
+        }
+        return (Number(av) - Number(bv)) * dir;
+      });
+      return rows;
+    }
+    function anUpdateSortHeaders() {
+      document.querySelectorAll('#analyticsTabContent th.an-sortable').forEach(function (th) {
+        var active = th.getAttribute('data-key') === anSort.key;
+        th.classList.toggle('active', active);
+        var arrow = th.querySelector('.an-sort-arrow');
+        if (arrow) arrow.textContent = active ? (anSort.dir === 'asc' ? '↑' : '↓') : '↕';
+      });
+    }
+    function anSortBy(key) {
+      if (anSort.key === key) anSort.dir = anSort.dir === 'desc' ? 'asc' : 'desc';
+      else {
+        var isText = key === 'name' || key === 'dept' || key === 'type';
+        anSort.key = key;
+        anSort.dir = isText ? 'asc' : 'desc';
+      }
+      anPage = 1;
+      anRenderTable();
+    }
+    function anGoPage(p) {
+      var rows = anSortedRows();
+      var pages = Math.max(1, Math.ceil(rows.length / AN_PAGE_SIZE));
+      anPage = Math.max(1, Math.min(p, pages));
+      anRenderTable();
+    }
+    function anSetDim(dim) {
+      anDim = dim;
+      anPage = 1;
+      anSort = dim === 'type' ? { key: 'learners', dir: 'desc' } : { key: 'duration', dir: 'desc' };
+      document.querySelectorAll('.an-dim-tab').forEach(function (btn) {
+        btn.classList.toggle('active', btn.getAttribute('data-dim') === dim);
+      });
+      anRenderTable();
+    }
+    function anRenderTable() {
+      var meta = AN_TABLE_META[anDim];
+      var rows = anSortedRows();
+      var pages = Math.max(1, Math.ceil(rows.length / AN_PAGE_SIZE));
+      if (anPage > pages) anPage = pages;
+      var start = (anPage - 1) * AN_PAGE_SIZE;
+      var pageRows = rows.slice(start, start + AN_PAGE_SIZE);
+
+      document.getElementById('anTableHead').innerHTML = '<tr>' + meta.headers.map(function (h) {
+        if (h.sort === false) return '<th style="width:82px;">' + h.label + '</th>';
+        return '<th class="an-sortable" data-key="' + h.key + '" onclick="anSortBy(\'' + h.key + '\')">' + h.label + '<span class="an-sort-arrow">↕</span></th>';
+      }).join('') + '</tr>';
+
+      var body = document.getElementById('anTableBody');
+      if (!pageRows.length) {
+        body.innerHTML = '<tr><td colspan="' + meta.headers.length + '" style="text-align:center;padding:40px 0;color:var(--text-muted);">当前筛选条件下暂无数据</td></tr>';
+      } else {
+        body.innerHTML = pageRows.map(function (e) {
+          if (anDim === 'dept') {
+            return '<tr>' +
+              '<td style="font-weight:500;">' + e.dept + '</td>' +
+              '<td>' + anFmtNum(e.learners) + ' 人</td>' +
+              '<td>' + anFmtDuration(e.duration) + '</td>' +
+              '<td>' + anFmtDuration(Math.round(e.avgDuration)) + '</td>' +
+              '<td>' + e.avgActive.toFixed(1) + ' 天</td>' +
+              '<td class="' + anRateClass(e.completion) + '">' + e.completion + '%</td>' +
+              '<td class="' + anRateClass(e.pass) + '">' + e.pass + '%</td>' +
+              '<td' + (e.warningCount ? ' style="color:#b91c1c;font-weight:600;"' : '') + '>' + e.warningCount + ' 人</td>' +
+            '</tr>';
+          }
+          if (anDim === 'type') {
+            return '<tr>' +
+              '<td style="font-weight:500;">' + e.type + '</td>' +
+              '<td>' + e.courseCount + ' 门</td>' +
+              '<td>' + anFmtNum(e.learners) + ' 人次</td>' +
+              '<td class="' + anRateClass(e.completion) + '">' + e.completion.toFixed(1) + '%</td>' +
+              '<td class="' + anRateClass(e.pass) + '">' + e.pass.toFixed(1) + '%</td>' +
+              '<td>' + e.avgMin.toFixed(0) + ' 分钟</td>' +
+            '</tr>';
+          }
+          var badge = e.warning ? '<span class="an-badge ' + (e.warning === '7天无活跃' ? 'danger' : 'warn') + '">' + e.warning + '</span>' : '';
+          return '<tr>' +
+            '<td><div class="an-emp-name">' + e.name + badge + '</div></td>' +
+            '<td>' + e.dept + '</td>' +
+            '<td>' + anFmtDuration(e.duration) + '</td>' +
+            '<td>' + e.activeDays + ' 天</td>' +
+            '<td>' + e.completed + ' 门</td>' +
+            '<td class="' + anRateClass(e.passRate) + '">' + (e.examMin ? e.passRate + '%' : '—') + '</td>' +
+            '<td>' + (e.examMin ? e.examMin + ' 分钟' : '—') + '</td>' +
+            '<td><span class="an-link" onclick="openAnEmployee(' + e.id + ')">查看详情</span></td>' +
+          '</tr>';
+        }).join('');
+      }
+
+      document.getElementById('anTableTitle').textContent = meta.title;
+      document.getElementById('anTableSub').textContent = meta.sub;
+      document.getElementById('anWarnLegend').style.display = anDim === 'person' ? 'flex' : 'none';
+      document.getElementById('anTableCount').textContent = '（共 ' + rows.length + ' ' + meta.unit + '）';
+      document.getElementById('anPageInfo').textContent = '共 ' + rows.length + ' 条，每页 ' + AN_PAGE_SIZE + ' 条，第 ' + anPage + ' / ' + pages + ' 页';
+      var nums = [];
+      for (var p = 1; p <= pages; p++) {
+        if (p === 1 || p === pages || Math.abs(p - anPage) <= 1) nums.push(p);
+      }
+      var html = '<button class="an-page-btn" ' + (anPage <= 1 ? 'disabled' : '') + ' onclick="anGoPage(' + (anPage - 1) + ')">‹</button>';
+      var last = 0;
+      nums.forEach(function (n) {
+        if (last && n - last > 1) html += '<span style="padding:0 2px;color:#94a3b8;">…</span>';
+        html += '<button class="an-page-btn' + (n === anPage ? ' active' : '') + '" onclick="anGoPage(' + n + ')">' + n + '</button>';
+        last = n;
+      });
+      html += '<button class="an-page-btn" ' + (anPage >= pages ? 'disabled' : '') + ' onclick="anGoPage(' + (anPage + 1) + ')">›</button>';
+      document.getElementById('anPager').innerHTML = html;
+      anUpdateSortHeaders();
+    }
+
+    function openAnEmployee(id) {
+      var e = AN_EMPLOYEES.filter(function (x) { return x.id === id; })[0];
+      if (!e) return;
+      var body = document.getElementById('anEmployeeBody');
+      document.getElementById('anEmployeeTitle').textContent = e.name + ' · 学习详情';
+      var warning = e.warning ? '<div class="an-alert-banner">⚠ ' + (e.warning === '7天无活跃' ? '该员工已连续 7 天无活跃学习记录' : '学习时长较高但考试通过率偏低，建议关注学习效果') + '</div>' : '';
+      var courses = AN_COURSES.slice(0, 3).map(function (c, i) {
+        var pct = Math.min(100, Math.round((e.passRate + i * 9 + e.activeDays) % 101));
+        return '<div class="an-detail-course"><span>' + c.name + '</span><div class="an-bar"><span style="width:' + pct + '%"></span></div><span>' + pct + '%</span></div>';
+      }).join('');
+      body.innerHTML = warning +
+        '<div class="an-detail-grid">' +
+          '<div class="an-detail-metric"><div class="label">累计学习时长</div><div class="value">' + anFmtDuration(e.duration) + '</div></div>' +
+          '<div class="an-detail-metric"><div class="label">活跃学习天数</div><div class="value">' + e.activeDays + ' 天</div></div>' +
+          '<div class="an-detail-metric"><div class="label">已修完课程</div><div class="value">' + e.completed + ' 门</div></div>' +
+          '<div class="an-detail-metric"><div class="label">考试首次通过率</div><div class="value ' + anRateClass(e.passRate) + '">' + (e.examMin ? e.passRate + '%' : '—') + '</div></div>' +
+          '<div class="an-detail-metric"><div class="label">考试平均耗时</div><div class="value">' + (e.examMin ? e.examMin + ' 分钟' : '—') + '</div></div>' +
+          '<div class="an-detail-metric"><div class="label">最近活跃</div><div class="value" style="font-size:14px;">' + e.lastActive + '</div></div>' +
+        '</div>' +
+        '<div class="an-detail-title">课程完成情况</div>' +
+        '<div class="an-detail-list">' + courses + '</div>';
+      document.getElementById('anEmployeeModal').classList.add('show');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeAnEmployee() {
+      document.getElementById('anEmployeeModal').classList.remove('show');
+      document.body.style.overflow = '';
+    }
+
+    function exportAnalytics() {
+      var rows = anSortedRows();
+      if (!rows.length) { showToast('当前筛选条件下暂无可导出的数据', 'error'); return; }
+      var header, data, fileName;
+      if (anDim === 'dept') {
+        header = ['部门', '学习人数', '累计学习时长(分钟)', '人均学习时长(分钟)', '平均活跃天数', '课程完成率(%)', '考试通过率(%)', '异常人数'];
+        data = rows.map(function (e) {
+          return [e.dept, e.learners, Math.round(e.duration), Math.round(e.avgDuration), e.avgActive.toFixed(1), e.completion, e.pass, e.warningCount];
+        });
+        fileName = '柏家学堂-数据分析-部门统计.csv';
+      } else if (anDim === 'type') {
+        header = ['课程分类', '课程数', '学习人次', '平均完课率(%)', '考试通过率(%)', '平均考试耗时(分钟)'];
+        data = rows.map(function (e) {
+          return [e.type, e.courseCount, e.learners, e.completion.toFixed(1), e.pass.toFixed(1), e.avgMin.toFixed(0)];
+        });
+        fileName = '柏家学堂-数据分析-课程分类统计.csv';
+      } else {
+        header = ['员工姓名', '所属部门', '累计学习时长(分钟)', '活跃学习天数', '已修完课程数', '考试首次通过率(%)', '考试平均耗时(分钟)', '异常预警'];
+        data = rows.map(function (e) {
+          return [e.name, e.dept, e.duration, e.activeDays, e.completed, e.examMin ? e.passRate : '', e.examMin || '', e.warning];
+        });
+        fileName = '柏家学堂-数据分析-员工明细.csv';
+      }
+      var csv = header.join(',') + '\n' + data.map(function (cells) {
+        return cells.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(',');
+      }).join('\n');
+      var blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      showToast(AN_TABLE_META[anDim].title + '已导出', 'success');
+    }
+
+    function renderAnalytics() {
+      if (!anFiltersReady) anBuildFilters();
+      anSyncFilterUI();
+      document.getElementById('anRangeLabel').textContent = anRangeText() + ' · 数据更新于今天 09:30';
+      anRenderKpis();
+      anRenderTable();
+    }
+
     // ===== 内容Tab切换 =====
     function switchContentTab(tab) {
       var tabs = document.querySelectorAll('.content-tab');
       var contents = document.querySelectorAll('.content-tab-content');
       tabs.forEach(function(t) { t.classList.remove('active'); });
       contents.forEach(function(c) { c.classList.remove('active'); });
-      if (tab === 'course') {
-        tabs[0].classList.add('active');
-        document.getElementById('courseTabContent').classList.add('active');
-      } else {
-        tabs[1].classList.add('active');
-        document.getElementById('examTabContent').classList.add('active');
-      }
+      tabs.forEach(function(t) {
+        if (t.getAttribute('data-tab') === tab) t.classList.add('active');
+      });
+      var map = { course: 'courseTabContent', exam: 'examTabContent', analytics: 'analyticsTabContent' };
+      var target = document.getElementById(map[tab]);
+      if (target) target.classList.add('active');
+      if (tab === 'analytics') renderAnalytics();
     }
 
     // ===== 考试列表操作 =====
