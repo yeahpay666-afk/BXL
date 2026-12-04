@@ -159,6 +159,20 @@
       cursor: pointer;
     }
     .modal-text-btn:hover { color: var(--primary-color); }
+    th.sortable {
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+    th.sortable:hover,
+    th.sortable.active { color: var(--primary-color); }
+    .sort-arrow {
+      display: inline-block;
+      margin-left: 4px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    th.sortable.active .sort-arrow { color: var(--primary-color); }
     .modal-body {
       padding: 24px;
       flex: 1;
@@ -1800,9 +1814,8 @@
                 <th>部门</th>
                 <th>岗位</th>
                 <th>学习状态</th>
-                <th style="text-align:center;">课时</th>
-                <th style="text-align:center;">积分</th>
-                <th>学习时长</th>
+                <th class="sortable" data-sort="points" style="text-align:center;" onclick="sortStudyDetail('points')">积分<span class="sort-arrow">↕</span></th>
+                <th class="sortable" data-sort="duration" onclick="sortStudyDetail('duration')">学习时长<span class="sort-arrow">↕</span></th>
                 <th>最近学习时间</th>
               </tr>
             </thead>
@@ -1918,28 +1931,62 @@
       document.getElementById(pagerId).innerHTML = html;
     }
 
+    var studyDetailSort = { key: null, dir: 'desc' };
+
+    function sortStudyDetail(key) {
+      var body = document.getElementById('studyDetailBody');
+      if (!body) return;
+      if (studyDetailSort.key === key) {
+        studyDetailSort.dir = studyDetailSort.dir === 'desc' ? 'asc' : 'desc';
+      } else {
+        studyDetailSort.key = key;
+        studyDetailSort.dir = 'desc';
+      }
+      var rows = Array.prototype.slice.call(body.querySelectorAll('tr'));
+      rows.sort(function (a, b) {
+        var av = parseFloat(a.getAttribute('data-' + key)) || 0;
+        var bv = parseFloat(b.getAttribute('data-' + key)) || 0;
+        return studyDetailSort.dir === 'asc' ? av - bv : bv - av;
+      });
+      rows.forEach(function (row) { body.appendChild(row); });
+      document.querySelectorAll('#studyDetailModal th.sortable').forEach(function (th) {
+        var active = th.getAttribute('data-sort') === key;
+        var arrow = th.querySelector('.sort-arrow');
+        th.classList.toggle('active', active);
+        if (arrow) arrow.textContent = active ? (studyDetailSort.dir === 'asc' ? '↑' : '↓') : '↕';
+      });
+    }
+
     function openStudyDetail(courseName, total, lessons) {
       if (lessons == null) lessons = 0;
       document.getElementById('studyDetailTitle').textContent = '学习明细 — ' + courseName;
+      studyDetailSort = { key: null, dir: 'desc' };
+      document.querySelectorAll('#studyDetailModal th.sortable').forEach(function (th) {
+        var arrow = th.querySelector('.sort-arrow');
+        th.classList.remove('active');
+        if (arrow) arrow.textContent = '↕';
+      });
       var h = detailHash(courseName);
       var rows = detailEmployees.map(function(e, i) {
         var st = STUDY_STATUS_PATTERN[(h + i) % STUDY_STATUS_PATTERN.length];
         var progress = st === '已完成' ? 100 : (st === '学习中' ? 30 + ((h + i * 17) % 60) : 0);
+        var durationMin = st === '已完成'
+          ? (3 + ((h + i) % 8)) * 60 + ((h + i * 7) % 60)
+          : (st === '学习中' ? 15 + ((h + i * 11) % 90) : 0);
         var duration = st === '已完成'
-          ? (3 + ((h + i) % 8)) + '小时' + pad2((h + i * 7) % 60) + '分'
-          : (st === '学习中' ? (15 + ((h + i * 11) % 90)) + '分钟' : '—');
+          ? Math.floor(durationMin / 60) + '小时' + pad2(durationMin % 60) + '分'
+          : (st === '学习中' ? durationMin + '分钟' : '—');
         var time = st === '未开始' ? '—'
           : '2025-01-' + pad2(8 + ((h + i * 3) % 20)) + ' ' + pad2(9 + ((h + i) % 9)) + ':' + pad2((h + i * 13) % 60);
         // 积分 = 已学课时 × 每课时积分（按进度折算已学课时）
         var doneLessons = Math.round(lessons * progress / 100);
         var points = doneLessons * getPointsPerLesson();
-        return '<tr>' +
+        return '<tr data-points="' + points + '" data-duration="' + durationMin + '">' +
           '<td>' + e.name + '</td>' +
           '<td>' + e.no + '</td>' +
           '<td>' + e.dept + '</td>' +
           '<td>' + e.pos + '</td>' +
           '<td>' + st + '</td>' +
-          '<td style="text-align:center;">共 ' + lessons + ' 课时</td>' +
           '<td style="text-align:center;">' + points + ' 分</td>' +
           '<td>' + duration + '</td>' +
           '<td>' + time + '</td>' +
