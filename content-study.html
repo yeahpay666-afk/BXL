@@ -2065,7 +2065,10 @@
     <div class="modal modal-lg">
       <div class="modal-header">
         <div class="modal-title" id="examDetailTitle">考试明细</div>
-        <div class="modal-close" onclick="closeExamDetail()">✕</div>
+        <div class="modal-head-actions">
+          <span class="modal-text-btn" onclick="closeExamDetail()">关闭</span>
+          <span class="modal-text-btn" onclick="downloadExamDetail()">下载</span>
+        </div>
       </div>
       <div class="modal-body">
         <div class="detail-summary" id="examDetailSummary"></div>
@@ -2089,10 +2092,6 @@
           <div class="pagination-info" id="examDetailPageInfo"></div>
           <span id="examDetailPager" style="display:flex;gap:8px;"></span>
         </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-outline" onclick="closeExamDetail()">关闭</button>
-        <button class="btn btn-primary" onclick="downloadExamDetail()">⬇ 下载明细（Excel）</button>
       </div>
     </div>
   </div>
