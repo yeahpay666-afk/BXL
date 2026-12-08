@@ -1188,7 +1188,7 @@ tbody tr:hover td { background: #fafbfc; }
           <option value="all">全部类型</option><option value="在线设计">在线设计</option><option value="URL表单">URL 表单</option>
         </select>
         <select class="select" id="fmState" onchange="renderForm()">
-          <option value="all">全部状态</option><option value="启用">启用</option><option value="草稿">草稿</option><option value="停用">停用</option>
+          <option value="all">全部状态</option><option value="启用">启用</option><option value="草稿">草稿</option><option value="已停用">已停用</option>
         </select>
       </div>
       <div class="table-wrap">
@@ -3586,12 +3586,13 @@ function publishFormItem(name) {
   f.state = '启用';
   var vs = ensureFormVersions(f.key);
   var n = parseInt(String(f.ver).replace('v', ''), 10) || 0;
+  var fieldCnt = formFieldCount(f);
   if (n < 1) {
     /* 草稿直接发布：生成 v1 作为当前版本 */
     f.ver = 'v1';
-    vs.unshift({ ver: 'v1', status: 'current', at: '11-30 15:20', by: '叶佩', fields: f.fields, note: '首次发布' });
+    vs.unshift({ ver: 'v1', status: 'current', at: '11-30 15:20', by: '叶佩', fields: fieldCnt, note: '首次发布' });
   } else if (!vs.some(function (v) { return v.status === 'current'; })) {
-    vs.unshift({ ver: f.ver, status: 'current', at: '11-30 15:20', by: '叶佩', fields: f.fields, note: '发布当前版本' });
+    vs.unshift({ ver: f.ver, status: 'current', at: '11-30 15:20', by: '叶佩', fields: fieldCnt, note: '发布当前版本' });
   }
   renderForm();
   auditLog('配置', '发布表单', '表单', f.key, f.name, '发布 ' + f.ver, '状态：草稿', '状态：启用');
@@ -6025,6 +6026,26 @@ function fieldsFor(name) {
   return FORM_FIELDS[name];
 }
 
+/* URL 表单没有在线字段，按「字段映射」生成权限矩阵所需的字段清单 */
+function urlFormFields(f) {
+  var typeMap = { 文本: 'text', 数字: 'number', 日期: 'date', 附件: 'attachment' };
+  return (f.fieldMap || []).map(function (m, i) {
+    return {
+      id: i + 1,
+      label: m.key || m.ext || ('字段 ' + (i + 1)),
+      type: typeMap[m.type] || 'text',
+      required: m.required === '是'
+    };
+  });
+}
+
+/* 表单实际字段数：URL 表单取映射条数，在线表单取设计字段数 */
+function formFieldCount(f) {
+  if (!f) return 0;
+  if (f.type === 'URL表单') return (f.fieldMap || []).length;
+  return f.fields || 0;
+}
+
 function esc(s) {
   return String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -6152,6 +6173,7 @@ function ensureFormVersions(key) {
   var arr = [];
   if (f) {
     var n = parseInt(String(f.ver).replace('v', ''), 10) || 1;
+    var base = formFieldCount(f) || 5;
     for (var i = n; i >= 1; i--) {
       var cur = i === n;
       arr.push({
@@ -6159,7 +6181,7 @@ function ensureFormVersions(key) {
         status: cur ? 'current' : 'history',
         at: cur ? '11-27 16:10' : ('10-' + (10 + i) + ' 10:00'),
         by: '陈曦',
-        fields: Math.max(1, (f.fields || 5) - (n - i)),
+        fields: f.type === 'URL表单' ? base : Math.max(1, base - (n - i)),
         note: cur ? '当前发布版本' : '历史发布版本'
       });
     }
@@ -7601,11 +7623,20 @@ function formPerm(name) {
   return FORM_PERM[name];
 }
 
+var permFields = null;
+
 function openFormPermission(name) {
   permFormName = name;
   permTab = 'use';
   permFieldObj = '__default';
-  FIELDS = fieldsFor(name);
+  var f = FORMS.filter(function (x) { return x.name === name; })[0];
+  if (f && f.type === 'URL表单') {
+    /* URL 表单按字段映射生成权限字段，避免误用在线表单字段 */
+    permFields = urlFormFields(f);
+  } else {
+    permFields = null;
+    FIELDS = fieldsFor(name);
+  }
   renderPermission();
 }
 
@@ -7752,7 +7783,11 @@ function fieldPermVal(obj, stage, f) {
 }
 
 function permFieldHTML(p) {
-  var rows = FIELDS.map(function (f) {
+  var list = permFields || FIELDS;
+  if (!list.length) {
+    return '<div class="perm-rule">该 URL 表单尚未配置字段映射，暂无字段可配置权限。请先在「配置地址」中维护字段映射。</div>';
+  }
+  var rows = list.map(function (f) {
     var cells = PERM_STAGES.map(function (s) {
       var val = fieldPermVal('__default', s, f);
       return '<td><select onchange="setFieldPerm(\'' + s + '\',' + f.id + ',this.value)">' +
